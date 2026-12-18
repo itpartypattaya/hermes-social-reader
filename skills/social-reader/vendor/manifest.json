@@ -115,12 +115,17 @@
     "upstream/test_envelope.py": "a279caf50d4dccfa1874392c5b296e04a23b11066cad874af05ff64771cfa7dd",
     "upstream/test_hn.py": "ebfa09102d06bd113ca79678647455b45f42662d2a3037ac674c8858c3298810",
     "upstream/test_html_markdown.py": "0616a4558192788e412d9e182d95f366a2ec38c4b72be59d57c3bd4eecc6d275",
-    "upstream/test_http.py": "25d35e98a8783024907715ee586e422c2ac64ae6793bf1ad5a38d18242f2fe35",
+    "upstream/test_http.py": "7c0213b5d29760a92b17d088dfa2dfcfa1c844ad4ec42acc62b8d3374bf187eb",
     "upstream/test_proc.py": "a96df2575121cb191869536379790d61cf49c3955e68c53cba1d04726cc18ee2",
     "upstream/test_x_fx.py": "fd66485c2a7aaf45de21f5c98dc6a63add188fa0418752de34a801bc284040a5",
     "upstream/test_x_replies.py": "fafe00af662548ae0a019ec5e95e950dbf8444feea8b73e32315de653ee4e212",
     "upstream/test_x_thread.py": "9bee8413878e28f84902804a08dceba3747141fca291b31b3647e4ad274f1fc2",
     "upstream/test_youtube.py": "aa8b26e50ce834746ee7eeb4f76087c753aa4b0b3cdb4c3824674c8e33cfc796",
     "upstream/test_youtube_original.py": "ac659032afbaf3eba91ea58855d495a04ff5faa3a2c7cebd46e300f11e936f82"
+  },
+  "tests_modified": {
+    "upstream/test_http.py": {
+      "upstream_sha256": "25d35e98a8783024907715ee586e422c2ac64ae6793bf1ad5a38d18242f2fe35"
+    }
   }
 }

@@ -101,6 +101,9 @@ def serve_redirect():
     class Handler(http.server.BaseHTTPRequestHandler):
         def _handle(self):
             seen.append(self.path)
+            length = int(self.headers.get("Content-Length") or 0)
+            if length:  # Windows resets a connection closed with an unread body
+                self.rfile.read(length)
             if self.path == "/start":
                 self.send_response(302)
                 self.send_header("Location", "/landing")

@@ -54,7 +54,11 @@ Instagram, TikTok and RedNote readers. The plugin replaces `cli.py` with its own
 ## Upstream tests
 
 Copied byte-for-byte into `tests/upstream/` with the fixtures they read (SHA-256 in `manifest.json`, section
-`tests`): `test_appstore`, `test_envelope`, `test_hn`, `test_html_markdown`, `test_http`, `test_proc`,
+`tests`), except one exact replacement in `test_http.py` (`MODIFIED_TESTS` in `tools/vendor_rsrc.py`, upstream
+SHA-256 in `tests_modified`): its local test server now reads a request's body before answering. Windows resets
+a connection closed with an unread body (WinError 10053), so `test_requests_carrying_cookies_do_not_follow_redirects`
+failed in about one run in six there; the fault was the test's server, not `http.py`, and the assertions are
+unchanged. The tests: `test_appstore`, `test_envelope`, `test_hn`, `test_html_markdown`, `test_http`, `test_proc`,
 `test_x_fx`, `test_x_replies`, `test_x_thread`, `test_youtube`, `test_youtube_original`. They run against the
 plugin's reader process (`tests/upstream/conftest.py`). Deselected by name there: the 71 `youtube read` tests
 (not an action here) and `test_requests_name_rsrc_in_the_user_agent` (the User-Agent names this plugin;

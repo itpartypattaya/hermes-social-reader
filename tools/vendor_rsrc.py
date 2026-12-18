@@ -81,6 +81,19 @@ FIXTURES = (
     "youtube_search_lockup.json", "youtube_uploaded.vtt",
 )
 TESTS_OWN = ("conftest.py",)
+# test_http.py's local server answered a POST without reading its body. Windows resets a socket closed with unread
+# data (WinError 10053), so the client sometimes got a broken connection instead of the redirect: 61 of 400 runs on
+# 19.12.2026, none of 400 with the body read. The fault is in the test's server, not in http.py; the assertions are
+# unchanged.
+MODIFIED_TESTS = {
+    "tests/test_http.py": (
+        ("            seen.append(self.path)\n",
+         "            seen.append(self.path)\n"
+         "            length = int(self.headers.get(\"Content-Length\") or 0)\n"
+         "            if length:  # Windows resets a connection closed with an unread body\n"
+         "                self.rfile.read(length)\n"),
+    ),
+}
 
 
 def sha256(data: bytes) -> str:
@@ -108,13 +121,19 @@ def upstream_bytes(clone: Path, path: str) -> bytes:
     return blob(clone, f"src/{path}")
 
 
-def modify(path: str, data: bytes) -> bytes:
+def modify(path: str, data: bytes, table: dict = MODIFIED) -> bytes:
     text = data.decode("utf-8")
-    for old, new in MODIFIED[path]:
+    for old, new in table[path]:
         if text.count(old) != 1:
             raise SystemExit(f"{path}: expected exactly one {old.strip()!r} upstream, found {text.count(old)}")
         text = text.replace(old, new)
     return text.encode("utf-8")
+
+
+def test_bytes(clone: Path, path: str) -> bytes:
+    """An upstream test file as it is kept here: byte-for-byte, or with its replacements in MODIFIED_TESTS."""
+    data = blob(clone, path)
+    return modify(path, data, MODIFIED_TESTS) if path in MODIFIED_TESTS else data
 
 
 def expected_from_clone(clone: Path) -> dict[str, bytes]:
@@ -133,8 +152,10 @@ def build_manifest(files: dict[str, bytes], clone: Path) -> dict:
                              "upstream_sha256": sha256(upstream_bytes(clone, path))}
         else:
             entries[path] = {"kind": "verbatim", "sha256": sha256(files[path])}
-    tests = {f"upstream/{local}": sha256(blob(clone, path)) for path, local in sorted(test_paths().items())}
-    return {"upstream": UPSTREAM, "commit": COMMIT, "files": entries, "tests": tests}
+    tests = {f"upstream/{local}": sha256(test_bytes(clone, path)) for path, local in sorted(test_paths().items())}
+    tests_modified = {f"upstream/{test_paths()[path]}": {"upstream_sha256": sha256(blob(clone, path))}
+                      for path in sorted(MODIFIED_TESTS)}
+    return {"upstream": UPSTREAM, "commit": COMMIT, "files": entries, "tests": tests, "tests_modified": tests_modified}
 
 
 def vendor_files() -> set[str]:
@@ -177,7 +198,7 @@ def write(clone: Path) -> None:
     for path, local in test_paths().items():
         target = TESTS_DIR / local
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(blob(clone, path))
+        target.write_bytes(test_bytes(clone, path))
     missing_own = [path for path in OWN if not (VENDOR / path).is_file()]
     if missing_own:
         raise SystemExit(f"own files missing: {', '.join(missing_own)}")
@@ -199,6 +220,8 @@ def check(clone: Path | None) -> int:
         problems.append("manifest lists other files than this tool's allow-list")
     if set(manifest.get("tests", {})) != {f"upstream/{local}" for local in test_paths().values()}:
         problems.append("manifest lists other test files than this tool's allow-list")
+    if set(manifest.get("tests_modified", {})) != {f"upstream/{test_paths()[path]}" for path in MODIFIED_TESTS}:
+        problems.append("manifest lists other modified test files than this tool")
     problems.extend(check_tree(manifest))
     if clone is not None:
         files = expected_from_clone(clone)
@@ -211,8 +234,12 @@ def check(clone: Path | None) -> int:
                 problems.append(f"upstream_sha256 is stale: {path}")
         for path, local in sorted(test_paths().items()):
             target = TESTS_DIR / local
-            if target.is_file() and target.read_bytes() != blob(clone, path):
-                problems.append(f"test file differs from upstream: tests/upstream/{local}")
+            if target.is_file() and target.read_bytes() != test_bytes(clone, path):
+                problems.append(f"test file differs from upstream{' + replacements' if path in MODIFIED_TESTS else ''}: "
+                                f"tests/upstream/{local}")
+            entry = manifest.get("tests_modified", {}).get(f"upstream/{local}")
+            if path in MODIFIED_TESTS and (entry or {}).get("upstream_sha256") != sha256(blob(clone, path)):
+                problems.append(f"upstream_sha256 is stale: tests/upstream/{local}")
     for line in problems:
         print(line)
     print("vendor tree OK" if not problems else f"{len(problems)} problem(s)")
