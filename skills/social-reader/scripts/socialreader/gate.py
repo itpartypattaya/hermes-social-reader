@@ -43,22 +43,24 @@ DEFAULTS = {
     "channels_off": [],          # channels this installation does not use
 }
 REDDIT_RETRY_SECONDS = 20
-CHANNELS = ("hn", "x", "reddit", "appstore", "linkedin", "youtube", "bluesky", "telegram")
+CHANNELS = ("hn", "x", "reddit", "appstore", "linkedin", "youtube", "bluesky", "telegram", "habr")
 # The route a channel tries first: named in `meta.sources` when the channel is paused.
 ROUTES = {"hn": "algolia", "x": "fxtwitter", "reddit": "arctic-shift", "appstore": "itunes",
           "linkedin": "linkedin-public", "youtube": "yt-dlp", "bluesky": "bluesky-appview",
-          "telegram": "t.me-preview"}
+          "telegram": "t.me-preview", "habr": "habr-pages"}
 # Actions that read one requested thing: an empty answer there is a failure, not "nothing found". `telegram read`
 # reads one thing only when it was given a post link (`input.post`); see `mark`.
 EXPECTS_DATA = {("hn", "read"), ("x", "read"), ("x", "thread"), ("reddit", "read"), ("linkedin", "read"),
-                ("bluesky", "read"), ("youtube", "comments")}
+                ("bluesky", "read"), ("youtube", "comments"), ("habr", "read")}
 # Where every item after the first is a comment (cut shorter); in `x replies` every item is one.
 COMMENTS_AFTER_FIRST = {("hn", "read"), ("reddit", "read"), ("linkedin", "read"), ("bluesky", "read"),
-                        ("youtube", "comments")}
+                        ("youtube", "comments"), ("habr", "read")}
 # A pause that covers one action, not the whole source: YouTube asking a server's address to sign in stops comments,
 # while search from the same address still works (19.12.2026).
 ACTION_PAUSES = {("youtube", "comments", "blocked")}
 POST_LIMIT, COMMENT_LIMIT = 8000, 6000
+# The first item's limit where it is a whole article rather than a post.
+FIRST_LIMITS = {("habr", "read"): 60000}
 OK_OUTCOMES = ("ok", "no_results", "truncated")
 LATEST_PAUSE = 4102444800  # 2100-01-01: a pause time past this, or not a finite number, is unreadable
 SEPARATORS = {"\u2028": "\\u2028", "\u2029": "\\u2029", "\u0085": "\\u0085"}
@@ -132,6 +134,9 @@ ACTIONS = {
     ("telegram", "read"): ((("target", None),), (("--limit", {"type": int}), ("--before", {"type": int}))),
     # not "channel": that name is the source's own place in the parsed arguments
     ("telegram", "search"): ((("in_channel", None), ("words", None)), (("--limit", {"type": int}),)),
+    ("habr", "read"): ((("target", None),), (("--limit", {"type": int}), ("--replies", {"type": int}),
+                                             ("--sort", {"choices": ("top", "new")}))),
+    ("habr", "list"): ((("target", None),), (("--limit", {"type": int}), ("--lang", {"choices": ("ru", "en")}))),
 }
 
 
@@ -469,9 +474,10 @@ def clean(value, limit, cut):
 def clean_items(result, channel, action):
     cut = []
     items = result.get("items") or []
+    first = FIRST_LIMITS.get((channel, action), POST_LIMIT)
     for n, entry in enumerate(items):
         comment = (channel, action) == ("x", "replies") or ((channel, action) in COMMENTS_AFTER_FIRST and n > 0)
-        items[n] = clean(entry, COMMENT_LIMIT if comment else POST_LIMIT, cut)
+        items[n] = clean(entry, COMMENT_LIMIT if comment else first if n == 0 else POST_LIMIT, cut)
     meta = result.setdefault("meta", {})
     for key in ("notes", "failed", "rejected"):
         if meta.get(key):
@@ -480,7 +486,8 @@ def clean_items(result, channel, action):
         result["error"] = clean(result["error"], POST_LIMIT, [])
     if cut:
         result["meta"].setdefault("notes", []).append(
-            f"{len(cut)} long field(s) cut (posts at {POST_LIMIT}, comments at {COMMENT_LIMIT} characters)")
+            f"{len(cut)} long field(s) cut ({'the article at ' + str(first) if first != POST_LIMIT else 'posts at ' + str(POST_LIMIT)}, "
+            f"comments at {COMMENT_LIMIT} characters)")
 
 
 def route_status(attempts) -> dict:

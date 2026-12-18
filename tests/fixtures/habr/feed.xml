@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" >
+
+  <channel>
+    <title><![CDATA[Хабр / Статьи]]></title>
+    <link>https://habr.com/ru/articles/</link>
+    <description><![CDATA[Статьи]]></description>
+    <language>ru</language>
+    <managingEditor>editor@habr.com</managingEditor>
+    <generator>habr.com</generator>
+    <pubDate>Fri, 18 Dec 2026 21:24:15 GMT</pubDate>
+    
+    
+      <image>
+        <link>https://habr.com/ru/</link>
+        <url>https://habrastorage.org/webt/ym/el/wk/ymelwk3zy1gawz4nkejl_-ammtc.png</url>
+        <title>Хабр</title>
+      </image>
+    
+
+    
+      
+        
+    
+    
+    <item>
+      <title><![CDATA[Статья номер 0 &amp; кое-что]]></title>
+      <guid isPermaLink="true">https://habr.com/ru/companies/examplecorp/articles/1120000/</guid>
+      <link>https://habr.com/ru/companies/examplecorp/articles/1120000/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles</link>
+      <description><![CDATA[<img src="https://habrastorage.org/getpro/habr/upload_files/0.png" /><p>Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи.</p> <a href="https://habr.com/ru/articles/1120000/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles#habracut">Читать далее</a>]]></description>
+
+      <pubDate>Fri, 18 Dec 2026 07:01:22 GMT</pubDate>
+      <dc:creator><![CDATA[author00 (Пример, Inc.)]]></dc:creator>
+
+      <category><![CDATA[кеш]]></category><category><![CDATA[llm]]></category>
+    </item>
+    <item>
+      <title><![CDATA[Статья номер 1 &amp; кое-что]]></title>
+      <guid isPermaLink="true">https://habr.com/ru/articles/1120001/</guid>
+      <link>https://habr.com/ru/articles/1120001/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles</link>
+      <description><![CDATA[<img src="https://habrastorage.org/getpro/habr/upload_files/1.png" /><p>Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи.</p> <a href="https://habr.com/ru/articles/1120001/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles#habracut">Подробнее →</a>]]></description>
+
+      <pubDate>Fri, 18 Dec 2026 08:01:22 GMT</pubDate>
+      <dc:creator><![CDATA[author01]]></dc:creator>
+
+      <category><![CDATA[кеш]]></category><category><![CDATA[llm]]></category>
+    </item>
+    <item>
+      <title><![CDATA[Статья номер 2 &amp; кое-что]]></title>
+      <guid isPermaLink="true">https://habr.com/ru/articles/1120002/</guid>
+      <link>https://habr.com/ru/articles/1120002/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles</link>
+      <description><![CDATA[<img src="https://habrastorage.org/getpro/habr/upload_files/2.png" /><p>Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи.</p> <a href="https://habr.com/ru/articles/1120002/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles#habracut">Читать далее</a>]]></description>
+
+      <pubDate>Fri, 18 Dec 2026 09:01:22 GMT</pubDate>
+      <dc:creator><![CDATA[author02]]></dc:creator>
+
+      <category><![CDATA[кеш]]></category><category><![CDATA[llm]]></category>
+    </item>
+    <item>
+      <title><![CDATA[Статья номер 3 &amp; кое-что]]></title>
+      <guid isPermaLink="true">https://habr.com/ru/companies/examplecorp/articles/1120003/</guid>
+      <link>https://habr.com/ru/companies/examplecorp/articles/1120003/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles</link>
+      <description><![CDATA[<img src="https://habrastorage.org/getpro/habr/upload_files/3.png" /><p>Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи.</p> <a href="https://habr.com/ru/articles/1120003/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles#habracut">Подробнее →</a>]]></description>
+
+      <pubDate>Fri, 18 Dec 2026 10:01:22 GMT</pubDate>
+      <dc:creator><![CDATA[author03 (Пример, Inc.)]]></dc:creator>
+
+      <category><![CDATA[кеш]]></category><category><![CDATA[llm]]></category>
+    </item>
+    <item>
+      <title><![CDATA[Статья номер 4 &amp; кое-что]]></title>
+      <guid isPermaLink="true">https://habr.com/ru/articles/1120004/</guid>
+      <link>https://habr.com/ru/articles/1120004/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles</link>
+      <description><![CDATA[<img src="https://habrastorage.org/getpro/habr/upload_files/4.png" /><p>Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи.</p> <a href="https://habr.com/ru/articles/1120004/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles#habracut">Читать далее</a>]]></description>
+
+      <pubDate>Fri, 18 Dec 2026 11:01:22 GMT</pubDate>
+      <dc:creator><![CDATA[author04]]></dc:creator>
+
+      <category><![CDATA[кеш]]></category><category><![CDATA[llm]]></category>
+    </item>
+    <item>
+      <title><![CDATA[Статья номер 5 &amp; кое-что]]></title>
+      <guid isPermaLink="true">https://habr.com/ru/articles/1120005/</guid>
+      <link>https://habr.com/ru/articles/1120005/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles</link>
+      <description><![CDATA[<img src="https://habrastorage.org/getpro/habr/upload_files/5.png" /><p>Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи.</p> <a href="https://habr.com/ru/articles/1120005/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles#habracut">Подробнее →</a>]]></description>
+
+      <pubDate>Fri, 18 Dec 2026 12:01:22 GMT</pubDate>
+      <dc:creator><![CDATA[author05]]></dc:creator>
+
+      <category><![CDATA[кеш]]></category><category><![CDATA[llm]]></category>
+    </item>
+    <item>
+      <title><![CDATA[Статья номер 6 &amp; кое-что]]></title>
+      <guid isPermaLink="true">https://habr.com/ru/companies/examplecorp/articles/1120006/</guid>
+      <link>https://habr.com/ru/companies/examplecorp/articles/1120006/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles</link>
+      <description><![CDATA[<img src="https://habrastorage.org/getpro/habr/upload_files/6.png" /><p>Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи.</p> <a href="https://habr.com/ru/articles/1120006/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles#habracut">Читать далее</a>]]></description>
+
+      <pubDate>Fri, 18 Dec 2026 13:01:22 GMT</pubDate>
+      <dc:creator><![CDATA[author06 (Пример, Inc.)]]></dc:creator>
+
+      <category><![CDATA[кеш]]></category><category><![CDATA[llm]]></category>
+    </item>
+    <item>
+      <title><![CDATA[Статья номер 7 &amp; кое-что]]></title>
+      <guid isPermaLink="true">https://habr.com/ru/articles/1120007/</guid>
+      <link>https://habr.com/ru/articles/1120007/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles</link>
+      <description><![CDATA[<img src="https://habrastorage.org/getpro/habr/upload_files/7.png" /><p>Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи.</p> <a href="https://habr.com/ru/articles/1120007/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles#habracut">Подробнее →</a>]]></description>
+
+      <pubDate>Fri, 18 Dec 2026 14:01:22 GMT</pubDate>
+      <dc:creator><![CDATA[author07]]></dc:creator>
+
+      <category><![CDATA[кеш]]></category><category><![CDATA[llm]]></category>
+    </item>
+    <item>
+      <title><![CDATA[Статья номер 8 &amp; кое-что]]></title>
+      <guid isPermaLink="true">https://habr.com/ru/articles/1120008/</guid>
+      <link>https://habr.com/ru/articles/1120008/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles</link>
+      <description><![CDATA[<img src="https://habrastorage.org/getpro/habr/upload_files/8.png" /><p>Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи.</p> <a href="https://habr.com/ru/articles/1120008/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles#habracut">Читать далее</a>]]></description>
+
+      <pubDate>Fri, 18 Dec 2026 15:01:22 GMT</pubDate>
+      <dc:creator><![CDATA[author08]]></dc:creator>
+
+      <category><![CDATA[кеш]]></category><category><![CDATA[llm]]></category>
+    </item>
+    <item>
+      <title><![CDATA[Статья номер 9 &amp; кое-что]]></title>
+      <guid isPermaLink="true">https://habr.com/ru/companies/examplecorp/articles/1120009/</guid>
+      <link>https://habr.com/ru/companies/examplecorp/articles/1120009/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles</link>
+      <description><![CDATA[<img src="https://habrastorage.org/getpro/habr/upload_files/9.png" /><p>Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи.</p> <a href="https://habr.com/ru/articles/1120009/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles#habracut">Подробнее →</a>]]></description>
+
+      <pubDate>Fri, 18 Dec 2026 16:01:22 GMT</pubDate>
+      <dc:creator><![CDATA[author09 (Пример, Inc.)]]></dc:creator>
+
+      <category><![CDATA[кеш]]></category><category><![CDATA[llm]]></category>
+    </item>
+    <item>
+      <title><![CDATA[Статья номер 10 &amp; кое-что]]></title>
+      <guid isPermaLink="true">https://habr.com/ru/articles/1120010/</guid>
+      <link>https://habr.com/ru/articles/1120010/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles</link>
+      <description><![CDATA[<img src="https://habrastorage.org/getpro/habr/upload_files/10.png" /><p>Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи.</p> <a href="https://habr.com/ru/articles/1120010/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles#habracut">Читать далее</a>]]></description>
+
+      <pubDate>Fri, 18 Dec 2026 07:01:22 GMT</pubDate>
+      <dc:creator><![CDATA[author10]]></dc:creator>
+
+      <category><![CDATA[кеш]]></category><category><![CDATA[llm]]></category>
+    </item>
+    <item>
+      <title><![CDATA[Статья номер 11 &amp; кое-что]]></title>
+      <guid isPermaLink="true">https://habr.com/ru/articles/1120011/</guid>
+      <link>https://habr.com/ru/articles/1120011/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles</link>
+      <description><![CDATA[<img src="https://habrastorage.org/getpro/habr/upload_files/11.png" /><p>Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи.</p> <a href="https://habr.com/ru/articles/1120011/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles#habracut">Подробнее →</a>]]></description>
+
+      <pubDate>Fri, 18 Dec 2026 08:01:22 GMT</pubDate>
+      <dc:creator><![CDATA[author11]]></dc:creator>
+
+      <category><![CDATA[кеш]]></category><category><![CDATA[llm]]></category>
+    </item>
+    <item>
+      <title><![CDATA[Статья номер 12 &amp; кое-что]]></title>
+      <guid isPermaLink="true">https://habr.com/ru/companies/examplecorp/articles/1120012/</guid>
+      <link>https://habr.com/ru/companies/examplecorp/articles/1120012/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles</link>
+      <description><![CDATA[<img src="https://habrastorage.org/getpro/habr/upload_files/12.png" /><p>Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи.</p> <a href="https://habr.com/ru/articles/1120012/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles#habracut">Читать далее</a>]]></description>
+
+      <pubDate>Fri, 18 Dec 2026 09:01:22 GMT</pubDate>
+      <dc:creator><![CDATA[author12 (Пример, Inc.)]]></dc:creator>
+
+      <category><![CDATA[кеш]]></category><category><![CDATA[llm]]></category>
+    </item>
+    <item>
+      <title><![CDATA[Статья номер 13 &amp; кое-что]]></title>
+      <guid isPermaLink="true">https://habr.com/ru/articles/1120013/</guid>
+      <link>https://habr.com/ru/articles/1120013/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles</link>
+      <description><![CDATA[<img src="https://habrastorage.org/getpro/habr/upload_files/13.png" /><p>Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи.</p> <a href="https://habr.com/ru/articles/1120013/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles#habracut">Подробнее →</a>]]></description>
+
+      <pubDate>Fri, 18 Dec 2026 10:01:22 GMT</pubDate>
+      <dc:creator><![CDATA[author13]]></dc:creator>
+
+      <category><![CDATA[кеш]]></category><category><![CDATA[llm]]></category>
+    </item>
+    <item>
+      <title><![CDATA[Статья номер 14 &amp; кое-что]]></title>
+      <guid isPermaLink="true">https://habr.com/ru/articles/1120014/</guid>
+      <link>https://habr.com/ru/articles/1120014/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles</link>
+      <description><![CDATA[<img src="https://habrastorage.org/getpro/habr/upload_files/14.png" /><p>Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи.</p> <a href="https://habr.com/ru/articles/1120014/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles#habracut">Читать далее</a>]]></description>
+
+      <pubDate>Fri, 18 Dec 2026 11:01:22 GMT</pubDate>
+      <dc:creator><![CDATA[author14]]></dc:creator>
+
+      <category><![CDATA[кеш]]></category><category><![CDATA[llm]]></category>
+    </item>
+    <item>
+      <title><![CDATA[Статья номер 15 &amp; кое-что]]></title>
+      <guid isPermaLink="true">https://habr.com/ru/companies/examplecorp/articles/1120015/</guid>
+      <link>https://habr.com/ru/companies/examplecorp/articles/1120015/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles</link>
+      <description><![CDATA[<img src="https://habrastorage.org/getpro/habr/upload_files/15.png" /><p>Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи.</p> <a href="https://habr.com/ru/articles/1120015/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles#habracut">Подробнее →</a>]]></description>
+
+      <pubDate>Fri, 18 Dec 2026 12:01:22 GMT</pubDate>
+      <dc:creator><![CDATA[author15 (Пример, Inc.)]]></dc:creator>
+
+      <category><![CDATA[кеш]]></category><category><![CDATA[llm]]></category>
+    </item>
+    <item>
+      <title><![CDATA[Статья номер 16 &amp; кое-что]]></title>
+      <guid isPermaLink="true">https://habr.com/ru/articles/1120016/</guid>
+      <link>https://habr.com/ru/articles/1120016/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles</link>
+      <description><![CDATA[<img src="https://habrastorage.org/getpro/habr/upload_files/16.png" /><p>Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи.</p> <a href="https://habr.com/ru/articles/1120016/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles#habracut">Читать далее</a>]]></description>
+
+      <pubDate>Fri, 18 Dec 2026 13:01:22 GMT</pubDate>
+      <dc:creator><![CDATA[author16]]></dc:creator>
+
+      <category><![CDATA[кеш]]></category><category><![CDATA[llm]]></category>
+    </item>
+    <item>
+      <title><![CDATA[Статья номер 17 &amp; кое-что]]></title>
+      <guid isPermaLink="true">https://habr.com/ru/articles/1120017/</guid>
+      <link>https://habr.com/ru/articles/1120017/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles</link>
+      <description><![CDATA[<img src="https://habrastorage.org/getpro/habr/upload_files/17.png" /><p>Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи.</p> <a href="https://habr.com/ru/articles/1120017/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles#habracut">Подробнее →</a>]]></description>
+
+      <pubDate>Fri, 18 Dec 2026 14:01:22 GMT</pubDate>
+      <dc:creator><![CDATA[author17]]></dc:creator>
+
+      <category><![CDATA[кеш]]></category><category><![CDATA[llm]]></category>
+    </item>
+    <item>
+      <title><![CDATA[Статья номер 18 &amp; кое-что]]></title>
+      <guid isPermaLink="true">https://habr.com/ru/companies/examplecorp/articles/1120018/</guid>
+      <link>https://habr.com/ru/companies/examplecorp/articles/1120018/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles</link>
+      <description><![CDATA[<img src="https://habrastorage.org/getpro/habr/upload_files/18.png" /><p>Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи.</p> <a href="https://habr.com/ru/articles/1120018/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles#habracut">Читать далее</a>]]></description>
+
+      <pubDate>Fri, 18 Dec 2026 15:01:22 GMT</pubDate>
+      <dc:creator><![CDATA[author18 (Пример, Inc.)]]></dc:creator>
+
+      <category><![CDATA[кеш]]></category><category><![CDATA[llm]]></category>
+    </item>
+    <item>
+      <title><![CDATA[Статья номер 19 &amp; кое-что]]></title>
+      <guid isPermaLink="true">https://habr.com/ru/articles/1120019/</guid>
+      <link>https://habr.com/ru/articles/1120019/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles</link>
+      <description><![CDATA[<img src="https://habrastorage.org/getpro/habr/upload_files/19.png" /><p>Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи.</p> <a href="https://habr.com/ru/articles/1120019/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles#habracut">Подробнее →</a>]]></description>
+
+      <pubDate>Fri, 18 Dec 2026 16:01:22 GMT</pubDate>
+      <dc:creator><![CDATA[author19]]></dc:creator>
+
+      <category><![CDATA[кеш]]></category><category><![CDATA[llm]]></category>
+    </item>
+    <item>
+      <title><![CDATA[Статья номер 20 &amp; кое-что]]></title>
+      <guid isPermaLink="true">https://habr.com/ru/articles/1120020/</guid>
+      <link>https://habr.com/ru/articles/1120020/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles</link>
+      <description><![CDATA[<img src="https://habrastorage.org/getpro/habr/upload_files/20.png" /><p>Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи.</p> <a href="https://habr.com/ru/articles/1120020/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles#habracut">Читать далее</a>]]></description>
+
+      <pubDate>Fri, 18 Dec 2026 07:01:22 GMT</pubDate>
+      <dc:creator><![CDATA[author20]]></dc:creator>
+
+      <category><![CDATA[кеш]]></category><category><![CDATA[llm]]></category>
+    </item>
+    <item>
+      <title><![CDATA[Статья номер 21 &amp; кое-что]]></title>
+      <guid isPermaLink="true">https://habr.com/ru/companies/examplecorp/articles/1120021/</guid>
+      <link>https://habr.com/ru/companies/examplecorp/articles/1120021/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles</link>
+      <description><![CDATA[<img src="https://habrastorage.org/getpro/habr/upload_files/21.png" /><p>Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи.</p> <a href="https://habr.com/ru/articles/1120021/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles#habracut">Подробнее →</a>]]></description>
+
+      <pubDate>Fri, 18 Dec 2026 08:01:22 GMT</pubDate>
+      <dc:creator><![CDATA[author21 (Пример, Inc.)]]></dc:creator>
+
+      <category><![CDATA[кеш]]></category><category><![CDATA[llm]]></category>
+    </item>
+    <item>
+      <title><![CDATA[Статья номер 22 &amp; кое-что]]></title>
+      <guid isPermaLink="true">https://habr.com/ru/articles/1120022/</guid>
+      <link>https://habr.com/ru/articles/1120022/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles</link>
+      <description><![CDATA[<img src="https://habrastorage.org/getpro/habr/upload_files/22.png" /><p>Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи.</p> <a href="https://habr.com/ru/articles/1120022/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles#habracut">Читать далее</a>]]></description>
+
+      <pubDate>Fri, 18 Dec 2026 09:01:22 GMT</pubDate>
+      <dc:creator><![CDATA[author22]]></dc:creator>
+
+      <category><![CDATA[кеш]]></category><category><![CDATA[llm]]></category>
+    </item>
+    <item>
+      <title><![CDATA[Статья номер 23 &amp; кое-что]]></title>
+      <guid isPermaLink="true">https://habr.com/ru/articles/1120023/</guid>
+      <link>https://habr.com/ru/articles/1120023/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles</link>
+      <description><![CDATA[<img src="https://habrastorage.org/getpro/habr/upload_files/23.png" /><p>Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи.</p> <a href="https://habr.com/ru/articles/1120023/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles#habracut">Подробнее →</a>]]></description>
+
+      <pubDate>Fri, 18 Dec 2026 10:01:22 GMT</pubDate>
+      <dc:creator><![CDATA[author23]]></dc:creator>
+
+      <category><![CDATA[кеш]]></category><category><![CDATA[llm]]></category>
+    </item>
+    <item>
+      <title><![CDATA[Статья номер 24 &amp; кое-что]]></title>
+      <guid isPermaLink="true">https://habr.com/ru/companies/examplecorp/articles/1120024/</guid>
+      <link>https://habr.com/ru/companies/examplecorp/articles/1120024/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles</link>
+      <description><![CDATA[<img src="https://habrastorage.org/getpro/habr/upload_files/24.png" /><p>Длинный анонс статьи. Длинный анонс статьи. Длинный анонс статьи.</p> <a href="https://habr.com/ru/articles/1120024/?utm_source=habrahabr&amp;utm_medium=rss&amp;utm_campaign=articles#habracut">Читать далее</a>]]></description>
+
+      <pubDate>Fri, 18 Dec 2026 11:01:22 GMT</pubDate>
+      <dc:creator><![CDATA[author24 (Пример, Inc.)]]></dc:creator>
+
+      <category><![CDATA[кеш]]></category><category><![CDATA[llm]]></category>
+    </item>
+  </channel>
+</rss>

@@ -28,7 +28,7 @@ from rsrc import http, proc, views  # noqa: E402
 from rsrc.channels import appstore, hn, linkedin, youtube  # noqa: E402
 from rsrc.channels.x.x_helpers import USER_AGENT  # noqa: E402
 
-from socialreader import bluesky_read, reddit_read, telegram_read, x_read, youtube_comments  # noqa: E402
+from socialreader import bluesky_read, habr_read, reddit_read, telegram_read, x_read, youtube_comments  # noqa: E402
 
 
 @dataclass
@@ -101,6 +101,18 @@ def _register_telegram(subparsers):
     telegram_read.register(subparsers, read=_telegram_read, search=_telegram_search)
 
 
+def _habr_read(args, ctx):
+    return habr_read.run_read(args, _own_agent(ctx))
+
+
+def _habr_list(args, ctx):
+    return habr_read.run_list(args, _own_agent(ctx))
+
+
+def _register_habr(subparsers):
+    habr_read.register(subparsers, read=_habr_read, list_run=_habr_list)
+
+
 def _register_reddit(subparsers):
     reddit_read.register(subparsers, run=_reddit_read, list_run=_reddit_list)
 
@@ -125,7 +137,8 @@ def _register_youtube(subparsers):
 # Channels as research-sources' cli.py lists them: anything with `register(subparsers)`.
 CHANNELS: list = [x_read, SimpleNamespace(register=_register_reddit), hn,
                   SimpleNamespace(register=_register_linkedin), SimpleNamespace(register=_register_youtube), appstore,
-                  SimpleNamespace(register=_register_bluesky), SimpleNamespace(register=_register_telegram)]
+                  SimpleNamespace(register=_register_bluesky), SimpleNamespace(register=_register_telegram),
+                  SimpleNamespace(register=_register_habr)]
 
 
 def build_parser() -> Parser:
