@@ -271,3 +271,15 @@ def test_a_full_page_with_since_says_older_posts_of_the_period_were_not_read(cap
     rows = [dict(readable(1)[0], id=f"1aa{n:04d}") for n in range(100)]
     _, result, _ = listing(capsys, "--since", "2026-12-01", body={"data": rows})
     assert any("older posts" in n and "--since" in n for n in result["meta"]["notes"])
+
+
+def test_an_empty_list_with_since_says_the_archive_lags_about_a_day(capsys):
+    # Without posts there is no newest date to show the delay, so the note says it (no second request for it).
+    code, result, archive = listing(capsys, "--since", "2026-12-18", body={"data": []})
+    assert code == 66 and len(archive.urls) == 1
+    assert any("about a day" in n and "not be in it yet" in n for n in result["meta"]["notes"])
+
+
+def test_an_empty_list_without_since_does_not_blame_the_delay(capsys):
+    _, result, _ = listing(capsys, body={"data": []})
+    assert not any("about a day" in n for n in result["meta"]["notes"])

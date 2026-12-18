@@ -216,6 +216,8 @@ def run_list(args, ctx) -> dict:
     if not rows:
         notes.append("The archive has no posts for this subreddit in this period. The subreddit may be private, may "
                      "not exist, or may not be archived; the archive's answer does not say which.")
+        if args.since is not None:
+            notes.append("The archive lags Reddit by about a day, so the newest posts may not be in it yet.")
     elif len(items) < args.limit and (removed or skipped):
         notes.append(f"Returned {len(items)} of {args.limit} posts asked for: the rest of the archive's page of "
                      f"{len(rows)} was removed or unreadable.")

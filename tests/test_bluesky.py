@@ -579,3 +579,51 @@ def test_a_quote_of_a_record_that_is_not_a_post_has_no_empty_link(capsys):
     row["post"]["embed"]["record"]["uri"] = f"at://{OFFICIAL}/app.bsky.feed.generator/whats-hot"
     _, result = feed(capsys, body={"feed": [row]})
     assert "(None)" not in result["items"][0]["text"]
+
+
+HIDING = {"src": "did:plc:hiddenowneraaaaaaaaaaaaa", "uri": "at://did:plc:hiddenowneraaaaaaaaaaaaa/app.bsky.actor.profile/self",
+          "val": "!no-unauthenticated", "cts": "2026-12-16T18:24:50Z"}
+OWNER = {"did": "did:plc:hiddenowneraaaaaaaaaaaaa", "handle": "hidden.example.com", "labels": [HIDING]}
+
+
+def owners_feed(*, own_post, open_repost):
+    """The feed of an owner who hides from logged-out readers: own posts carry the label on their author,
+    reposts of open posts carry it on `reason.by`."""
+    data = fixture("feed.json")
+    open_post = next(e for e in data["feed"] if e["post"]["uri"].endswith("3n4nsllwo622v"))["post"]
+    rows = []
+    if own_post:
+        rows.append({"post": {**open_post, "uri": "at://did:plc:hiddenowneraaaaaaaaaaaaa/app.bsky.feed.post/3own",
+                              "author": OWNER}})
+    if open_repost:
+        rows.append({"post": open_post, "reason": {"$type": "app.bsky.feed.defs#reasonRepost", "by": OWNER,
+                                                    "indexedAt": "2026-12-16T21:56:42.946Z"}})
+    return {"feed": rows}
+
+
+@pytest.mark.parametrize("own_post, open_repost", [(False, True), (True, True)])
+def test_the_feed_of_an_owner_hiding_from_logged_out_readers_is_refused_whole(own_post, open_repost, capsys):
+    code, result = feed(capsys, body=owners_feed(own_post=own_post, open_repost=open_repost),
+                        author="hidden.example.com")
+    assert code == 1 and result["error"]["code"] == "not_found" and not result["items"]
+
+
+def test_a_hidden_strangers_post_in_an_open_feed_is_only_left_out(capsys):
+    _, result = feed(capsys)  # bsky.app reposts a labelled author once
+    assert result["ok"] and len(result["items"]) == 8
+
+
+def test_a_403_with_an_xrpc_error_is_a_block_that_pauses(capsys):
+    # The public host refuses with 403 (an HTML page for search); a 403 is never taken for a missing post.
+    api = Api(403, {"error": "Forbidden", "message": "forbidden"})
+    code, result = run(["bluesky", "read", "--", f"at://bsky.app/app.bsky.feed.post/{ROOT}"], capsys, api)
+    assert code == 1 and result["error"]["code"] == "blocked"
+
+
+def test_one_labelled_own_post_refuses_the_owners_whole_feed(capsys):
+    # The label is on the owner's own post only; the repost's `by` came without labels. The owner asked not to be
+    # shown: the reposts are theirs too.
+    data = owners_feed(own_post=True, open_repost=True)
+    data["feed"][1]["reason"]["by"] = {k: v for k, v in OWNER.items() if k != "labels"}
+    code, result = feed(capsys, body=data, author="hidden.example.com")
+    assert code == 1 and result["error"]["code"] == "not_found" and not result["items"]

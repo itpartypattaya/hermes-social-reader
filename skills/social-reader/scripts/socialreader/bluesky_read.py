@@ -112,7 +112,7 @@ def _get(client, method, params) -> dict:
     status, headers, body = client.request_with_headers("GET", url, {"Accept": "application/json"})
     if status == 429:
         raise http.RateLimited(f"Bluesky rate limit (HTTP 429){_reset(headers)}; stopped without retrying")
-    if status in (400, 403, 404) and (xrpc := _xrpc_error(body)):
+    if status in (400, 404) and (xrpc := _xrpc_error(body)):  # a 403 is always a refusal (below)
         name, message = xrpc
         if name == "InvalidRequest" and message.startswith("Invalid app.bsky."):  # our request, not the post
             raise http.HttpError(f"Bluesky refused this plugin's request (HTTP {status} {name}): {message}")
@@ -402,7 +402,7 @@ def run_feed(args, ctx) -> dict:
         if not isinstance(feed, list):
             raise http.HttpError("Bluesky returned an unexpected answer: no feed")
         items, hidden, own_hidden, skipped = _feed(feed, actor, args.limit)
-        if not items and own_hidden:
+        if own_hidden:  # the owner asked not to be shown: their reposts and pin go with them
             raise http.NotFound(f"Bluesky: {HIDDEN}")
     except http.HttpError as exc:
         return _failed("feed", input_, client, started, exc, notes)

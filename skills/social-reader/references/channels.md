@@ -56,8 +56,8 @@ Read this when a result looks incomplete or a command is refused. Commands start
   newest first, the pinned post first (`raw.pinned`); a repost names the reposter in `raw.repost_by`, while
   `author` is who wrote it. `--limit` 1–100 (default 20).
 - Authors can ask not to be shown to people who are not signed in (`!no-unauthenticated`). This plugin reads
-  without signing in and keeps to that: such a post is refused, such replies and feed posts are left out and
-  counted in `meta.notes`, a quote of such a post is hidden. In busy threads many replies are left out.
+  without signing in and keeps to that: such a post and such an author's feed (reposts included) are refused,
+  such replies and feed posts are left out and counted in `meta.notes`, a quote of such a post is hidden. In busy threads many replies are left out.
 - A missing or blocked post is `not_found` and pauses nothing. Bluesky's rate limit (`rate_limited`) and a
   refusal of the service (`blocked`) pause Bluesky. No search.
 
