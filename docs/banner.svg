@@ -23,6 +23,10 @@
     <text x="370" y="432" fill="white" text-anchor="middle">LinkedIn</text>
     <rect x="470" y="396" width="140" height="56" rx="10" fill="rgba(136,19,55,0.45)" stroke="#fb7185" stroke-width="2"/>
     <text x="540" y="432" fill="white" text-anchor="middle">YouTube</text>
+    <rect x="80" y="472" width="170" height="56" rx="10" fill="rgba(12,74,110,0.5)" stroke="#38bdf8" stroke-width="2"/>
+    <text x="165" y="508" fill="white" text-anchor="middle">Bluesky</text>
+    <rect x="270" y="472" width="180" height="56" rx="10" fill="rgba(19,78,74,0.5)" stroke="#2dd4bf" stroke-width="2"/>
+    <text x="360" y="508" fill="white" text-anchor="middle">Telegram</text>
   </g>
   <g transform="translate(700, 300)">
     <rect x="0" y="0" width="420" height="190" rx="12" fill="rgba(30,41,59,0.7)" stroke="#475569" stroke-width="1.5"/>
@@ -32,5 +36,5 @@
     <text x="24" y="130" fill="#94a3b8" font-size="16">   "author": "...", "text": "..."}],</text>
     <text x="24" y="156" fill="#94a3b8" font-size="16"> "error": null}</text>
   </g>
-  <text x="80" y="540" fill="#64748b" font-size="18">A Hermes Agent plugin · one skill, one script · MIT</text>
+  <text x="700" y="540" fill="#64748b" font-size="18">A Hermes Agent plugin · one skill · MIT</text>
 </svg>

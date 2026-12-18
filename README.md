@@ -5,8 +5,8 @@
 **English** · [Русский](README.ru.md) · [中文](README.zh.md)
 
 A plugin for [Hermes Agent](https://github.com/NousResearch/hermes-agent) that lets your agent read what people
-say in public: posts on X, Reddit threads, Hacker News discussions, App Store reviews, public LinkedIn posts and
-YouTube search results.
+say in public: posts on X, Reddit threads and subreddits, Hacker News discussions, Bluesky posts, public Telegram
+channels, App Store reviews, public LinkedIn posts and YouTube search results.
 
 You do not need an account, an API key or a paid data service for any of these sources, and the agent does not
 open a browser or sign in anywhere. You ask in plain words; the agent reads the posts, summarizes or quotes
@@ -17,7 +17,9 @@ them, and links to every post it quotes.
 | Source | Ask your agent, for example | What comes back |
 |---|---|---|
 | X (Twitter) | "Read this post and its replies: [link]" · "Read the author's own thread: [link]" | one or more posts (long X articles and polls included), the author's own thread, replies sorted by likes or by date |
-| Reddit | "What do people on Reddit say in this thread: [link]?" · "Read this comment and the replies to it: [link]" | the post and its highest-scored comments; for a comment link, that comment and its replies |
+| Reddit | "What do people on Reddit say in this thread: [link]?" · "Read this comment and the replies to it: [link]" · "What has r/Pattaya been posting about lately?" | the post and its highest-scored comments; for a comment link, that comment and its replies; a subreddit's latest posts |
+| Bluesky | "Read this Bluesky post and its replies: [link]" · "What has [handle] posted on Bluesky lately?" | the post with its replies; an author's latest posts, reposts marked |
+| Telegram | "What has the [channel] Telegram channel posted this week?" · "Find posts about visas in [channel]" · "Read this post: [t.me link]" | a public channel's latest posts, posts with your words, or one post |
 | Hacker News | "What did people on Hacker News say this month about running AI models on their own computer?" · "Summarize the comments on this Hacker News post: [link]" | matching posts with points and comment counts; one post with its comments |
 | App Store | "Read the latest reviews of [app name or App Store link] in the Thai App Store. What do users complain about most?" | user reviews, newest or most helpful, for the country you name; apps found by name |
 | LinkedIn | "What does this LinkedIn post say: [link]?" | the post and the comments its public page shows |
@@ -33,15 +35,23 @@ command itself.
 - **No signing in, no private content.** It reads only what anyone can see without an account. Private and
   members-only posts are out of reach.
 - **Read only.** It cannot post, reply, like or send messages anywhere.
-- **No searching X or Reddit.** You give it a link to a post, a thread or (on Reddit) a comment. It cannot
-  search X, read all the posts on someone's profile, search Reddit or list the posts of a subreddit (a Reddit
-  community).
+- **No searching X, Reddit or Bluesky.** On X you give it a link to a post or a thread; it cannot search X or
+  read all the posts on someone's profile. On Reddit it reads a thread by its link or the latest posts of a
+  subreddit (a Reddit community), but cannot search. On Bluesky it reads a post or an author's latest posts,
+  but cannot search.
 - **Reddit share links are refused.** Links that look like `reddit.com/r/.../s/...` (what the "Share" button in
   the Reddit app gives you) do not work. Open such a link in a browser and copy the full address with
   `/comments/` in it from the address bar.
 - **Reddit comes from an archive, not from live Reddit.** An archive here is a public service that keeps copies
   of Reddit threads. Its copy can lag behind the real thread: new comments may be missing, scores may be
-  older, and removed or deleted comments are marked as such. The answer says how old the copy is.
+  older, and removed or deleted comments are marked as such. The answer says how old the copy is. A
+  subreddit's list is about a day behind Reddit, and posts the archive marks as removed are left out, so on
+  busy subreddits you may get fewer posts than you asked for; the answer says how many were left out.
+- **Bluesky and Telegram, as someone who is not signed in.** Some Bluesky users ask not to be shown to people
+  who are not signed in; the plugin respects that, so some replies (in busy threads, many) are left out, and
+  the answer says how many. Telegram: only public channels whose owners keep the web preview on; groups,
+  comments, private channels and invite links do not work. A channel read goes back at most about 100 posts
+  per request.
 - **Very large Reddit threads come back with a sample of comments.** When the archive cannot load a huge
   discussion in time, you still get the post, but the comments are taken from the first 100 posted, and the
   highest-scored of those are shown (50 by default). Comments posted later are missing, so the answer is
@@ -52,7 +62,7 @@ command itself.
   page or its comments. Dates are approximate ("3 weeks ago"). YouTube search needs the free program
   [yt-dlp](https://github.com/yt-dlp/yt-dlp) installed on the machine where Hermes runs and on `PATH` (the
   list of folders where the system looks for programs); everything else works without it.
-- **Not supported at all:** LinkedIn profiles, Instagram, TikTok, RedNote (Xiaohongshu). When you ask for one
+- **Not supported at all:** LinkedIn profiles, Instagram, TikTok, RedNote (Xiaohongshu), Telegram groups. When you ask for one
   of these, the agent says plainly that this plugin cannot do it, instead of looking for a workaround.
 - **Very long texts are shortened.** A post or X article longer than 8000 characters (a comment longer than
   6000) is cut, with a marker saying so; a very long article is not read whole.
@@ -114,24 +124,26 @@ out or get wrong simply keeps its default:
 - `keep_result_days`: how many days those files are kept.
 - `timeout_seconds`: the time limit for one read.
 - `channels_off`: sources this installation should not use. Valid names: `"hn"`, `"x"`, `"reddit"`,
-  `"appstore"`, `"linkedin"`, `"youtube"`; for example `["linkedin", "youtube"]`.
+  `"appstore"`, `"linkedin"`, `"youtube"`, `"bluesky"`, `"telegram"`; for example `["linkedin", "youtube"]`.
 
 ## Disclosure: what the plugin sends, writes and runs
 
 - **Network.** What leaves your machine: the public link or ID you give (of a post, thread, HN story or app),
-  search words (for HN, App Store and YouTube search) and the options of the request, such as the App Store
-  country or a date range; to fill in YouTube channel names, also the video links from the search results.
+  a subreddit's name, a Bluesky handle or DID, a Telegram channel's name and post number, search words (for HN,
+  App Store, YouTube and Telegram search) and the options of the request, such as the App Store country, a date
+  range or how many posts; to fill in YouTube channel names, also the video links from the search results.
   It goes only to these hosts: hn.algolia.com, news.ycombinator.com (poll pages), api.fxtwitter.com,
   cdn.syndication.twimg.com (X's public embed endpoint; fallback when FxTwitter cannot find a post: `x read`,
   `x thread`, `x replies`), api.vxtwitter.com (fallback for single posts: `x read`),
-  arctic-shift.photon-reddit.com, itunes.apple.com, www.linkedin.com and www.youtube.com (the search itself
+  arctic-shift.photon-reddit.com, public.api.bsky.app (Bluesky's public API, read without signing in), t.me
+  (Telegram channels' public web preview), itunes.apple.com, www.linkedin.com and www.youtube.com (the search itself
   through your own `yt-dlp`; channel names the results page left out are looked up directly at
   www.youtube.com/oembed, with the video links from the results). HN, App Store and YouTube oEmbed requests may follow
   the redirects those services answer with (a redirect is the service saying "ask at this other address
-  instead"); requests to X's hosts, Arctic Shift and LinkedIn never follow one.
+  instead"); requests to X's hosts, Arctic Shift, Bluesky, Telegram and LinkedIn never follow one.
 - **How the plugin introduces itself.** Every web request carries a User-Agent: a short line that tells the
-  site which program is asking. Requests to FxTwitter, X's embed endpoint, vxtwitter, Arctic Shift and
-  LinkedIn name this plugin in their User-Agent; HN, App Store and oEmbed requests carry Python's default
+  site which program is asking. Requests to FxTwitter, X's embed endpoint, vxtwitter, Arctic Shift, Bluesky,
+  Telegram and LinkedIn name this plugin in their User-Agent; HN, App Store and oEmbed requests carry Python's default
   User-Agent, and `yt-dlp` its own.
 - **Proxies.** Proxy environment variables are not passed on; a proxy set in the operating system may still
   apply.
@@ -147,8 +159,8 @@ out or get wrong simply keeps its default:
   the operating system finds for it (on Windows the Python folder is searched before `PATH`; the plugin's
   folder is the working folder). The maintainer-only scripts in `tools/` (vendor sync from a local clone, the
   CI canary that uses `gh`) are never run by the skill.
-- **Unofficial routes.** FxTwitter, vxtwitter, Arctic Shift, LinkedIn's public post page and YouTube's results
-  page are not official APIs of X, Reddit, LinkedIn or YouTube. They can change, slow down or stop at any
+- **Unofficial routes.** FxTwitter, vxtwitter, Arctic Shift, LinkedIn's public post page, Telegram channels'
+  web preview and YouTube's results page are not official APIs of X, Reddit, LinkedIn, Telegram or YouTube. They can change, slow down or stop at any
   time, and their terms apply to you. The Reddit data is an archive copy and can lag behind the live thread.
 - **Present but unreachable.** The vendored files (copied in from the upstream project, see below) for YouTube
   and LinkedIn also contain a transcript reader and a profile reader (public, logged-out routes). The plugin
@@ -164,7 +176,7 @@ out or get wrong simply keeps its default:
 
 The agent never runs the reading code directly. It calls `read.py`, **the gate**:
 
-1. The arguments are checked against the plugin's own table of ten actions and their flags. Anything else
+1. The arguments are checked against the plugin's own table of fifteen actions and their flags. Anything else
    is refused before any request is made. The argument list is rebuilt by the gate, so a search word that
    starts with `-` cannot become a flag.
 2. The reader runs in a separate Python process in isolated mode, from the plugin's own folder, with a short
@@ -186,7 +198,9 @@ The agent never runs the reading code directly. It calls `read.py`, **the gate**
 |---|---|
 | `hn search`, `hn read` | Hacker News through Algolia |
 | `x read`, `x thread`, `x replies` | FxTwitter; X's embed endpoint as a fallback; for `x read` also vxtwitter |
-| `reddit read` (by link or post ID) | Arctic Shift, a public Reddit archive |
+| `reddit read` (by link or post ID), `reddit list` (a subreddit's latest posts) | Arctic Shift, a public Reddit archive |
+| `bluesky read`, `bluesky feed` | Bluesky's public API (public.api.bsky.app), without signing in |
+| `telegram read`, `telegram search` | public channels' web preview on t.me |
 | `appstore search`, `appstore read` | Apple's iTunes Search and review feeds |
 | `linkedin read` (one public post) | the post's public page |
 | `youtube search` | your own `yt-dlp`, if installed |
@@ -200,6 +214,11 @@ read.py hn search "hermes agent" --since 2026-11-18 --sort date --brief
 read.py x thread https://x.com/<user>/status/<id>
 read.py x replies <post-url> --rank likes --limit 30
 read.py reddit read https://www.reddit.com/r/<sub>/comments/<id>/<slug>/ --comments 50
+read.py reddit list r/<sub> --limit 25 --since 2026-12-01
+read.py bluesky read https://bsky.app/profile/<handle>/post/<id> --replies 20
+read.py bluesky feed @<handle> --limit 20
+read.py telegram read @<channel> --limit 30
+read.py telegram search <channel> "visa run"
 read.py appstore read 324715238 --country th --sort helpful --limit 20
 read.py linkedin read https://www.linkedin.com/posts/<post-slug>
 read.py youtube search "local llm" --limit 5

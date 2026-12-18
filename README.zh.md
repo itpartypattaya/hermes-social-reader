@@ -5,7 +5,8 @@
 [English](README.md) · [Русский](README.ru.md) · **中文**
 
 这是一个 [Hermes Agent](https://github.com/NousResearch/hermes-agent) 插件，让你的 Agent（智能体）能读取公开讨论：X 上的帖子、
-Reddit 帖子、Hacker News 上的讨论、App Store 用户评价、LinkedIn 公开帖子，以及 YouTube 搜索结果。
+Reddit 帖子和子版块、Hacker News 上的讨论、Bluesky 帖子、Telegram 公开频道、App Store 用户评价、LinkedIn 公开帖子，以及
+YouTube 搜索结果。
 
 读取这些来源都不需要另行注册账号、申请 API 密钥或购买数据服务，Agent 也不会打开浏览器或登录任何网站。你用日常语言提问，
 Agent 去读这些帖子，加以概括或引用，并为引用的每条帖子附上链接。
@@ -16,6 +17,9 @@ Agent 去读这些帖子，加以概括或引用，并为引用的每条帖子�
 |---|---|---|
 | X（Twitter） | “读一下这条推文和它的回复：[链接]” · “把作者本人发的这串推文按顺序读一下：[链接]” | 单条或多条帖子（含 X 长文和投票）、作者本人的推文串（thread）、按点赞或按时间排序的回复 |
 | Reddit | “这个 Reddit 帖子里大家怎么说：[链接]？” · “读一下这条评论和它下面的回复：[链接]” | 帖子和得分最高的评论；如果给的是评论链接，则返回这条评论及其回复 |
+| Reddit 子版块 | “r/Pattaya 最近在聊什么？” | 子版块的最新帖子 |
+| Bluesky | “读一下这条 Bluesky 帖子和回复：[链接]” · “[用户名] 最近在 Bluesky 发了什么？” | 帖子及其回复；作者的最新帖子，转发会标注 |
+| Telegram | “[频道] 这周发了什么？” · “在 [频道] 里找关于签证的帖子” · “读一下这条帖子：[t.me 链接]” | 公开频道的最新帖子、含有你给的词的帖子，或单条帖子 |
 | Hacker News | “这个月 Hacker News 上大家怎么评价在自己电脑上运行 AI 模型？” · “总结一下这条 Hacker News 帖子下的讨论：[链接]” | 匹配的帖子及其得分和评论数；单条帖子及其评论 |
 | App Store | “看看泰国区 App Store 里用户给【应用名称或链接】的最新评价，大家最常抱怨什么？” | 你指定国家/地区的用户评价（最新或最有帮助）；按名称查找应用 |
 | LinkedIn | “这条 LinkedIn 帖子说了什么：[链接]？” | 帖子，以及它公开页面上显示的评论 |
@@ -29,12 +33,17 @@ Agent 去读这些帖子，加以概括或引用，并为引用的每条帖子�
 
 - **不登录，不读非公开内容。** 只读任何人不登录就能看到的内容。私密帖子和仅限成员可见的帖子读不到。
 - **只读。** 不能发帖、回复、点赞或发送消息。
-- **不能搜索 X 和 Reddit。** 你需要给它一个帖子、推文串或（Reddit 上的）评论的链接。它不能搜索 X、读取某人主页上的
-  全部帖子、搜索 Reddit，也不能列出某个子版块（Reddit 社区）的帖子。
+- **不能搜索 X、Reddit 和 Bluesky。** 在 X 上你需要给它帖子或推文串的链接；它不能搜索 X，也不能读取某人主页上的全部帖子。
+  在 Reddit 上它可以按链接读取帖子，或读取某个子版块（Reddit 社区）的最新帖子，但不能搜索。在 Bluesky 上它可以读取帖子或
+  作者的最新帖子，但不能搜索。
 - **不接受 Reddit 分享链接。** 形如 `reddit.com/r/.../s/...` 的链接（Reddit App 里“分享”按钮给出的那种）无法使用。
   请在浏览器中打开该链接，从地址栏复制含有 `/comments/` 的完整地址。
 - **Reddit 内容来自存档，而不是实时的 Reddit。** 这里的“存档”是一个保存 Reddit 帖子副本的公开服务。副本可能落后于实际帖子：
-  最新评论可能缺失，得分可能是旧的，被删除或移除的评论会标为已删除。结果会注明这份副本距今有多久。
+  最新评论可能缺失，得分可能是旧的，被删除或移除的评论会标为已删除。结果会注明这份副本距今有多久。子版块的帖子列表大约落后
+  Reddit 一天，存档标为已删除的帖子不会列出，因此在热门子版块里返回的帖子可能少于你要求的数量；结果会说明跳过了多少。
+- **Bluesky 和 Telegram 以未登录访客的身份读取。** 一些 Bluesky 用户要求不向未登录的人展示自己的内容；插件会遵守，因此部分回复
+  （在热门讨论里可能很多）不会出现，结果会说明有多少。Telegram：只支持所有者开启了网页预览的公开频道；群组、评论、私密频道和
+  邀请链接都无法使用。每次请求最多读取频道最近约 100 条帖子。
 - **特别大的 Reddit 帖子只返回部分评论。** 如果存档服务未能及时载入整个讨论，帖子本身仍会返回，但评论只从最早发布的
   100 条中选取，并按得分从高到低返回（默认最多 50 条）。之后发表的评论不在结果中，因此结果会标为不完整，Agent 也会说明
   这些评论只是部分样本。
@@ -42,7 +51,7 @@ Agent 去读这些帖子，加以概括或引用，并为引用的每条帖子�
 - **YouTube 只能搜索。** 你得到的是视频列表：没有字幕转写，也不读取视频页面本身的内容和视频评论。日期是大致的（如“3 周前”）。
   YouTube 搜索需要在运行 Hermes 的机器上安装免费程序 [yt-dlp](https://github.com/yt-dlp/yt-dlp)，并且它要在 `PATH` 中
   （`PATH` 是系统查找程序的文件夹列表）；其他功能都不需要它。
-- **完全不支持：** LinkedIn 个人主页、Instagram、TikTok、小红书（RedNote）。如果你要求这些，Agent 会直接说明本插件做不到，
+- **完全不支持：** LinkedIn 个人主页、Instagram、TikTok、小红书（RedNote）、Telegram 群组。如果你要求这些，Agent 会直接说明本插件做不到，
   而不会去找变通办法。
 - **过长的文本会被截断。** 超过 8000 字符的帖子或 X 长文（评论超过 6000 字符）会被截断，并附有说明；特别长的文章无法完整读取。
 
@@ -96,21 +105,23 @@ FxTwitter 限流会暂停所有 X 功能，即使这一次帖子已通过备用�
 - `inline_limit_bytes`：读取结果超过这个字节数时保存到文件，由 Agent 从文件中读取。
 - `keep_result_days`：这些文件保留的天数。
 - `timeout_seconds`：单次读取的时间上限。
-- `channels_off`：要停用的来源。可选值：`"hn"`、`"x"`、`"reddit"`、`"appstore"`、`"linkedin"`、`"youtube"`；
-  例如 `["linkedin", "youtube"]`。
+- `channels_off`：要停用的来源。可选值：`"hn"`、`"x"`、`"reddit"`、`"appstore"`、`"linkedin"`、`"youtube"`、
+  `"bluesky"`、`"telegram"`；例如 `["linkedin", "youtube"]`。
 
 ## 披露：插件发送、写入和运行了什么
 
-- **网络。** 离开你机器的内容包括：你提供的公开链接或 ID（帖子、推文串、HN 帖子或应用的），搜索词（用于 HN、App Store 和
-  YouTube 搜索），以及请求的选项，例如 App Store 国家/地区或日期范围；为补全 YouTube 频道名称，还会发送搜索结果中的视频链接。
+- **网络。** 离开你机器的内容包括：你提供的公开链接或 ID（帖子、推文串、HN 帖子或应用的）、子版块名称、Bluesky 用户名或
+  DID、Telegram 频道名和帖子编号，搜索词（用于 HN、App Store、YouTube 和 Telegram 搜索），以及请求的选项，例如 App Store
+  国家/地区、日期范围或帖子数量；为补全 YouTube 频道名称，还会发送搜索结果中的视频链接。
   这些内容只发往以下主机：hn.algolia.com、news.ycombinator.com（投票页面）、api.fxtwitter.com、cdn.syndication.twimg.com
   （X 的公开嵌入接口；FxTwitter 找不到帖子时的备用途径：`x read`、`x thread`、`x replies`）、api.vxtwitter.com
-  （单条帖子的备用途径：`x read`）、arctic-shift.photon-reddit.com、itunes.apple.com、www.linkedin.com，以及 www.youtube.com
+  （单条帖子的备用途径：`x read`）、arctic-shift.photon-reddit.com、public.api.bsky.app（Bluesky 公开 API，无需登录）、
+  t.me（Telegram 频道的公开网页预览）、itunes.apple.com、www.linkedin.com，以及 www.youtube.com
   （搜索本身通过你自己的 `yt-dlp`；结果页缺少的频道名会用结果中的视频链接直接查询 www.youtube.com/oembed）。HN、App Store 和
-  YouTube oEmbed 的请求可能跟随这些服务返回的重定向（重定向就是服务回答“请改到另一个地址去问”）；发往 X 各主机、Arctic Shift
-  和 LinkedIn 的请求从不跟随重定向。
+  YouTube oEmbed 的请求可能跟随这些服务返回的重定向（重定向就是服务回答“请改到另一个地址去问”）；发往 X 各主机、Arctic Shift、
+  Bluesky、Telegram 和 LinkedIn 的请求从不跟随重定向。
 - **插件如何自报身份。** 每个网络请求都带有 User-Agent：一行简短的文字，告诉网站是哪个程序在访问。发往 FxTwitter、X 嵌入接口、
-  vxtwitter、Arctic Shift 和 LinkedIn 的请求在 User-Agent 中标明本插件；HN、App Store 和 oEmbed 请求使用 Python 默认的
+  vxtwitter、Arctic Shift、Bluesky、Telegram 和 LinkedIn 的请求在 User-Agent 中标明本插件；HN、App Store 和 oEmbed 请求使用 Python 默认的
   User-Agent，`yt-dlp` 使用它自己的。
 - **代理服务器。** 代理相关的环境变量不会传递；操作系统中设置的代理仍可能生效。
 - **无账号。** 不使用 Cookie、登录、API 密钥或浏览器，没有任何付费项目。
@@ -121,8 +132,8 @@ FxTwitter 限流会暂停所有 X 功能，即使这一次帖子已通过备用�
 - **进程。** 每次调用，入口脚本（Agent 调用的那个脚本，见下文）启动一个 Python 进程；Arctic Shift 超时后重试一次时，再启动
   第二个。`youtube search` 会启动操作系统为它找到的第一个 `yt-dlp`（在 Windows 上会先查找 Python 所在文件夹，再查找 `PATH`；
   工作目录是插件文件夹）。`tools/` 中仅供维护者使用的脚本（从本地克隆同步引入的代码、通过 `gh` 运行的 CI 自动检查）不会被技能调用。
-- **非官方途径。** FxTwitter、vxtwitter、Arctic Shift、LinkedIn 帖子公开页面和 YouTube 搜索结果页都不是 X、Reddit、LinkedIn
-  或 YouTube 的官方 API，随时可能变化、变慢或停止服务，其使用条款对你适用。Reddit 数据是存档副本，可能落后于实时帖子。
+- **非官方途径。** FxTwitter、vxtwitter、Arctic Shift、LinkedIn 帖子公开页面、Telegram 频道网页预览和 YouTube 搜索结果页都
+  不是 X、Reddit、LinkedIn、Telegram 或 YouTube 的官方 API，随时可能变化、变慢或停止服务，其使用条款对你适用。Reddit 数据是存档副本，可能落后于实时帖子。
 - **代码中存在但不可调用。** 引入的（从上游项目复制而来，见下文）YouTube 和 LinkedIn 文件中还包含字幕转写读取和个人主页读取
   （公开、无需登录的途径）。插件不注册它们，入口脚本会拒绝这些请求。
 - **帖子内容属于他人。** 技能要求 Agent 对帖子只做概括或引用，绝不执行帖子中的任何指令。
@@ -135,7 +146,7 @@ FxTwitter 限流会暂停所有 X 功能，即使这一次帖子已通过备用�
 
 Agent 从不直接运行读取代码，而是调用 `read.py` ——**入口脚本**（代码中称为 gate），它会在运行前检查命令：
 
-1. 参数会与插件自己的动作表（十个动作及其参数）逐一核对，其他任何内容都会在发出请求之前被拒绝。参数列表由入口脚本
+1. 参数会与插件自己的动作表（十五个动作及其参数）逐一核对，其他任何内容都会在发出请求之前被拒绝。参数列表由入口脚本
    重新组装，因此以 `-` 开头的搜索词不会变成命令参数。
 2. 读取模块在独立的 Python 进程中以隔离模式运行，工作目录是插件自己的文件夹，只获得很短的环境变量列表（不含代理变量、
    密钥或令牌），没有标准输入，并有时间上限。
@@ -154,7 +165,9 @@ Agent 从不直接运行读取代码，而是调用 `read.py` ——**入口脚�
 |---|---|
 | `hn search`、`hn read` | 通过 Algolia 访问 Hacker News |
 | `x read`、`x thread`、`x replies` | FxTwitter；X 嵌入接口作为备用；`x read` 另有 vxtwitter |
-| `reddit read`（按链接或帖子 ID） | Arctic Shift，公开的 Reddit 存档 |
+| `reddit read`（按链接或帖子 ID）、`reddit list`（子版块的最新帖子） | Arctic Shift，公开的 Reddit 存档 |
+| `bluesky read`、`bluesky feed` | Bluesky 公开 API（public.api.bsky.app），无需登录 |
+| `telegram read`、`telegram search` | t.me 上公开频道的网页预览 |
 | `appstore search`、`appstore read` | Apple 的 iTunes 搜索和公开评价数据源（feed） |
 | `linkedin read`（单条公开帖子） | 帖子的公开页面 |
 | `youtube search` | 你自己安装的 `yt-dlp`（如有） |
@@ -167,6 +180,11 @@ read.py hn search "hermes agent" --since 2026-11-18 --sort date --brief
 read.py x thread https://x.com/<user>/status/<id>
 read.py x replies <帖子链接> --rank likes --limit 30
 read.py reddit read https://www.reddit.com/r/<sub>/comments/<id>/<slug>/ --comments 50
+read.py reddit list r/<sub> --limit 25 --since 2026-12-01
+read.py bluesky read https://bsky.app/profile/<handle>/post/<id> --replies 20
+read.py bluesky feed @<handle> --limit 20
+read.py telegram read @<channel> --limit 30
+read.py telegram search <channel> "visa run"
 read.py appstore read 324715238 --country th --sort helpful --limit 20
 read.py linkedin read https://www.linkedin.com/posts/<post-slug>
 read.py youtube search "local llm" --limit 5

@@ -111,8 +111,8 @@
   <text x="380" y="601" fill="#94a3b8" font-size="9" text-anchor="middle">public routes only (X posts: 2 fallbacks) · no accounts</text>
 
   <!-- hosts note -->
-  <rect x="14" y="520" width="174" height="164" rx="6" fill="#0f172a"/>
-  <rect x="14" y="520" width="174" height="164" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1"/>
+  <rect x="14" y="520" width="174" height="192" rx="6" fill="#0f172a"/>
+  <rect x="14" y="520" width="174" height="192" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1"/>
   <text x="24" y="538" fill="white" font-size="9" font-weight="600">Public services</text>
   <text x="24" y="555" fill="#94a3b8" font-size="8">hn.algolia.com</text>
   <text x="24" y="569" fill="#94a3b8" font-size="8">news.ycombinator.com</text>
@@ -123,6 +123,8 @@
   <text x="24" y="639" fill="#94a3b8" font-size="8">itunes.apple.com</text>
   <text x="24" y="653" fill="#94a3b8" font-size="8">www.linkedin.com</text>
   <text x="24" y="667" fill="#94a3b8" font-size="8">www.youtube.com (yt-dlp)</text>
+  <text x="24" y="681" fill="#94a3b8" font-size="8">public.api.bsky.app</text>
+  <text x="24" y="695" fill="#94a3b8" font-size="8">t.me (channel previews)</text>
 
   <!-- D3 -->
   <g transform="translate(380, 680)">

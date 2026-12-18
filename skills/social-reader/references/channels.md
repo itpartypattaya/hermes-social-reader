@@ -24,7 +24,7 @@ Read this when a result looks incomplete or a command is refused. Commands start
 - Pauses: FxTwitter's rate limit (429) pauses every X action. FxTwitter answers other refusals as service
   errors, which pause nothing.
 
-## reddit — one thread from the Arctic Shift archive
+## reddit — threads and subreddit lists from the Arctic Shift archive
 
 - `reddit read <post or comment URL | redd.it link | post ID>`; `--comments` 0–200 (default 50), sorted by
   archived score. A comment URL focuses on that comment and its replies.
@@ -34,6 +34,49 @@ Read this when a result looks incomplete or a command is refused. Commands start
 - On a very large thread the archive cannot build the comment tree in time. The read then takes the first
   100 comments by time from the archive's comment search and returns the best-scored of them; `meta.notes`
   says so. Comments posted later are missing from such a read: say the comments are a partial sample.
+- `reddit list <name | r/name | reddit.com/r/... link>`: the subreddit's latest posts, newest first; `--limit`
+  1–100 (default 25), `--since` YYYY-MM-DD (from midnight UTC). The archive's page of 100 newest posts is read
+  once; posts it marks as removed or deleted are left out (on busy subreddits most fresh posts are), so a list
+  can hold fewer posts than asked, and `meta.notes` says how many were left out and the date of the newest
+  post. The archive lags Reddit by about a day: `--since` yesterday can come back empty.
+  Only the 100 newest posts are read: with `--since` far back, older posts of the period are missing (a note
+  says so).
+- An empty list (exit 66) means the archive has no posts for that period; the subreddit may be private, may
+  not exist or may not be archived — the answer does not say which.
+- The archive sometimes answers "Timeout" (HTTP 422) when busy: the plugin retries once after 20 s, then says
+  to try again in a few minutes.
+
+## bluesky — public posts, without signing in
+
+- `bluesky read <bsky.app/profile/<handle>/post/<id> | at://<handle>/app.bsky.feed.post/<id>>`: the post, then
+  its replies (up to 3 levels deep) in Bluesky's order, each followed by its own replies; `raw.depth` and
+  `raw.parent_id` give the place of each. `--replies` 0–100 (default 20) cuts on our side; the note says how
+  many of how many. A post that answers another names it in `raw.reply_to`; that post is not fetched.
+- `bluesky feed <handle | @handle | DID | profile link>`: the author's latest posts and their own threads,
+  newest first, the pinned post first (`raw.pinned`); a repost names the reposter in `raw.repost_by`, while
+  `author` is who wrote it. `--limit` 1–100 (default 20).
+- Authors can ask not to be shown to people who are not signed in (`!no-unauthenticated`). This plugin reads
+  without signing in and keeps to that: such a post is refused, such replies and feed posts are left out and
+  counted in `meta.notes`, a quote of such a post is hidden. In busy threads many replies are left out.
+- A missing or blocked post is `not_found` and pauses nothing. Bluesky's rate limit (`rate_limited`) and a
+  refusal of the service (`blocked`) pause Bluesky. No search.
+
+## telegram — public channels from their web preview
+
+- `telegram read <channel | @channel | t.me/channel | t.me/s/channel>`: the latest posts, newest first, from
+  the channel's public web preview; `--limit` 1–100 (default 20) reads older pages as needed (at most 5 pages,
+  about 20 posts each, one second apart); `--before <post number>` starts below that post.
+- `telegram read <t.me/channel/<post> | channel/<post>>`: one post (no `--limit` or `--before`).
+- `telegram search <channel> "<words>"`: the channel's posts with those words (Telegram's own search of the
+  channel), newest first; `--limit` as above.
+- Only public channels whose owners keep the web preview on. Groups, comments, private channels and invite
+  links (`t.me/+...`, `joinchat`, `t.me/c/...`) are refused; a name Telegram answers with a redirect (no such
+  channel, a private one, a group, a user, or the preview turned off) is `not_found` and pauses nothing.
+- Text keeps line breaks and full link addresses. Photos, videos, files and polls are named in the text
+  (`[photo]`, `[video]`, `[file: ...]`, the poll's question and shares); media the preview cannot show are
+  marked as such; nothing is downloaded. `raw.forwarded`, `raw.reply_to` and `engagement.views` as shown.
+- If a later page fails, the posts already read come back with the error (`meta.partial`). Telegram's rate
+  limit pauses Telegram. A page without the post list is an error: the preview's layout changed.
 
 ## appstore — Apple App Store
 

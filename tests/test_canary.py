@@ -20,6 +20,10 @@ Requirements:
 - Outside GitHub Actions the canary only reports (no `gh`) unless asked with --issues: a local run must not
   open real issues.
 - LinkedIn and YouTube are not checked (GitHub's runners get the login wall and the bot check there).
+- 1.1 sources each have a control: Bluesky (a fixed post of the official account, no replies), Telegram (a fixed
+  post of the official channel through its embed page) and `reddit list` of a steady mid-size subreddit. A list
+  of fresh posts has no fixed post to look for, so it passes only when it holds posts (`t3_` IDs) of that
+  subreddit, served by the archive.
 """
 
 import copy
@@ -53,7 +57,13 @@ def good(name):
         return 0, envelope(name, [{"id": "111", "text": "x"}, item])
     if name == "reddit":  # a real thread read: the post, then its comments
         return 0, envelope(name, [item, {"id": "t1_c1", "text": "a comment"}])
+    if name == "reddit_list":  # fresh posts of the subreddit, from the archive
+        return 0, {**envelope("reddit", [listed("1abc"), listed("1abd")]), "backend": "arctic-shift"}
     return 0, envelope(name, [item])
+
+
+def listed(id_, sub="Python"):
+    return {"id": f"t3_{id_}", "url": f"https://www.reddit.com/r/{sub}/comments/{id_}/", "text": "a post"}
 
 
 def refused(name):
@@ -264,7 +274,8 @@ def test_no_envelope_or_an_error_envelope_is_a_failure():
 # --- the controls ---------------------------------------------------------------------------------
 
 def test_the_controls_ask_for_the_known_posts():
-    assert set(CONTROL) == {"hn", "appstore", "fxtwitter", "vxtwitter", "reddit"}
+    assert set(CONTROL) == {"hn", "appstore", "fxtwitter", "vxtwitter", "reddit", "bluesky", "telegram",
+                            "reddit_list"}
     assert CONTROL["hn"].argv == ("hn", "read", "8863", "--comments", "0") and CONTROL["hn"].expect_id == "8863"
     assert CONTROL["appstore"].argv == ("appstore", "search", "Wikipedia", "--limit", "5")
     assert CONTROL["appstore"].expect_id == "324715238"
@@ -273,12 +284,21 @@ def test_the_controls_ask_for_the_known_posts():
     assert fx.expect_text == vx.expect_text == "just setting up my twttr"
     assert vx.url == "https://api.vxtwitter.com/i/status/20" and vx.argv == () and vx.expect_id == "20"
     assert CONTROL["reddit"].argv == ("reddit", "read", "z1c9z", "--comments", "3")
+    bsky = CONTROL["bluesky"]
+    assert bsky.argv == ("bluesky", "read", "at://bsky.app/app.bsky.feed.post/3l6oveex3ii2l", "--replies", "0")
+    assert bsky.expect_id == "at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.post/3l6oveex3ii2l"
+    tg = CONTROL["telegram"]
+    assert tg.argv == ("telegram", "read", "https://t.me/telegram/460") and tg.expect_id == "telegram/460"
+    assert tg.expect_text == "13 years of Telegram features"
+    listing = CONTROL["reddit_list"]
+    assert listing.argv == ("reddit", "list", "python", "--limit", "5") and listing.expect_id == ""
+    assert listing.timeout == canary.REDDIT_TIMEOUT  # the gate retries an archive timeout here too
 
 
 def test_linkedin_and_youtube_are_not_checked():
     code, reader, gh, sleeps = run({})
     asked = {call[1][0] for call in reader.calls if isinstance(call[1], tuple)}
-    assert asked == {"hn", "appstore", "x", "reddit"}
+    assert asked == {"hn", "appstore", "x", "reddit", "bluesky", "telegram"}
     assert not {"linkedin", "youtube"} & set(CONTROL)
 
 
@@ -516,3 +536,34 @@ def test_a_single_failure_without_a_retry_yet_decides_nothing():
     one = {"hn": [canary.Attempt(ok=False, reason="network_error")]}
     assert canary.verdict(one["hn"]) == "unknown"
     assert canary.decide(one, {}) == []
+
+
+# --- a list without a fixed post ----------------------------------------------------------------------------
+
+def test_a_list_of_the_subreddits_posts_from_the_archive_passes():
+    code, result = good("reddit_list")
+    assert canary.judge(CONTROL["reddit_list"], code, result).ok
+
+
+def test_a_list_holding_a_post_of_another_subreddit_fails():
+    result = {**envelope("reddit", [listed("1abc"), listed("1abd", sub="learnpython")]), "backend": "arctic-shift"}
+    attempt = canary.judge(CONTROL["reddit_list"], 0, result)
+    assert not attempt.ok and "learnpython" in attempt.reason
+
+
+def test_a_list_holding_something_other_than_posts_fails():
+    item = {"id": "t1_c1", "url": "https://www.reddit.com/r/Python/comments/1abc/_/c1/", "text": "a comment"}
+    result = {**envelope("reddit", [listed("1abc"), item]), "backend": "arctic-shift"}
+    attempt = canary.judge(CONTROL["reddit_list"], 0, result)
+    assert not attempt.ok and "t1_c1" in attempt.reason
+
+
+def test_a_list_not_served_by_the_archive_fails():
+    result = {**envelope("reddit", [listed("1abc")]), "backend": "somewhere-else"}
+    attempt = canary.judge(CONTROL["reddit_list"], 0, result)
+    assert not attempt.ok and "somewhere-else" in attempt.reason
+
+
+def test_an_empty_list_fails():
+    result = {**envelope("reddit", []), "backend": "arctic-shift"}
+    assert not canary.judge(CONTROL["reddit_list"], 66, result).ok

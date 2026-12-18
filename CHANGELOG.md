@@ -3,6 +3,18 @@
 All notable changes to hermes-social-reader. Dates are the release day; the version is the one in
 `plugin.json`.
 
+## 1.1.0 — unreleased
+
+- `bluesky read` (a post with its replies) and `bluesky feed` (an author's latest posts) from Bluesky's public
+  API (public.api.bsky.app), without signing in. Posts of authors who asked not to be shown to people who are
+  not signed in (`!no-unauthenticated`) are left out and counted; a requested one is refused.
+- `reddit list`: a subreddit's latest posts from the Arctic Shift archive, removed and deleted posts left out
+  and counted, with the date of the newest post (the archive lags about a day).
+- `telegram read` (a public channel's latest posts, or one post) and `telegram search` (Telegram's own search of
+  a channel) from channels' public web preview on t.me; at most 5 pages per call, one second apart.
+- All new requests name this plugin in their User-Agent and never follow a redirect.
+- The weekly canary checks Bluesky, Telegram and `reddit list` too (8 controls; job limit 65 minutes).
+
 ## 1.0.1 — 2026-12-19
 
 - The README (en/ru/zh) and SKILL.md named Hermes 0.21 as the minimum; the plugin is checked from Hermes 1.0.0

@@ -46,20 +46,25 @@ REDDIT_TIMEOUT = 360
 FETCH_TIMEOUT = 30
 # Each attempt gets a fresh HERMES_HOME with these settings: the whole answer on stdout, never in a file.
 GATE_SETTINGS = {"inline_limit_bytes": 10_000_000}
-# Worst case, every control timing out twice: 2 × (3 × 180 + 360 + 30) + 300 s pause = 2160 s = 36 min;
-# canary.yml gives the job 45 minutes (tests/test_canary.py checks the sum against it).
+# Worst case, every control timing out twice: 2 × (5 × 180 + 2 × 360 + 30) + 300 s pause = 3600 s = 60 min;
+# canary.yml gives the job 65 minutes (tests/test_canary.py checks the sum, with setup, against it).
 
 
 @dataclass(frozen=True)
 class Control:
     name: str                # names the control's issue
-    expect_id: str
+    expect_id: str           # the item that must be in the answer; "" for a list of fresh posts (see below)
     argv: tuple = ()         # the gate's arguments, or
     url: str = ""            # a direct request, for a route the gate does not pick on its own
     expect_text: str = ""    # a phrase the item's text must contain, when set
     expect_source: str = ""  # the route that must have served the item, when set
     min_items: int = 1       # items the answer must hold (Reddit: the post and at least one comment)
     timeout: int = GATE_TIMEOUT
+    # A list without a fixed post (expect_id ""): every item's id starts with this, its url contains url_part,
+    # and the answer names this backend.
+    id_prefix: str = ""
+    url_part: str = ""
+    expect_backend: str = ""
 
 
 # The controls, each in one place: the argument list and what the answer must hold.
@@ -68,6 +73,10 @@ APPSTORE_APP = "324715238"       # the Wikipedia app
 X_POST = "20"                    # the first public post on X (2006)
 X_TEXT = "just setting up my twttr"
 REDDIT_POST = "t3_z1c9z"         # the 2012 AMA; read.py takes the bare id, the item id carries the t3_ prefix
+BLUESKY_POST = "3l6oveex3ii2l"   # the official account's pinned welcome post
+BLUESKY_ID = f"at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.post/{BLUESKY_POST}"
+TELEGRAM_POST = "telegram/460"   # the official channel's post on 13 years of Telegram features (2026-08-26)
+REDDIT_LIST = "python"           # steady and mid-size; AskReddit-size lists time out more often
 
 CONTROLS = (
     Control("hn", HN_ITEM, argv=("hn", "read", HN_ITEM, "--comments", "0")),
@@ -78,6 +87,13 @@ CONTROLS = (
     # A huge thread on purpose: its comments come through the archive's comment search (the tree times out).
     Control("reddit", REDDIT_POST, argv=("reddit", "read", REDDIT_POST.removeprefix("t3_"), "--comments", "3"),
             min_items=2, timeout=REDDIT_TIMEOUT),
+    Control("bluesky", BLUESKY_ID, argv=("bluesky", "read", f"at://bsky.app/app.bsky.feed.post/{BLUESKY_POST}",
+                                         "--replies", "0")),
+    Control("telegram", TELEGRAM_POST, argv=("telegram", "read", f"https://t.me/{TELEGRAM_POST}"),
+            expect_text="13 years of Telegram features"),
+    # Fresh posts, so no fixed one: posts of this subreddit, from the archive (the gate retries its timeout).
+    Control("reddit_list", "", argv=("reddit", "list", REDDIT_LIST, "--limit", "5"), id_prefix="t3_",
+            url_part=f"/r/{REDDIT_LIST}/", expect_backend="arctic-shift", timeout=REDDIT_TIMEOUT),
 )
 
 
@@ -109,6 +125,8 @@ def judge(control, code, result) -> Attempt:
         err = result.get("error") or {}
         return Attempt(False, f"exit code {code}, error {err.get('code')}: {err.get('message')}"[:500])
     items = [item for item in result.get("items") or [] if isinstance(item, dict)]
+    if not control.expect_id:
+        return _judge_list(control, result, items)
     match = [item for item in items if str(item.get("id")) == control.expect_id]
     if not match:
         got = ", ".join(str(item.get("id")) for item in items[:10]) or "no items"
@@ -120,6 +138,20 @@ def judge(control, code, result) -> Attempt:
     if control.expect_source and not any(item.get("source") == control.expect_source for item in match):
         routes = ", ".join(sorted({str(item.get("source")) for item in match}))
         return Attempt(False, f"item {control.expect_id} served by {routes}, not {control.expect_source}")
+    return Attempt(True)
+
+
+def _judge_list(control, result, items) -> Attempt:
+    if len(items) < control.min_items:
+        return Attempt(False, f"{len(items)} item(s), expected at least {control.min_items}")
+    if control.expect_backend and result.get("backend") != control.expect_backend:
+        return Attempt(False, f"served by {result.get('backend')}, not {control.expect_backend}")
+    for item in items:
+        id_, url = str(item.get("id")), str(item.get("url") or "")
+        if not id_.startswith(control.id_prefix):
+            return Attempt(False, f"item {id_} is not a {control.id_prefix} record")
+        if control.url_part and control.url_part.lower() not in url.lower():
+            return Attempt(False, f"item {id_} is from elsewhere: {url}"[:500])
     return Attempt(True)
 
 
