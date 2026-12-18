@@ -112,6 +112,7 @@ ACTIONS = {
     ("x", "replies"): ((("post", None),),
                        (("--rank", {"choices": ("likes", "recency")}), ("--limit", {"type": _positive}))),
     ("reddit", "read"): ((("post", None),), (("--comments", {"type": int}),)),
+    ("reddit", "list"): ((("subreddit", None),), (("--limit", {"type": int}), ("--since", {"type": _date}))),
     ("appstore", "search"): ((("query", None),), (("--country", {"type": _country}), ("--limit", {"type": int}))),
     ("appstore", "read"): ((("query", None),),
                            (("--country", {"type": _country}), ("--limit", {"type": int}),

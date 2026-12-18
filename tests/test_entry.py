@@ -28,6 +28,7 @@ SAMPLES = {  # the gate's argv for each action, with every flag it allows
     ("x", "thread"): ["x", "thread", "--", "20"],
     ("x", "replies"): ["x", "replies", "--rank", "recency", "--limit", "3", "--", "20"],
     ("reddit", "read"): ["reddit", "read", "--comments", "5", "--", "abc123"],
+    ("reddit", "list"): ["reddit", "list", "--limit", "5", "--since", "2026-12-01", "--", "python"],
     ("appstore", "search"): ["appstore", "search", "--country", "th", "--limit", "3", "--", "Grab"],
     ("appstore", "read"): ["appstore", "read", "--country", "th", "--limit", "3", "--sort", "helpful",
                            "--max-requests", "4", "--", "324715238"],

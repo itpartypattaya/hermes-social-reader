@@ -1,10 +1,13 @@
-"""`reddit read`: one thread by its link, from the Arctic Shift archive. No live Reddit, no browser.
+"""`reddit read`: one thread by its link; `reddit list`: a subreddit's latest posts. Both from the Arctic Shift
+archive: no live Reddit, no browser.
 
 The link patterns and `parse_post` are research-sources' (src/rsrc/channels/reddit.py at 9faa9c4,
 Copyright (c) 2026 Samuel Zhang, MIT). A share link (/s/) is refused here without a request: resolving
 it needs live Reddit, which this plugin does not open.
 """
 
+import calendar
+import datetime as dt
 import re
 import time
 from urllib.parse import urlsplit
@@ -16,6 +19,8 @@ from rsrc.channels import reddit_archive
 CHANNEL = "reddit"
 MAX_COMMENTS = 200
 SEARCH_LIMIT = 100  # the archive's largest page for comment search
+LIST_PAGE = 100  # the archive's largest page: most fresh posts in it are removed, so ask for all of it
+MAX_LIST, DEFAULT_LIST = 100, 25
 
 _POST_URL = re.compile(r"^https?://(?:(?:www|old|new|np|m|sh)\.)?reddit\.com/(?:(?:r|u|user)/[^/]+/)?"
                        r"comments/([a-z0-9]+)(?:/[^/?#]+(?:/([a-z0-9]+))?)?(?:/?\.(?:json|rss))?/?(?:[?#].*)?$",
@@ -24,18 +29,36 @@ _SHORT_URL = re.compile(r"^https?://redd\.it/([a-z0-9]+)/?(?:[?#].*)?$", re.IGNO
 _SHARE_URL = re.compile(r"^https?://(?:(?:www|old|new|np|m|sh)\.)?reddit\.com(/(?:r|u|user)/[^/]+/s/[A-Za-z0-9]+)",
                         re.IGNORECASE)
 _BARE_ID = re.compile(r"^(?:t3_)?([a-z0-9]{4,12})$", re.IGNORECASE | re.ASCII)
+_SUBREDDIT_URL = re.compile(r"^https?://(?:(?:www|old|new|np|m)\.)?reddit\.com/r/([^/?#]+)(?:[/?#].*)?$",
+                            re.IGNORECASE)
+_SUBREDDIT_NAME = re.compile(r"^/?r/([^/]+)/?$", re.IGNORECASE)
 
 SHARE_REFUSAL = ("Reddit share links (/s/...) are not supported: opening one needs live Reddit. "
                  "Ask for the thread's permanent link (reddit.com/r/<sub>/comments/<id>/...) or its post ID.")
 
 
-def register(subparsers, run=None) -> None:
+def register(subparsers, run=None, list_run=None) -> None:
     parser = subparsers.add_parser("reddit", help="Reddit threads by link, from the Arctic Shift archive")
     actions = parser.add_subparsers(dest="reddit_action", metavar="ACTION", required=True)
     read = actions.add_parser("read", help="one thread: the post and its top comments")
     read.add_argument("post", help="post or comment URL, redd.it link, t3_ID or ID")
     read.add_argument("--comments", type=int, default=50, help=f"comments, 0-{MAX_COMMENTS} (default 50)")
     read.set_defaults(run=run or run_read, action="read")
+    listing = actions.add_parser("list", help="a subreddit's latest posts")
+    listing.add_argument("subreddit", help="python, r/python or a reddit.com/r/... link")
+    listing.add_argument("--limit", type=int, default=DEFAULT_LIST, help=f"posts, 1-{MAX_LIST} (default {DEFAULT_LIST})")
+    listing.add_argument("--since", help="only posts from this date on (YYYY-MM-DD, UTC)")
+    listing.set_defaults(run=list_run or run_list, action="list")
+
+
+def parse_subreddit(value: str) -> str | None:
+    """The subreddit's name from `python`, `r/python`, `/r/python` or a reddit.com link into it; None otherwise."""
+    value = value.strip()
+    match = _SUBREDDIT_URL.match(value) or _SUBREDDIT_NAME.match(value)
+    name = match.group(1) if match else value
+    if len(name) > 21 or not reddit_archive.SUBREDDIT.fullmatch(name):
+        return None
+    return name
 
 
 def parse_post(value: str) -> tuple[str, str | None] | None:
@@ -134,3 +157,68 @@ def _flat_comments(ctx, input_, post_id, first):
     items = [post, *(item for item, _ in selected)]
     return env.envelope(CHANNEL, "read", input_, reddit_archive.BACKEND, items,
                         meta={"attempts": attempts, "notes": notes, "truncated": "comment_search"})
+
+
+def run_list(args, ctx) -> dict:
+    input_ = {"subreddit": args.subreddit, "limit": args.limit, "since": args.since}
+    if not 1 <= args.limit <= MAX_LIST:
+        return env.usage(CHANNEL, "list", f"--limit must be between 1 and {MAX_LIST}, got {args.limit}")
+    params = {}
+    if args.since is not None:
+        try:
+            params["after"] = calendar.timegm(dt.date.fromisoformat(args.since).timetuple())
+        except ValueError:
+            return env.usage(CHANNEL, "list", f"--since must be a date as YYYY-MM-DD, got {args.since!r}")
+    name = parse_subreddit(args.subreddit)
+    if name is None:
+        return env.usage(CHANNEL, "list", f"not a subreddit: {args.subreddit.strip()!r}; give its name, "
+                         "r/<name> or a reddit.com/r/<name> link")
+    input_["subreddit"] = name
+    started = time.monotonic()
+    client = http.Client(min_interval=0, max_requests=1, transport=ctx.transport, sleep=ctx.sleep)
+    notes = ["This is an Arctic Shift archive copy of Reddit."]
+    try:
+        rows = reddit_archive._rows(client, "posts/search", subreddit=name, limit=LIST_PAGE, sort="desc", **params)
+    except http.HttpError as exc:
+        message = str(exc)
+        if "HTTP 422" in message and "Timeout" in message:
+            message += "; the archive is busy: try again in a few minutes"
+        return env.envelope(CHANNEL, "list", input_, reddit_archive.BACKEND, error=env.error(exc.code, message),
+                            meta={"attempts": [env.attempt(reddit_archive.BACKEND, exc.code, client.requests_made,
+                                                           env.elapsed_ms(started))], "notes": notes})
+    items, removed, skipped, newest = [], 0, 0, None
+    for row in rows:
+        id_ = row.get("id") if isinstance(row, dict) else None
+        sub = row.get("subreddit") if isinstance(row, dict) else None
+        if (not isinstance(id_, str) or not reddit_archive.ID.fullmatch(id_)
+                or not isinstance(sub, str) or sub.lower() != name.lower()):
+            skipped += 1
+            continue
+        try:
+            item, placeholder = reddit_archive._item(row, "t3_" + id_, f"/r/{sub}/comments/{id_}/", {})
+        except http.HttpError:
+            skipped += 1
+            continue
+        if item["published_at"] and (newest is None or item["published_at"] > newest):
+            newest = item["published_at"]
+        if placeholder:
+            removed += 1
+        elif len(items) < args.limit:
+            items.append(item)
+    if newest:
+        notes.append(f"The newest post the archive has here is from {newest}; the archive can lag Reddit by about a "
+                     "day. Posts are newest first; scores and comment counts are archive snapshots.")
+    if removed:
+        notes.append(f"Left out {removed} posts of the archive's page of {len(rows)} that it marks as removed or "
+                     "deleted (Reddit no longer shows them).")
+    if skipped:
+        notes.append(f"Skipped {skipped} records that were malformed, unreadable or from another subreddit.")
+    if not rows:
+        notes.append("The archive has no posts for this subreddit in this period. The subreddit may be private, may "
+                     "not exist, or may not be archived; the archive's answer does not say which.")
+    elif len(items) < args.limit:
+        notes.append(f"Returned {len(items)} of {args.limit} posts asked for: the rest of the archive's page of "
+                     f"{LIST_PAGE} was removed or unreadable.")
+    return env.envelope(CHANNEL, "list", input_, reddit_archive.BACKEND, items,
+                        meta={"attempts": [env.attempt(reddit_archive.BACKEND, "ok", client.requests_made,
+                                                       env.elapsed_ms(started))], "notes": notes})

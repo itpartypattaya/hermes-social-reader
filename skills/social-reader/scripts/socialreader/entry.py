@@ -85,8 +85,12 @@ def _register_bluesky(subparsers):
     bluesky_read.register(subparsers, read=_bluesky_read, feed=_bluesky_feed)
 
 
+def _reddit_list(args, ctx):
+    return reddit_read.run_list(args, _own_agent(ctx))
+
+
 def _register_reddit(subparsers):
-    reddit_read.register(subparsers, run=_reddit_read)
+    reddit_read.register(subparsers, run=_reddit_read, list_run=_reddit_list)
 
 
 def _register_linkedin(subparsers):
