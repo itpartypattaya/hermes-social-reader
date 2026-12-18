@@ -31,6 +31,9 @@ Read this when a result looks incomplete or a command is refused. Commands start
 - The data is an archive snapshot: scores and comments can lag behind live Reddit, and removed or deleted
   text shows as such. `meta.notes` gives the snapshot age. Say it is an archive copy.
 - Share links (`/s/...`) are refused: ask for the permanent link (`.../comments/<id>/...`).
+- On a very large thread the archive cannot build the comment tree in time. The read then takes the first
+  100 comments by time from the archive's comment search and returns the best-scored of them; `meta.notes`
+  says so. Comments posted later are missing from such a read: say the comments are a partial sample.
 
 ## appstore — Apple App Store
 

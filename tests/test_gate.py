@@ -300,6 +300,21 @@ def test_arctic_shift_retry_returns_the_second_answer(home):
     assert code == 0 and result["ok"] and len(reader.calls) == 2
 
 
+def test_a_failed_retry_keeps_the_first_answer_that_already_had_the_post(home):
+    # Requirement: when the archive times out twice, the user still gets the post the first try read,
+    # not the emptier second answer. Both tries' attempts stay in meta.
+    first = envelope("reddit", "read", [item(1)], code="upstream_error", message=TIMEOUT_422,
+                     attempts=[{"backend": "arctic-shift", "outcome": "upstream_error", "requests": 2, "ms": 1}])
+    second = envelope("reddit", "read", code="upstream_error", message=TIMEOUT_422,
+                      attempts=[{"backend": "arctic-shift", "outcome": "upstream_error", "requests": 1, "ms": 2}])
+    reader = Reader((1, first), (1, second))
+    result, code = run(["reddit", "read", "abc123"], home, reader)
+    assert code == 1 and len(reader.calls) == 2
+    assert [i["id"] for i in result["items"]] == ["1"]
+    assert [a["ms"] for a in result["meta"]["attempts"]] == [1, 2]
+    assert any("first answer" in note for note in result["meta"]["notes"])
+
+
 def test_other_reddit_errors_are_not_retried(home):
     reader = Reader((1, envelope("reddit", "read", code="upstream_error", message="HTTP 500")))
     run(["reddit", "read", "abc123"], home, reader)

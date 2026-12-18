@@ -493,12 +493,16 @@ def run_action(argv, environ, *, reader=run_reader, sleep=time.sleep, clock=time
     code, out = reader(reader_argv, env, settings["timeout_seconds"])
     result, code = read_envelope(code, out, channel, action)
     if reddit_timeout(result):
-        first = list(result.get("meta", {}).get("attempts") or [])
+        first, first_code = result, code
         sleep(REDDIT_RETRY_SECONDS)
         code, out = reader(reader_argv, env, settings["timeout_seconds"])
         result, code = read_envelope(code, out, channel, action)
-        result.setdefault("meta", {})["attempts"] = first + list(result["meta"].get("attempts") or [])
+        attempts = list(first.get("meta", {}).get("attempts") or []) + list(result.get("meta", {}).get("attempts") or [])
         notes.append("Arctic Shift timed out once; retried after 20 s")
+        if not result.get("ok") and len(first.get("items") or []) > len(result.get("items") or []):
+            result, code = first, first_code  # the retry failed with less: keep what the first try read
+            notes.append("The retry failed too; returned the first answer, which had more items")
+        result.setdefault("meta", {})["attempts"] = attempts
 
     err = result.get("error") or {}
     if stop_reason(channel, action, err.get("code")):

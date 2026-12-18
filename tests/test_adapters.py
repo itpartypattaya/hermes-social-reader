@@ -189,6 +189,69 @@ def test_a_422_timeout_is_the_upstream_error_the_gate_retries(monkeypatch, capsy
     assert len(seen) == 1
 
 
+# --- reddit: a thread too large for the comment tree (a) ---------------------------------------------------
+# Requirement: on a very large thread Arctic Shift answers the comment tree with HTTP 422 "Timeout" every time
+# (live, r/IAmA z1c9z, 19.12.2026), while its flat comment search answers in seconds. The read then still
+# returns the post and the best-scored comments from that search, says so in the notes, and is ok.
+
+TREE_TIMEOUT = (422, b'{"error":"Timeout. Maybe slow down a bit"}')
+
+
+def flat(id_, parent, body, score):
+    return {**comment(id_, parent, body, score)["data"], "replies": None}
+
+
+def big_thread_transport(calls, search):
+    """posts/ids answers the post, comments/tree times out, comments/search answers `search` (rows or a status)."""
+    def transport(method, url, headers, body):
+        parts = urlsplit(url)
+        path = parts.path.removeprefix("/api/")
+        calls.append((path, parse_qs(parts.query)))
+        if path == "posts/ids":
+            return 200, json.dumps({"data": [POST]}).encode()
+        if path == "comments/tree":
+            return TREE_TIMEOUT
+        if path == "comments/search":
+            return search if isinstance(search, tuple) else (200, json.dumps({"data": search}).encode())
+        pytest.fail(f"unexpected request to {path}")
+    return transport
+
+
+def test_a_tree_timeout_falls_back_to_the_flat_comment_search(capsys):
+    calls = []
+    rows = [flat("aaa111", "t3_abc123", "Early, low", 2), flat("bbb222", "t3_abc123", "Early, top", 900),
+            flat("ccc333", "t1_bbb222", "Reply to top", 50), flat("ddd444", "t1_zzz999", "Reply to unfetched", 70)]
+    transport = big_thread_transport(calls, rows)
+    code, result = run(["reddit", "read", "--comments", "3", "abc123"], capsys,
+                       entry.Context(environ={}, transport=transport, sleep=no_sleep))
+    assert code == 0 and result["ok"] is True and result["error"] is None
+    assert [path for path, _ in calls] == ["posts/ids", "comments/tree", "comments/search"]
+    assert calls[2][1] == {"link_id": ["abc123"], "limit": ["100"], "sort": ["asc"]}
+    assert [i["id"] for i in result["items"]] == ["t3_abc123", "t1_bbb222", "t1_ddd444", "t1_ccc333"]
+    depths = {i["id"]: i["raw"]["attrs"]["depth"] for i in result["items"][1:]}
+    assert depths == {"t1_bbb222": "0", "t1_ddd444": None, "t1_ccc333": "1"}
+    assert any("comment search" in note and "422" in note for note in result["meta"]["notes"])
+    assert [a["outcome"] for a in result["meta"]["attempts"]] == ["upstream_error", "ok"]
+
+
+def test_a_failed_fallback_keeps_the_post_and_the_timeout_for_the_gate(capsys):
+    calls = []
+    transport = big_thread_transport(calls, (500, b"<html>down</html>"))
+    code, result = run(["reddit", "read", "abc123"], capsys,
+                       entry.Context(environ={}, transport=transport, sleep=no_sleep))
+    assert code == 1 and result["ok"] is False
+    assert [i["id"] for i in result["items"]] == ["t3_abc123"]
+    assert gate.reddit_timeout(result)  # the gate still retries the whole read once
+    assert [path for path, _ in calls] == ["posts/ids", "comments/tree", "comments/search"]
+
+
+def test_no_comments_asked_means_no_tree_and_no_fallback(capsys):
+    calls = []
+    code, result = run(["reddit", "read", "--comments", "0", "abc123"], capsys,
+                       entry.Context(environ={}, transport=big_thread_transport(calls, []), sleep=no_sleep))
+    assert code == 0 and [path for path, _ in calls] == ["posts/ids"]
+
+
 # --- reddit: a link to a comment (a) -----------------------------------------------------------------------
 
 def archive_transport(routes, calls):
