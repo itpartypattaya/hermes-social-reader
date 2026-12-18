@@ -51,9 +51,13 @@ ROUTES = {"hn": "algolia", "x": "fxtwitter", "reddit": "arctic-shift", "appstore
 # Actions that read one requested thing: an empty answer there is a failure, not "nothing found". `telegram read`
 # reads one thing only when it was given a post link (`input.post`); see `mark`.
 EXPECTS_DATA = {("hn", "read"), ("x", "read"), ("x", "thread"), ("reddit", "read"), ("linkedin", "read"),
-                ("bluesky", "read")}
+                ("bluesky", "read"), ("youtube", "comments")}
 # Where every item after the first is a comment (cut shorter); in `x replies` every item is one.
-COMMENTS_AFTER_FIRST = {("hn", "read"), ("reddit", "read"), ("linkedin", "read"), ("bluesky", "read")}
+COMMENTS_AFTER_FIRST = {("hn", "read"), ("reddit", "read"), ("linkedin", "read"), ("bluesky", "read"),
+                        ("youtube", "comments")}
+# A pause that covers one action, not the whole source: YouTube asking a server's address to sign in stops comments,
+# while search from the same address still works (19.12.2026).
+ACTION_PAUSES = {("youtube", "comments", "blocked")}
 POST_LIMIT, COMMENT_LIMIT = 8000, 6000
 OK_OUTCOMES = ("ok", "no_results", "truncated")
 LATEST_PAUSE = 4102444800  # 2100-01-01: a pause time past this, or not a finite number, is unreadable
@@ -121,6 +125,8 @@ ACTIONS = {
                             ("--sort", {"choices": ("recent", "helpful")}), ("--max-requests", {"type": int}))),
     ("linkedin", "read"): ((("url", None),), ()),
     ("youtube", "search"): ((("query", None),), (("--limit", {"type": int}),)),
+    ("youtube", "comments"): ((("video", None),), (("--limit", {"type": int}), ("--replies", {"type": int}),
+                                                    ("--sort", {"choices": ("top", "new")}))),
     ("bluesky", "read"): ((("post", None),), (("--replies", {"type": int}),)),
     ("bluesky", "feed"): ((("author", None),), (("--limit", {"type": int}),)),
     ("telegram", "read"): ((("target", None),), (("--limit", {"type": int}), ("--before", {"type": int}))),
@@ -363,6 +369,17 @@ def stop_reason(channel, action, code):
     return False
 
 
+def pause_key(channel, action, code) -> str:
+    """Where a pause is kept in the state: the channel, or "<channel> <action>" for a pause of one action."""
+    return f"{channel} {action}" if (channel, action, code) in ACTION_PAUSES else channel
+
+
+def pause_keys(channel, action) -> list:
+    """The pauses that stop an action: its channel's, then its own if it can have one."""
+    own = [f"{channel} {action}"] if any(c == channel and a == action for c, a, _ in ACTION_PAUSES) else []
+    return [channel, *own]
+
+
 def _iso(epoch) -> str:
     return dt.datetime.fromtimestamp(epoch, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -522,16 +539,17 @@ def run_action(argv, environ, *, reader=run_reader, sleep=time.sleep, clock=time
                      "`read.py doctor --reset`")
         return envelope(channel, action, code="config",
                         message="pause state unknown; ask the user to run `read.py doctor --reset`", notes=notes), 2
-    stop = state["stops"].get(channel)
-    if stop and stop["until"] > now:
-        message = (f"{channel} paused until {_iso(stop['until'])} after {stop.get('code')}; tell the user and "
-                   "do not retry: the pause ends by itself")
-        refused = envelope(channel, action, code=stop.get("code") or "rate_limited", message=message, notes=notes)
-        refused["meta"]["sources"] = {ROUTES[channel]: {"status": "skipped", "ms": None,
-                                                        "error_code": stop.get("code"), "tries": 0}}
-        return refused, 1
-    if stop:
-        _save_pause(store, channel, None, notes)
+    for key in pause_keys(channel, action):
+        stop = state["stops"].get(key)
+        if stop and stop["until"] > now:
+            message = (f"{key} paused until {_iso(stop['until'])} after {stop.get('code')}; tell the user and "
+                       "do not retry: the pause ends by itself")
+            refused = envelope(channel, action, code=stop.get("code") or "rate_limited", message=message, notes=notes)
+            refused["meta"]["sources"] = {ROUTES[channel]: {"status": "skipped", "ms": None,
+                                                            "error_code": stop.get("code"), "tries": 0}}
+            return refused, 1
+        if stop:
+            _save_pause(store, key, None, notes)
 
     reader_argv = rebuild(args)
     env = child_env(environ)
@@ -557,8 +575,9 @@ def run_action(argv, environ, *, reader=run_reader, sleep=time.sleep, clock=time
         stop_code = "rate_limited"  # FxTwitter's limit pauses X even when vxtwitter saved this read
     if stop_reason(channel, action, stop_code):
         until = clock() + settings["pause_hours"] * 3600
-        if _save_pause(store, channel, {"until": until, "code": stop_code, "since": clock()}, notes):
-            notes.append(f"{channel} paused until {_iso(until)} after {stop_code}")
+        key = pause_key(channel, action, stop_code)
+        if _save_pause(store, key, {"until": until, "code": stop_code, "since": clock()}, notes):
+            notes.append(f"{key} paused until {_iso(until)} after {stop_code}")
     tidy_help(result)
     tidy_texts(result)
     meta = result.setdefault("meta", {})

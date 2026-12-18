@@ -28,7 +28,7 @@ from rsrc import http, proc, views  # noqa: E402
 from rsrc.channels import appstore, hn, linkedin, youtube  # noqa: E402
 from rsrc.channels.x.x_helpers import USER_AGENT  # noqa: E402
 
-from socialreader import bluesky_read, reddit_read, telegram_read, x_read  # noqa: E402
+from socialreader import bluesky_read, reddit_read, telegram_read, x_read, youtube_comments  # noqa: E402
 
 
 @dataclass
@@ -113,11 +113,13 @@ def _register_linkedin(subparsers):
 
 
 def _register_youtube(subparsers):
-    parser = subparsers.add_parser("youtube", help="YouTube video search via yt-dlp (no key)")
-    search = parser.add_subparsers(dest="youtube_action", metavar="ACTION", required=True).add_parser("search")
+    parser = subparsers.add_parser("youtube", help="YouTube video search and comments via yt-dlp (no key)")
+    actions = parser.add_subparsers(dest="youtube_action", metavar="ACTION", required=True)
+    search = actions.add_parser("search")
     search.add_argument("query", metavar="QUERY")
     search.add_argument("--limit", type=int, default=10, help=f"videos, 1-{youtube.MAX_LIMIT} (default 10)")
     search.set_defaults(run=youtube.run_search, action="search")
+    youtube_comments.register(actions)
 
 
 # Channels as research-sources' cli.py lists them: anything with `register(subparsers)`.
