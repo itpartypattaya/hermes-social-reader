@@ -3,6 +3,10 @@
 All notable changes to hermes-social-reader. Dates are the release day; the version is the one in
 `plugin.json`.
 
+## 1.3.1 — 2026-12-19
+
+- The banner (`docs/banner.png`, shown in the README and the catalog) names Habr. No code changes.
+
 ## 1.3.0 — 2026-12-19
 
 - `habr read`: one Habr article with its comments, from the article's public page on habr.com (one request; the

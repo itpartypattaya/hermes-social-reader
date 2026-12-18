@@ -27,6 +27,8 @@
     <text x="165" y="508" fill="white" text-anchor="middle">Bluesky</text>
     <rect x="270" y="472" width="180" height="56" rx="10" fill="rgba(19,78,74,0.5)" stroke="#2dd4bf" stroke-width="2"/>
     <text x="360" y="508" fill="white" text-anchor="middle">Telegram</text>
+    <rect x="470" y="472" width="140" height="56" rx="10" fill="rgba(63,98,18,0.45)" stroke="#a3e635" stroke-width="2"/>
+    <text x="540" y="508" fill="white" text-anchor="middle">Habr</text>
   </g>
   <g transform="translate(700, 300)">
     <rect x="0" y="0" width="420" height="190" rx="12" fill="rgba(30,41,59,0.7)" stroke="#475569" stroke-width="1.5"/>

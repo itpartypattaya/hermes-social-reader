@@ -10,7 +10,7 @@ import re
 
 from rsrc.http import AuthError, Blocked, HttpError, RateLimited
 
-VERSION = "1.3.0"  # plugin.json "version"; a test keeps them equal
+VERSION = "1.3.1"  # plugin.json "version"; a test keeps them equal
 USER_AGENT = f"hermes-social-reader/{VERSION} (+github.com/itpartypattaya/hermes-social-reader)"
 
 SHORT_LINK = re.compile(r"https?://t\.co/[A-Za-z0-9_-]+")
