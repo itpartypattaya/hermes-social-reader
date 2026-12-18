@@ -1,0 +1,126 @@
+{
+  "upstream": "SamuelZ12/research-sources",
+  "commit": "9faa9c450fbe6ddc69be2fa59d3aed3297959758",
+  "files": {
+    "rsrc/__init__.py": {
+      "kind": "verbatim",
+      "sha256": "afe8ee6b3f2d8a2a62b4cc536b4cb231713c4b7412b40541576f71e4b3b4d0d2"
+    },
+    "rsrc/channels/__init__.py": {
+      "kind": "verbatim",
+      "sha256": "22c795d992cdbadf94d0462f0701f008b8eb069bdc03a6dd45d84be282054759"
+    },
+    "rsrc/channels/appstore.py": {
+      "kind": "verbatim",
+      "sha256": "9b805f6961e1f4139348059936ebe957e4ea715f58ea1679bcb25c90c37206c6"
+    },
+    "rsrc/channels/hn.py": {
+      "kind": "verbatim",
+      "sha256": "82252e60df94dc4ff98d6d07e3583c40964e913ab772d4855ba5e2fcc8d8f726"
+    },
+    "rsrc/channels/linkedin.py": {
+      "kind": "verbatim",
+      "sha256": "e4d3384f7e46ef4cab83c2efdf4703067a46f1cffbf8ce4d2bff70085635299b"
+    },
+    "rsrc/channels/reddit_archive.py": {
+      "kind": "verbatim",
+      "sha256": "e0c54dbd4b48a444c289961c90b9bb97dd4c117423f4b53cceb7f67952caa85d"
+    },
+    "rsrc/channels/x/__init__.py": {
+      "kind": "own",
+      "sha256": "28b9ca252a51b82a6b79c44fed9070027e8c9c088bd24cfad3f968401ae22726"
+    },
+    "rsrc/channels/x/fx.py": {
+      "kind": "modified",
+      "sha256": "f3e0476aa219518f6f922bde7656baf32157a2612ea65369db2f5c76897d8229",
+      "upstream_sha256": "db78695c3412b80beec74ec2e393c6c84313a4c0931e5450ae301fc313b22d4a"
+    },
+    "rsrc/channels/x/record.py": {
+      "kind": "verbatim",
+      "sha256": "af63c45f32f0431c040cfa9488b9aaa15b873728a6df59a723e315ee102c8c6b"
+    },
+    "rsrc/channels/x/x_helpers.py": {
+      "kind": "own",
+      "sha256": "92e32315c8440d21c5010f8d68b0d3b46b7c1d552124cb5d54e09db06b978660"
+    },
+    "rsrc/channels/youtube.py": {
+      "kind": "verbatim",
+      "sha256": "aae21bad62b07e32b427c93942e57e106a5b4ad52e6ed1f6a3ae77e6efaee5a4"
+    },
+    "rsrc/channels/youtube_original.py": {
+      "kind": "verbatim",
+      "sha256": "2cb6ad7860f4122e523e308f6405f30968c591ee77e28d78ce5ff36bff3c170b"
+    },
+    "rsrc/envelope.py": {
+      "kind": "verbatim",
+      "sha256": "6e7d12355f863e250e83ac716fdc4ada70cba8e5c69ccce07081b7eb059e1563"
+    },
+    "rsrc/html_markdown.py": {
+      "kind": "verbatim",
+      "sha256": "83a58bfc27d02ec8c443ce0c4e5567d7a00de76f188a27c184bf23d57cfb3b62"
+    },
+    "rsrc/http.py": {
+      "kind": "verbatim",
+      "sha256": "ae6984ab28b7f3c466800eba424723ac39a170c685b6c7623fe7445f05925a30"
+    },
+    "rsrc/proc.py": {
+      "kind": "verbatim",
+      "sha256": "ef76822eca98d5f3ffea5013164c250ce0a5c37f9ce5b0204375f6d10c7745d2"
+    },
+    "rsrc/views.py": {
+      "kind": "verbatim",
+      "sha256": "ff3c83bb7a0c452599278a1d5081b08400677f7226455f03e1a392dfba7829f1"
+    }
+  },
+  "tests": {
+    "upstream/fixtures/appstore/app.json": "e2e04d0fa635ec0516654669ba285757d5e174195e8b5fcbcc51b96551b8d3f4",
+    "upstream/fixtures/appstore/count.json": "357c6e8064ac76d971636002795c74bd338bf346e69ae6358c4cc742915e4119",
+    "upstream/fixtures/appstore/empty_feed.json": "f12f36232933c3e392e540aa92961b187fec5331bcfcb419ed62ece4d58713ec",
+    "upstream/fixtures/appstore/mapstr.json": "88c218294d6b2d81ee64e7eaedf9df20487ec679612f7febf2a29d4df454eb91",
+    "upstream/fixtures/appstore/mapstr_rss.json": "6b829cd02e609bbc7585feefa8358fd5af6f3aa36c93d00ce5e7f6aaf1c0ce9a",
+    "upstream/fixtures/appstore/missing.json": "33215e892c85bd227faba174f2330e863860b409a93838ff5e9ecd3c66620983",
+    "upstream/fixtures/appstore/rows.json": "2bea0f8647193840fea915c09a7cfd4a7af24779e6cae7b0bbf3eaed313808b9",
+    "upstream/fixtures/appstore/rss.json": "e7e80a33caea511779757515a463953b8eba7e4ba54dfb1cb4ec3eb46f198e81",
+    "upstream/fixtures/appstore/wiki.json": "8d6071abc2cefd55070ecf824f72d18caf7a461f4503c7e29b888dfe04842951",
+    "upstream/fixtures/appstore/xcode.json": "4956b39f02f7423cbda9e4e88d7a604cbb62ac23af265f13b36dec5c9db41432",
+    "upstream/fixtures/appstore/xcode_count.json": "ee838f9b4ec84f22d2879be3343654f0ce28c8fcef9f2185c4bdc139b71fba61",
+    "upstream/fixtures/appstore/xcode_rows.json": "0badb605130c0724b9e65ddcadbd309e6d18dd7e9dda3088f0ae91696c3e606f",
+    "upstream/fixtures/appstore/xcode_rss.json": "888976a4c3632fc777ac5eee189aeb71e01c6b28c5ccac2411bc76c60110bb6e",
+    "upstream/fixtures/appstore/zero.json": "9b05eb46040e729ebc8fb64031254697ba3fba6ee96b40d60ec3b0b4239b70b3",
+    "upstream/fixtures/hn_item.json": "faa7c9ad772bd6f14bb9511bde1dbec531478a069546ba19ceea9ec61d73f94c",
+    "upstream/fixtures/hn_poll_item.json": "fa07687e866ff16cec537bc470266a5126056407739e929192f50561a3394b12",
+    "upstream/fixtures/hn_poll_page.html": "a54869c45dede861e13084bcb2fa5bc31cb00e94ba52fec034e161be413ddba0",
+    "upstream/fixtures/hn_search.json": "ac15b9eb006527e791ccd5fb80a5c146c85a3ef2432a2914add25a9b9a268e37",
+    "upstream/fixtures/login_wall.html": "85d88e8a28871b19f22df5a3e9e66a8f2869d99ad42e3b438deb957a6de2bffa",
+    "upstream/fixtures/x_fx_article.json": "aa816a7eed58609d18267657ab1e62d9fbe478a0ebbd8456a1110c3c4114a147",
+    "upstream/fixtures/x_fx_article_media.json": "84b47523dd3e6387333caaa4ea90170d58b11b72c203cf8838bba26c41ae9b42",
+    "upstream/fixtures/x_fx_conversation.json": "fb27ab6f9b0be1eb18cd80987231a6fa42443363cc6ef8b48657027d77d9ed80",
+    "upstream/fixtures/x_fx_search_latest.json": "83bc40449e7dbd57994f5f1fa6bd3d7d287afe0baa9f0496e2ba995c2dbe541f",
+    "upstream/fixtures/x_fx_status.json": "3901801cb990ad9845ab96ecb8385cad84f338d09955712278ccbb712222d540",
+    "upstream/fixtures/x_fx_status_reply.json": "24d431df52628bbe63cbf9a0cea75ca4e8c78cd478cb7d7c7a354c1023492c48",
+    "upstream/fixtures/x_fx_thread_missing.json": "1357909beaf608632860b16c2d431f641d7e8b2b37102c7e14d3eb3756f26cb5",
+    "upstream/fixtures/x_fx_thread_reply.json": "f7b32d80cbbfabf60186ea9fa67b48716081d5704a44b3a18d695bfefac23f47",
+    "upstream/fixtures/x_fx_thread_series.json": "5db16897bec60aba2967fd6e44eded11b666f5280bc0481fc5ac3f8457b1ccbe",
+    "upstream/fixtures/x_fx_thread_single.json": "51a286b7ad132f336d32d9729ab5bdd1f7f8da6671e688b3ae63e0a6a29db7a1",
+    "upstream/fixtures/x_syndication.json": "9959d4d1577d3b567b03efb56c1f979f4e2efd3d9221ad2b8af9e7ecf5735a0b",
+    "upstream/fixtures/x_syndication_deleted.json": "e1f47b5069f7cdbfd40e039608de4d6f71c4b740219e1ec54395e7e0626106ae",
+    "upstream/fixtures/x_syndication_long.json": "d3cc0042804e7d4ae05e60694777882633431925cddf4e453217a80ae40f1dbd",
+    "upstream/fixtures/youtube_automatic.vtt": "ea7cd52c99999ba8ab2eda779972cfdfa8a7e469ae172ea3ef5ce676ecf9b8e0",
+    "upstream/fixtures/youtube_meta_dubbed.json": "d6eb12adf79f94288de9ec42360f59cbbe607b32d814dbe27a319f43feeb0aa0",
+    "upstream/fixtures/youtube_meta_uploaded.json": "a775064ee3dacb921547791259a0c4748e00b8aef26836adc2c17be70fd8650b",
+    "upstream/fixtures/youtube_search.jsonl": "5c66e5ffba967f68c5763d32133d97d052d216d4d9d8509584d2e4cfdaab9274",
+    "upstream/fixtures/youtube_search_lockup.json": "3913ed4e032079bd328c9e69a1ed8c5e9536c59ba712f18c469848aa180d72b3",
+    "upstream/fixtures/youtube_uploaded.vtt": "1243681bba4d365515ae40931c7ef8a10454ecd03b7a3146f2bf6f040b0f7767",
+    "upstream/test_appstore.py": "95a18d40a9a989729bd27b15b0d79ecec04ddd1bf2b789f1dabea4e875f6bb6a",
+    "upstream/test_envelope.py": "a279caf50d4dccfa1874392c5b296e04a23b11066cad874af05ff64771cfa7dd",
+    "upstream/test_hn.py": "ebfa09102d06bd113ca79678647455b45f42662d2a3037ac674c8858c3298810",
+    "upstream/test_html_markdown.py": "0616a4558192788e412d9e182d95f366a2ec38c4b72be59d57c3bd4eecc6d275",
+    "upstream/test_http.py": "25d35e98a8783024907715ee586e422c2ac64ae6793bf1ad5a38d18242f2fe35",
+    "upstream/test_proc.py": "a96df2575121cb191869536379790d61cf49c3955e68c53cba1d04726cc18ee2",
+    "upstream/test_x_fx.py": "fd66485c2a7aaf45de21f5c98dc6a63add188fa0418752de34a801bc284040a5",
+    "upstream/test_x_replies.py": "fafe00af662548ae0a019ec5e95e950dbf8444feea8b73e32315de653ee4e212",
+    "upstream/test_x_thread.py": "9bee8413878e28f84902804a08dceba3747141fca291b31b3647e4ad274f1fc2",
+    "upstream/test_youtube.py": "aa8b26e50ce834746ee7eeb4f76087c753aa4b0b3cdb4c3824674c8e33cfc796",
+    "upstream/test_youtube_original.py": "ac659032afbaf3eba91ea58855d495a04ff5faa3a2c7cebd46e300f11e936f82"
+  }
+}

@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+# Working notes kept private: the agent's rules, the hand-over log and plans
+CLAUDE.md
+HANDOFF.md
+plans/

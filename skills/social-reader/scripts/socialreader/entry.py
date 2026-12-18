@@ -1,0 +1,163 @@
+"""The reader process: parses an argument list the gate built, runs one vendored action, prints one envelope.
+
+Started by the gate (read.py) as `python -I entry.py ...` with a short environment list. Only the actions
+of this plugin are registered; the vendored modules hold more (a YouTube transcript, a LinkedIn profile)
+that no argument list can reach. `main` and `Context` keep research-sources' cli.py contract
+(src/rsrc/cli.py at 9faa9c4, Copyright (c) 2026 Samuel Zhang, MIT), so its channel tests run against them.
+"""
+
+import sys
+from pathlib import Path
+
+_SCRIPTS = Path(__file__).resolve().parent.parent
+_VENDOR = _SCRIPTS.parent / "vendor"
+for _path in (str(_VENDOR), str(_SCRIPTS)):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
+
+import argparse  # noqa: E402
+import json  # noqa: E402
+import os  # noqa: E402
+import time  # noqa: E402
+from dataclasses import dataclass, field, replace  # noqa: E402
+from types import SimpleNamespace  # noqa: E402
+from typing import Callable, Mapping  # noqa: E402
+
+from rsrc import envelope as env  # noqa: E402
+from rsrc import http, proc, views  # noqa: E402
+from rsrc.channels import appstore, hn, linkedin, youtube  # noqa: E402
+from rsrc.channels.x.x_helpers import USER_AGENT  # noqa: E402
+
+from socialreader import reddit_read, x_read  # noqa: E402
+
+
+@dataclass
+class Context:
+    """Everything a channel may touch outside the process; injected in tests."""
+    environ: Mapping[str, str] = field(default_factory=lambda: os.environ)
+    transport: Callable = http.urllib_transport
+    redirect: Callable = http.redirect_transport
+    runner: Callable = proc.run
+    sleep: Callable = time.sleep
+
+
+class UsageError(Exception):
+    pass
+
+
+class Parser(argparse.ArgumentParser):
+    def __init__(self, **kwargs):
+        super().__init__(allow_abbrev=False, **kwargs)
+
+    def error(self, message):
+        raise UsageError(message)
+
+
+def own_agent_transport(method, url, headers, body):
+    """One hop, as LinkedIn and Arctic Shift reads use, with this plugin's User-Agent in place of
+    the vendored code's (which names the upstream project)."""
+    headers = {k: v for k, v in (headers or {}).items() if k.lower() != "user-agent"}
+    headers["User-Agent"] = USER_AGENT
+    return http.single_hop_response(method, url, headers, body)
+
+
+def _own_agent(ctx):
+    return replace(ctx, transport=own_agent_transport) if ctx.transport is http.urllib_transport else ctx
+
+
+def _linkedin_read(args, ctx):
+    return linkedin.run(args, _own_agent(ctx))
+
+
+def _reddit_read(args, ctx):
+    return reddit_read.run_read(args, _own_agent(ctx))
+
+
+def _register_reddit(subparsers):
+    reddit_read.register(subparsers, run=_reddit_read)
+
+
+def _register_linkedin(subparsers):
+    parser = subparsers.add_parser("linkedin", help="read a public LinkedIn post")
+    read = parser.add_subparsers(dest="action", required=True).add_parser("read")
+    read.add_argument("url")
+    read.set_defaults(run=_linkedin_read)
+
+
+def _register_youtube(subparsers):
+    parser = subparsers.add_parser("youtube", help="YouTube video search via yt-dlp (no key)")
+    search = parser.add_subparsers(dest="youtube_action", metavar="ACTION", required=True).add_parser("search")
+    search.add_argument("query", metavar="QUERY")
+    search.add_argument("--limit", type=int, default=10, help=f"videos, 1-{youtube.MAX_LIMIT} (default 10)")
+    search.set_defaults(run=youtube.run_search, action="search")
+
+
+# Channels as research-sources' cli.py lists them: anything with `register(subparsers)`.
+CHANNELS: list = [x_read, SimpleNamespace(register=_register_reddit), hn,
+                  SimpleNamespace(register=_register_linkedin), SimpleNamespace(register=_register_youtube), appstore]
+
+
+def build_parser() -> Parser:
+    parser = Parser(prog="social-reader", description="Read-only public sources. Prints one JSON envelope.")
+    channels = parser.add_subparsers(dest="channel", metavar="CHANNEL", required=True)
+    for module in CHANNELS:
+        module.register(channels)
+    for channel in channels.choices.values():
+        for sub in _children(channel).values():
+            views.add_options(sub)
+    return parser
+
+
+def _children(parser) -> dict:
+    return next((a.choices for a in parser._actions if isinstance(a, argparse._SubParsersAction)), {})
+
+
+def print_envelope(envelope: dict) -> None:
+    if warning := envelope.get("warning"):
+        try:
+            os.write(2, (warning + "\n").encode("utf-8", "backslashreplace"))
+        except OSError:
+            pass  # The JSON still carries the warning if the stderr reader closed its pipe.
+    line = json.dumps(envelope, ensure_ascii=False, separators=(",", ":"))
+    for char in (" ", " ", "\u0085"):
+        line = line.replace(char, f"\\u{ord(char):04x}")
+    line = line.encode("utf-8", "backslashreplace").decode("utf-8")
+    if sys.stdout.encoding and sys.stdout.encoding.lower().replace("-", "") != "utf8" and hasattr(sys.stdout, "buffer"):
+        sys.stdout.flush()
+        sys.stdout.buffer.write(line.encode("utf-8") + b"\n")
+        sys.stdout.buffer.flush()
+        return
+    print(line, flush=True)
+
+
+def _word(argv, index):
+    words = list(argv[:2])
+    if index >= len(words) or any(w.startswith("-") for w in words[:index + 1]):
+        return None
+    return words[index]
+
+
+def main(argv=None, ctx: Context | None = None) -> int:
+    ctx = ctx or Context()
+    argv = sys.argv[1:] if argv is None else argv
+    parser = build_parser()
+    try:
+        args = parser.parse_args(argv)
+    except UsageError as e:
+        result = env.usage(_word(argv, 0), _word(argv, 1), str(e))
+    except SystemExit as e:  # --help
+        return e.code
+    else:
+        try:
+            result = args.run(args, ctx)
+        except Exception as e:  # noqa: BLE001  type only: str(e) could carry request details
+            result = env.envelope(args.channel, args.action, None, None,
+                                  error=env.error("upstream_error", f"internal error: {type(e).__name__}"))
+        views.render(result, args)
+    result["meta"]["returned"] = len(result["items"])
+    print_envelope(result)
+    return env.exit_code(result)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
