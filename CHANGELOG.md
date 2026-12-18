@@ -3,7 +3,7 @@
 All notable changes to hermes-social-reader. Dates are the release day; the version is the one in
 `plugin.json`.
 
-## Unreleased
+## 1.2.0 — 2026-12-19
 
 - `youtube comments`: one video's open comments through your own yt-dlp (2025.11.12 or newer), no key and no
   cookies. The video first (the start of its description), then up to 100 comments in all, replies included,
