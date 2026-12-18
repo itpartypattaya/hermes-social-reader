@@ -51,6 +51,8 @@ def good(name):
         item["source"] = c.expect_source
     if name == "appstore":  # the app among other search results, not first
         return 0, envelope(name, [{"id": "111", "text": "x"}, item])
+    if name == "reddit":  # a real thread read: the post, then its comments
+        return 0, envelope(name, [item, {"id": "t1_c1", "text": "a comment"}])
     return 0, envelope(name, [item])
 
 
@@ -244,9 +246,10 @@ def test_the_x_post_served_by_a_fallback_route_fails_the_fxtwitter_control():
 def test_ids_are_compared_exactly():
     c = CONTROL["reddit"]
     assert c.expect_id == "t3_z1c9z"
-    assert not canary.judge(c, 0, envelope("reddit", [{"id": "z1c9z", "text": ""}])).ok
-    assert not canary.judge(c, 0, envelope("reddit", [{"id": "t3_z1c9z0", "text": ""}])).ok
-    assert canary.judge(c, 0, envelope("reddit", [{"id": "t3_z1c9z", "text": ""}])).ok
+    comment = {"id": "t1_c1", "text": "c"}  # the Reddit control also needs a comment (min_items)
+    assert not canary.judge(c, 0, envelope("reddit", [{"id": "z1c9z", "text": ""}, comment])).ok
+    assert not canary.judge(c, 0, envelope("reddit", [{"id": "t3_z1c9z0", "text": ""}, comment])).ok
+    assert canary.judge(c, 0, envelope("reddit", [{"id": "t3_z1c9z", "text": ""}, comment])).ok
 
 
 def test_no_envelope_or_an_error_envelope_is_a_failure():
@@ -269,7 +272,7 @@ def test_the_controls_ask_for_the_known_posts():
     assert fx.argv == ("x", "read", "20") and fx.expect_id == "20" and fx.expect_source == "fxtwitter"
     assert fx.expect_text == vx.expect_text == "just setting up my twttr"
     assert vx.url == "https://api.vxtwitter.com/i/status/20" and vx.argv == () and vx.expect_id == "20"
-    assert CONTROL["reddit"].argv == ("reddit", "read", "z1c9z", "--comments", "0")
+    assert CONTROL["reddit"].argv == ("reddit", "read", "z1c9z", "--comments", "3")
 
 
 def test_linkedin_and_youtube_are_not_checked():

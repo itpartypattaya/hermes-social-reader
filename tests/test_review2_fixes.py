@@ -210,3 +210,74 @@ def test_without_hermes_home_windows_uses_the_same_default_as_hermes(monkeypatch
     monkeypatch.setattr(gate.sys, "platform", "linux")
     assert gate.hermes_home({}).name == ".hermes"
     assert gate.hermes_home({"HERMES_HOME": str(tmp_path / "h")}) == tmp_path / "h"
+
+
+# --- third batch: small findings left from the second review --------------------------------------
+
+def test_a_rejected_post_in_a_batch_marks_the_answer_partial(tmp_path):
+    answer = envelope("x", "read", [item(1)], rejected=[{"url": "https://x.com/i/status/9", "reason": "url_mismatch"}])
+    result, _ = run(["x", "read", "20", "21"], tmp_path, Reader((0, answer)))
+    assert result["meta"]["partial"] is True
+
+
+def test_results_are_never_written_through_a_link_and_cleaning_removes_only_own_files(home, tmp_path):
+    import os
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    (elsewhere / "precious.json").write_text("{}", encoding="utf-8")
+    old = elsewhere / "hn-search-20000101T000000Z-abcdef.json"
+    old.write_text("{}", encoding="utf-8")
+    os.utime(old, (0, 0)), os.utime(elsewhere / "precious.json", (0, 0))
+    cache = home / "cache" / gate.NAME
+    cache.mkdir(parents=True)
+    try:
+        (cache / "results").symlink_to(elsewhere, target_is_directory=True)
+    except OSError:
+        pytest.skip("this system cannot create a directory symlink")
+    big = envelope("hn", "search", [item(n, "t" * 5000) for n in range(10)])
+    result, _ = run(["hn", "search", "q"], home, Reader((0, big)))
+    assert len(result["items"]) == 10  # printed whole, not saved through the link
+    assert sorted(p.name for p in elsewhere.iterdir()) == ["hn-search-20000101T000000Z-abcdef.json", "precious.json"]
+
+
+def test_cleaning_spares_foreign_json_files_in_the_results_folder(home):
+    import os
+    results = home / "cache" / gate.NAME / "results"
+    results.mkdir(parents=True)
+    foreign = results / "notes.json"
+    own = results / "x-read-20000101T000000Z-a1b2c3.json"
+    for path in (foreign, own):
+        path.write_text("{}", encoding="utf-8")
+        os.utime(path, (0, 0))
+    run(["hn", "search", "q"], home, Reader((0, envelope("hn", "search", [item(1)]))))
+    assert foreign.exists() and not own.exists()
+
+
+def test_the_short_answer_pointing_to_the_file_stays_under_the_limit(home):
+    home.mkdir(parents=True)
+    (home / f"{gate.NAME}.json").write_text('{"inline_limit_bytes": 2000}', encoding="utf-8")
+    answer = envelope("x", "read", [item(n, "t" * 300) for n in range(5)],
+                      attempts=[{"backend": "fxtwitter", "outcome": "ok", "requests": 1, "ms": 1}] * 40)
+    answer["input"] = {"posts": [str(10 ** 18 + n) for n in range(100)]}
+    result, _ = run(["x", "read", "20"], home, Reader((0, answer)))
+    assert result["meta"]["output_file"] and len(gate.dump(result).encode("utf-8")) <= 2000
+
+
+def test_doctor_reports_a_file_where_the_cache_folder_should_be(home):
+    (home / "cache").mkdir(parents=True)
+    (home / "cache" / gate.NAME).write_text("not a folder", encoding="utf-8")
+    report, code = gate.doctor([], {"HERMES_HOME": str(home)}, which=lambda *a, **k: None)
+    assert report["ok"] is False and code == 1 and "not a folder" in report["state_file"]
+
+
+def test_the_reddit_canary_control_needs_comments_too():
+    import sys as _sys
+    from pathlib import Path as _Path
+    _sys.path.insert(0, str(_Path(__file__).resolve().parents[1] / "tools"))
+    import canary
+    c = {x.name: x for x in canary.CONTROLS}["reddit"]
+    post = {"id": "t3_z1c9z", "text": ""}
+    ok = {"ok": True, "error": None, "items": [post, {"id": "t1_c1", "text": "c"}]}
+    assert canary.judge(c, 0, ok).ok
+    assert not canary.judge(c, 0, {**ok, "items": [post]}).ok
+    assert "--comments" in c.argv and c.argv[c.argv.index("--comments") + 1] != "0"

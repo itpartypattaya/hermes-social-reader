@@ -354,7 +354,8 @@ def test_saved_answer_is_readable_by_the_owner_only(home):
 def test_saved_answers_older_than_the_set_days_are_deleted(home):
     results = home / "cache" / gate.NAME / "results"
     results.mkdir(parents=True)
-    old, fresh = results / "hn-read-old.json", results / "hn-read-fresh.json"
+    old = results / "hn-read-20270101T000000Z-a1b2c3.json"  # names as save_result writes them
+    fresh = results / "hn-read-20270110T000000Z-d4e5f6.json"
     old.write_text("{}", encoding="utf-8")
     fresh.write_text("{}", encoding="utf-8")
     os.utime(old, (NOW - 8 * 86400, NOW - 8 * 86400))

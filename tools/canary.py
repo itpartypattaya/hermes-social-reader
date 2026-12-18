@@ -58,6 +58,7 @@ class Control:
     url: str = ""            # a direct request, for a route the gate does not pick on its own
     expect_text: str = ""    # a phrase the item's text must contain, when set
     expect_source: str = ""  # the route that must have served the item, when set
+    min_items: int = 1       # items the answer must hold (Reddit: the post and at least one comment)
     timeout: int = GATE_TIMEOUT
 
 
@@ -74,8 +75,9 @@ CONTROLS = (
     Control("fxtwitter", X_POST, argv=("x", "read", X_POST), expect_text=X_TEXT, expect_source="fxtwitter"),
     Control("vxtwitter", X_POST, url=f"https://api.vxtwitter.com/i/status/{X_POST}", expect_text=X_TEXT,
             timeout=FETCH_TIMEOUT),
-    Control("reddit", REDDIT_POST, argv=("reddit", "read", REDDIT_POST.removeprefix("t3_"), "--comments", "0"),
-            timeout=REDDIT_TIMEOUT),
+    # A huge thread on purpose: its comments come through the archive's comment search (the tree times out).
+    Control("reddit", REDDIT_POST, argv=("reddit", "read", REDDIT_POST.removeprefix("t3_"), "--comments", "3"),
+            min_items=2, timeout=REDDIT_TIMEOUT),
 )
 
 
@@ -111,6 +113,8 @@ def judge(control, code, result) -> Attempt:
     if not match:
         got = ", ".join(str(item.get("id")) for item in items[:10]) or "no items"
         return Attempt(False, f"item {control.expect_id} not in the answer (ids: {got})")
+    if len(items) < control.min_items:
+        return Attempt(False, f"{len(items)} item(s), expected at least {control.min_items}")
     if control.expect_text and not any(control.expect_text in (item.get("text") or "") for item in match):
         return Attempt(False, f"item {control.expect_id} lacks the text {control.expect_text!r}")
     if control.expect_source and not any(item.get("source") == control.expect_source for item in match):

@@ -28,6 +28,11 @@ First release.
 - Without `HERMES_HOME`, the gate uses Hermes' own default: `%LOCALAPPDATA%\hermes` on Windows, `~/.hermes`
   elsewhere (Hermes on Windows does not export `HERMES_HOME` to terminal commands).
 - A lone UTF-16 surrogate from a source no longer breaks the JSON output.
+- A post rejected in a batch (`meta.rejected`) marks the answer partial. Results are never written or cleaned
+  through a linked folder, and cleaning removes only files the plugin named. The short answer that points to a
+  saved file also leaves a long input and attempt list in the file. `doctor` reports a file where the cache
+  folder should be.
+- The weekly canary reads the Reddit control with comments (a huge thread: the comment-search path).
 - `meta.sources` (status per route), `meta.partial`; a read of one thing never answers ok with nothing.
 - Weekly canary for HN, App Store, FxTwitter, vxtwitter and Arctic Shift.
 - Reading code vendored by allow-list from research-sources at 9faa9c4 (MIT), pinned by SHA-256;

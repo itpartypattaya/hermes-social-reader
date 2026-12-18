@@ -64,7 +64,8 @@ SEPARATORS = {"\u2028": "\\u2028", "\u2029": "\\u2029", "\u0085": "\\u0085"}
 _ESCAPES = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]")
 _INVISIBLE = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064"
                         "\u2066-\u206f\ufeff\ufff9-\ufffb\U000e0000-\U000e007f\U000e0100-\U000e01ef\ud800-\udfff]")
-NOT_CUT = {"id", "url"}  # links and IDs are cleaned but never cut: the agent quotes them as they are
+NOT_CUT = {"id", "url"}
+RESULT_NAME = re.compile(r"[a-z]+-[a-z]+-\d{8}T\d{6}Z-[0-9a-f]{6}\.json")  # what save_result names a file  # links and IDs are cleaned but never cut: the agent quotes them as they are
 MAX_PAUSE_HOURS = 720
 
 
@@ -310,7 +311,13 @@ class Store:
         self.save(state)
         return True
 
+    def _linked(self) -> bool:
+        """The cache or results folder is a link: never write or clean through it, it may lead anywhere."""
+        return self.dir.is_symlink() or self.results.is_symlink()
+
     def save_result(self, text: str, channel: str, action: str) -> Path:
+        if self._linked():
+            raise OSError(f"{self.results} is a link, not the plugin's own folder")
         self.dir.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.results.mkdir(mode=0o700, exist_ok=True)
         stamp = dt.datetime.fromtimestamp(self.clock(), dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -321,10 +328,12 @@ class Store:
         return path
 
     def clean_results(self, keep_days) -> None:
-        if not self.results.is_dir():
+        if self._linked() or not self.results.is_dir():
             return
         cutoff = self.clock() - keep_days * 86400
         for path in self.results.glob("*.json"):
+            if not RESULT_NAME.fullmatch(path.name):
+                continue  # only the files save_result wrote
             try:
                 if path.stat().st_mtime < cutoff:
                     path.unlink()
@@ -474,7 +483,8 @@ def mark(result, channel, action):
         result["ok"] = False
         result["error"] = {"code": "upstream_error",
                            "message": "the source answered without the requested item; try again later"}
-    meta["partial"] = bool(items) and bool(result.get("error") or meta.get("failed") or meta.get("truncated"))
+    meta["partial"] = bool(items) and bool(result.get("error") or meta.get("failed") or meta.get("rejected")
+                                           or meta.get("truncated"))
 
 
 # --- main ------------------------------------------------------------------------------------
@@ -566,6 +576,10 @@ def run_action(argv, environ, *, reader=run_reader, sleep=time.sleep, clock=time
         for key in ("failed", "rejected"):
             short["meta"][f"{key}_in_file"] = len(short["meta"].get(key) or [])
             short["meta"][key] = []
+    if len(dump(short).encode("utf-8")) > limit:  # a long batch: its input and attempts too
+        short["input"], short["meta"]["input_in_file"] = {}, True
+        short["meta"]["attempts_in_file"] = len(short["meta"].get("attempts") or [])
+        short["meta"]["attempts"] = []
     return short, code
 
 
@@ -615,12 +629,14 @@ def doctor(argv, environ, *, clock=time.time, which=None):
     stops = {ch: {"until": _iso(s["until"]), "code": s.get("code")}
              for ch, s in state["stops"].items() if s["until"] > now}
     problems = vendor_problems()
+    not_folder = store.dir.exists() and not store.dir.is_dir()
     report = {
-        "ok": not problems and not broken,
+        "ok": not problems and not broken and not not_folder,
         "vendor": "ok" if not problems else problems,
         "yt_dlp": which("yt-dlp", path=environ.get("PATH")) or None,
         "paused": stops,
-        "state_file": "unreadable: run doctor --reset" if broken else "ok",
+        "state_file": (f"{store.dir} is not a folder: move that file away" if not_folder
+                       else "unreadable: run doctor --reset" if broken else "ok"),
         "settings": settings,
         "notes": notes + (["pauses lifted"] if reset else []),
         "python": sys.version.split()[0],
