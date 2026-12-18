@@ -3,7 +3,7 @@
 All notable changes to hermes-social-reader. Dates are the release day; the version is the one in
 `plugin.json`.
 
-## 1.1.0 — unreleased
+## 1.1.0 — 2026-12-19
 
 - `bluesky read` (a post with its replies) and `bluesky feed` (an author's latest posts) from Bluesky's public
   API (public.api.bsky.app), without signing in. Posts of authors who asked not to be shown to people who are

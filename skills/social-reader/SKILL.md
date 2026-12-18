@@ -1,7 +1,7 @@
 ---
 name: social-reader
 description: "Read X, Reddit, HN, Bluesky, Telegram channels, App Store reviews, LinkedIn posts, YouTube search; free, no keys."
-version: 1.0.1
+version: 1.1.0
 author: "Anton Vaskov (itpartypattaya), https://t.me/passone"
 license: MIT
 compatibility: Hermes Agent >= 1.0.0 (Python 3.11+)
