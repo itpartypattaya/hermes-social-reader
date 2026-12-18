@@ -59,7 +59,7 @@ command itself.
 
 ## Install
 
-You need Hermes Agent 0.21 or newer and Python 3.11 or newer. Nothing else has to be installed, apart from
+You need Hermes Agent 1.0.0 or newer and Python 3.11 or newer. Nothing else has to be installed, apart from
 yt-dlp (on `PATH`) if you want YouTube search.
 
 Once the plugin is in the Hermes plugin catalog, run these two commands on the machine where Hermes runs:

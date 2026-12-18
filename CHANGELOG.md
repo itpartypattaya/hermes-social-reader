@@ -3,6 +3,11 @@
 All notable changes to hermes-social-reader. Dates are the release day; the version is the one in
 `plugin.json`.
 
+## 1.0.1 — unreleased
+
+- The README (en/ru/zh) and SKILL.md named Hermes 0.21 as the minimum; the plugin is checked from Hermes 1.0.0
+  (CI validates and scans it on 1.0.0, 1.0.7 and main), as the catalog entry says.
+
 ## 1.0.0 — 2026-12-19
 
 First release.

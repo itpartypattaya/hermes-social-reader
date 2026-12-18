@@ -41,7 +41,7 @@
     },
     "rsrc/channels/x/x_helpers.py": {
       "kind": "own",
-      "sha256": "92e32315c8440d21c5010f8d68b0d3b46b7c1d552124cb5d54e09db06b978660"
+      "sha256": "241384e5d41c23bbd77ade012157f69abae9c713bc0b76e5038e8473ba36bab7"
     },
     "rsrc/channels/youtube.py": {
       "kind": "verbatim",

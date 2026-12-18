@@ -48,7 +48,7 @@ Agent 去读这些帖子，加以概括或引用，并为引用的每条帖子�
 
 ## 安装
 
-需要 Hermes Agent 0.21 或更高版本、Python 3.11 或更高版本。除此之外什么都不用装；只有想用 YouTube 搜索时才需要 yt-dlp（须在 `PATH` 中）。
+需要 Hermes Agent 1.0.0 或更高版本、Python 3.11 或更高版本。除此之外什么都不用装；只有想用 YouTube 搜索时才需要 yt-dlp（须在 `PATH` 中）。
 
 当 Hermes 插件目录收录本插件后，请在运行 Hermes 的机器上执行以下两条命令：
 

@@ -1,10 +1,10 @@
 ---
 name: social-reader
 description: "Read X posts/threads/replies, Reddit threads by link, HN, App Store reviews, LinkedIn posts, YouTube search; free, no keys."
-version: 1.0.0
+version: 1.0.1
 author: "Anton Vaskov (itpartypattaya), https://t.me/passone"
 license: MIT
-compatibility: Hermes Agent >= 0.21 (Python 3.11+)
+compatibility: Hermes Agent >= 1.0.0 (Python 3.11+)
 allowed-tools: terminal read_file
 tags: [research, social, x, twitter, reddit, hacker-news, app-store, linkedin, youtube]
 ---

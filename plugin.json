@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "hermes-social-reader",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Read public posts, threads and reviews without accounts or keys: X posts, threads and replies, Reddit threads by link, Hacker News search and threads, App Store reviews, public LinkedIn posts and YouTube search.",
   "author": {
     "name": "Anton Vaskov",
