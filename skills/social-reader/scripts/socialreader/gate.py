@@ -43,14 +43,15 @@ DEFAULTS = {
     "channels_off": [],          # channels this installation does not use
 }
 REDDIT_RETRY_SECONDS = 20
-CHANNELS = ("hn", "x", "reddit", "appstore", "linkedin", "youtube")
+CHANNELS = ("hn", "x", "reddit", "appstore", "linkedin", "youtube", "bluesky")
 # The route a channel tries first: named in `meta.sources` when the channel is paused.
 ROUTES = {"hn": "algolia", "x": "fxtwitter", "reddit": "arctic-shift", "appstore": "itunes",
-          "linkedin": "linkedin-public", "youtube": "yt-dlp"}
+          "linkedin": "linkedin-public", "youtube": "yt-dlp", "bluesky": "bluesky-appview"}
 # Actions that read one requested thing: an empty answer there is a failure, not "nothing found".
-EXPECTS_DATA = {("hn", "read"), ("x", "read"), ("x", "thread"), ("reddit", "read"), ("linkedin", "read")}
+EXPECTS_DATA = {("hn", "read"), ("x", "read"), ("x", "thread"), ("reddit", "read"), ("linkedin", "read"),
+                ("bluesky", "read")}
 # Where every item after the first is a comment (cut shorter); in `x replies` every item is one.
-COMMENTS_AFTER_FIRST = {("hn", "read"), ("reddit", "read"), ("linkedin", "read")}
+COMMENTS_AFTER_FIRST = {("hn", "read"), ("reddit", "read"), ("linkedin", "read"), ("bluesky", "read")}
 POST_LIMIT, COMMENT_LIMIT = 8000, 6000
 OK_OUTCOMES = ("ok", "no_results", "truncated")
 LATEST_PAUSE = 4102444800  # 2100-01-01: a pause time past this, or not a finite number, is unreadable
@@ -117,6 +118,8 @@ ACTIONS = {
                             ("--sort", {"choices": ("recent", "helpful")}), ("--max-requests", {"type": int}))),
     ("linkedin", "read"): ((("url", None),), ()),
     ("youtube", "search"): ((("query", None),), (("--limit", {"type": int}),)),
+    ("bluesky", "read"): ((("post", None),), (("--replies", {"type": int}),)),
+    ("bluesky", "feed"): ((("author", None),), (("--limit", {"type": int}),)),
 }
 
 

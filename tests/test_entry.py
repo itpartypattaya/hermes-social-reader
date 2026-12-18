@@ -33,6 +33,8 @@ SAMPLES = {  # the gate's argv for each action, with every flag it allows
                            "--max-requests", "4", "--", "324715238"],
     ("linkedin", "read"): ["linkedin", "read", "--", "https://www.linkedin.com/posts/a_b-activity-7000000000000000000-x"],
     ("youtube", "search"): ["youtube", "search", "--limit", "2", "--", "python"],
+    ("bluesky", "read"): ["bluesky", "read", "--replies", "5", "--", "at://bsky.app/app.bsky.feed.post/3abc"],
+    ("bluesky", "feed"): ["bluesky", "feed", "--limit", "5", "--", "bsky.app"],
 }
 
 

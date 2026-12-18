@@ -1,0 +1,42 @@
+{
+ "thread": {
+  "post": {
+   "uri": "at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.post/3n4va3utp2s2r",
+   "cid": "bafyreignlsblznkwvhbzpahu63wx7w7ixnrxm5eaht77y73sdsyilejcfe",
+   "author": {
+    "did": "did:plc:z72i7hdynmk6r22z27h6tvur",
+    "handle": "bsky.app",
+    "displayName": "Bluesky",
+    "labels": []
+   },
+   "record": {
+    "$type": "app.bsky.feed.post",
+    "createdAt": "2026-12-17T19:36:56.643Z",
+    "langs": [
+     "en"
+    ],
+    "reply": {
+     "parent": {
+      "cid": "bafyreigdpjxajpxxpxwn2u35tobi3kg2fwqfbtdsuvhwjrnamhhuqtxbfq",
+      "uri": "at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.post/3n4va3utn4c2r"
+     },
+     "root": {
+      "cid": "bafyreienbzvdh6xuzkpkx6pwztbesw22vimz6xeckwunfspjvvzz4ojgea",
+      "uri": "at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.post/3n4sllz2yc22e"
+     }
+    },
+    "text": "I also heard a lot about moderation, including people saying that trans users are treated unfairly. I don't make moderation decisions, but I want to make sure your concerns are heard and the system improved. What community members should I talk to? I'd love your advice."
+   },
+   "bookmarkCount": 23,
+   "replyCount": 122,
+   "repostCount": 37,
+   "likeCount": 364,
+   "quoteCount": 77,
+   "indexedAt": "2026-12-17T19:36:57.071Z",
+   "labels": []
+  },
+  "replies": [],
+  "threadContext": {},
+  "$type": "app.bsky.feed.defs#threadViewPost"
+ }
+}
