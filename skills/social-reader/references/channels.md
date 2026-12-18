@@ -15,7 +15,7 @@ Read this when a result looks incomplete or a command is refused. Commands start
 - `x read <post> [<post> ...]`: one item per post, in order. When FxTwitter fails for a post, X's embed
   endpoint and then vxtwitter are tried (`item.source` says which answered; vxtwitter carries no article bodies
   or poll results, a note says so). A post that does not exist is not retried elsewhere. Long articles, polls and media links are in
-  `text` and `raw`. A post that cannot be read is listed in `meta.failed`; the others still come back.
+  `text` and `raw`; a text over 8000 characters is cut with a marker, so a very long article is not read whole. A post that cannot be read is listed in `meta.failed`; the others still come back.
 - `x thread <post>`: the author's own thread around the post. `meta.notes` says when FxTwitter may have
   cut it short, and names the post it replies to.
 - `x replies <post>`: `--rank likes|recency`, `--limit` (default 100). FxTwitter can stop early; the note

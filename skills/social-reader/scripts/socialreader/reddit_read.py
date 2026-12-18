@@ -89,6 +89,8 @@ def _flat_comments(ctx, input_, post_id, first):
         meta["attempts"].append(env.attempt(reddit_archive.BACKEND, exc.code, client.requests_made,
                                             env.elapsed_ms(started)))
         meta["notes"].append(f"The fallback to the archive's comment search failed too: {exc}")
+        if exc.code in ("rate_limited", "blocked"):  # a refusal, not a slow tree: report it so the gate pauses
+            first["error"] = env.error(exc.code, str(exc))
         return first
     depths, entries, skipped = {}, [], 0
     for row in rows:
@@ -101,7 +103,7 @@ def _flat_comments(ctx, input_, post_id, first):
         if parent == post["id"]:
             depth = 0
         else:  # rows come oldest first, so a fetched parent is already in `depths`; -1 means unknown
-            parent_depth = depths.get(parent.removeprefix("t1_"), -1)
+            parent_depth = depths.get(parent[3:], -1) if parent.startswith("t1_") else -1
             depth = parent_depth + 1 if parent_depth >= 0 else -1
         try:
             entries.append(reddit_archive._item(row, post["id"], path, {}, depth=depth))
@@ -109,6 +111,11 @@ def _flat_comments(ctx, input_, post_id, first):
             skipped += 1
             continue
         depths[id_] = depth
+    if not entries and (post["engagement"]["comments"] or 0) > 0:
+        meta["attempts"].append(env.attempt(reddit_archive.BACKEND, "upstream_error", client.requests_made,
+                                            env.elapsed_ms(started)))
+        meta["notes"].append("The archive's comment search returned no usable comment for a post with comments.")
+        return first
     selected = sorted(entries, key=reddit_archive._score_order)[:input_["comments"]]
     notes = [*meta["notes"],
              f"The archive timed out building this thread's comment tree (HTTP 422), so the comments come from "
@@ -126,4 +133,4 @@ def _flat_comments(ctx, input_, post_id, first):
                                                env.elapsed_ms(started))]
     items = [post, *(item for item, _ in selected)]
     return env.envelope(CHANNEL, "read", input_, reddit_archive.BACKEND, items,
-                        meta={"attempts": attempts, "notes": notes})
+                        meta={"attempts": attempts, "notes": notes, "truncated": "comment_search"})

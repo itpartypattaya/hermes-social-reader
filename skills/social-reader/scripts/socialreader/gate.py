@@ -57,9 +57,15 @@ LATEST_PAUSE = 4102444800  # 2100-01-01: a pause time past this, or not a finite
 SEPARATORS = {"\u2028": "\\u2028", "\u2029": "\\u2029", "\u0085": "\\u0085"}
 
 # Terminal escapes (CSI, OSC, other ESC sequences), then single characters: C0 controls except tab and newline,
-# DEL, C1 controls, soft hyphen, zero-width and direction marks, bidi embeddings and isolates, BOM.
+# DEL, C1 controls, soft hyphen, zero-width and direction marks (with the Arabic letter mark and the Mongolian vowel
+# separator), word joiners and invisible operators, deprecated format controls, bidi embeddings and isolates, BOM,
+# interlinear annotation marks, Unicode tag characters (they spell hidden ASCII), supplementary variation selectors,
+# lone surrogates. Variation selectors FE00-FE0F stay: emoji need them.
 _ESCAPES = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]")
-_INVISIBLE = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\u00ad\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]")
+_INVISIBLE = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064"
+                        "\u2066-\u206f\ufeff\ufff9-\ufffb\U000e0000-\U000e007f\U000e0100-\U000e01ef\ud800-\udfff]")
+NOT_CUT = {"id", "url"}  # links and IDs are cleaned but never cut: the agent quotes them as they are
+MAX_PAUSE_HOURS = 720
 
 
 # --- the table of actions ----------------------------------------------------------------------
@@ -187,13 +193,18 @@ def finite(value):
 def dump(result) -> str:
     """One line of strict JSON: line separators inside strings stay escaped, as the reader printed them."""
     line = json.dumps(finite(result), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    # A lone surrogate (half an emoji from a source, an undecodable argv byte) cannot be UTF-8: print it escaped.
+    line = line.encode("utf-8", "backslashreplace").decode("utf-8")
     for char, escaped in SEPARATORS.items():
         line = line.replace(char, escaped)
     return line
 
 
 def _number(value) -> bool:
-    return type(value) in (int, float) and math.isfinite(value)
+    try:
+        return type(value) in (int, float) and math.isfinite(value)
+    except OverflowError:  # an integer too large for a float
+        return False
 
 
 def emit(result) -> None:
@@ -206,8 +217,15 @@ def emit(result) -> None:
 # --- paths, settings and state ---------------------------------------------------------------
 
 def hermes_home(environ) -> Path:
-    home = environ.get("HERMES_HOME")
-    return Path(home) if home else Path.home() / ".hermes"
+    """$HERMES_HOME, else Hermes' own platform default: Hermes on Windows keeps its home in
+    %LOCALAPPDATA%\\hermes and does not export HERMES_HOME to terminal commands (checked on 1.0.6)."""
+    home = (environ.get("HERMES_HOME") or "").strip()
+    if home:
+        return Path(home)
+    if sys.platform == "win32":
+        local = (environ.get("LOCALAPPDATA") or "").strip()
+        return (Path(local) if local else Path.home() / "AppData" / "Local") / "hermes"
+    return Path.home() / ".hermes"
 
 
 class Store:
@@ -241,7 +259,7 @@ class Store:
                     notes.append(f"settings: channels_off names unknown channel(s) {', '.join(unknown)}; "
                                  f"known: {', '.join(CHANNELS)}")
             else:
-                good = _number(value) and value > 0
+                good = _number(value) and value > 0 and (key != "pause_hours" or value <= MAX_PAUSE_HOURS)
             if good:
                 values[key] = value
             else:
@@ -293,7 +311,8 @@ class Store:
         return True
 
     def save_result(self, text: str, channel: str, action: str) -> Path:
-        self.results.mkdir(mode=0o700, parents=True, exist_ok=True)
+        self.dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+        self.results.mkdir(mode=0o700, exist_ok=True)
         stamp = dt.datetime.fromtimestamp(self.clock(), dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         path = self.results / f"{channel}-{action}-{stamp}-{secrets.token_hex(3)}.json"
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -398,17 +417,17 @@ def tidy_texts(result) -> None:
 # --- text, routes, partial answers -----------------------------------------------------------
 
 def clean(value, limit, cut):
-    """`value` with every string cleaned and cut at `limit`; `cut` counts the cut strings."""
+    """`value` with every string cleaned and cut at `limit` (None: not cut); `cut` counts the cut strings."""
     if isinstance(value, str):
         text = _INVISIBLE.sub("", _ESCAPES.sub("", value.replace("\r\n", "\n")))
-        if len(text) > limit:
+        if limit is not None and len(text) > limit:
             cut.append(len(text))
             text = f"{text[:limit]}\n[cut by hermes-social-reader: {limit} of {len(text)} characters]"
         return text
     if isinstance(value, list):
         return [clean(v, limit, cut) for v in value]
     if isinstance(value, dict):
-        return {k: clean(v, limit, cut) for k, v in value.items()}
+        return {k: clean(v, None if k in NOT_CUT else limit, cut) for k, v in value.items()}
     return value
 
 
@@ -418,6 +437,12 @@ def clean_items(result, channel, action):
     for n, entry in enumerate(items):
         comment = (channel, action) == ("x", "replies") or ((channel, action) in COMMENTS_AFTER_FIRST and n > 0)
         items[n] = clean(entry, COMMENT_LIMIT if comment else POST_LIMIT, cut)
+    meta = result.setdefault("meta", {})
+    for key in ("notes", "failed", "rejected"):
+        if meta.get(key):
+            meta[key] = clean(meta[key], POST_LIMIT, [])
+    if isinstance(result.get("error"), dict):
+        result["error"] = clean(result["error"], POST_LIMIT, [])
     if cut:
         result["meta"].setdefault("notes", []).append(
             f"{len(cut)} long field(s) cut (posts at {POST_LIMIT}, comments at {COMMENT_LIMIT} characters)")
@@ -500,15 +525,20 @@ def run_action(argv, environ, *, reader=run_reader, sleep=time.sleep, clock=time
         attempts = list(first.get("meta", {}).get("attempts") or []) + list(result.get("meta", {}).get("attempts") or [])
         notes.append("Arctic Shift timed out once; retried after 20 s")
         if not result.get("ok") and len(first.get("items") or []) > len(result.get("items") or []):
+            if stop_reason(channel, action, (result.get("error") or {}).get("code")):
+                first = {**first, "error": result["error"]}  # keep the data, but the refusal still pauses
             result, code = first, first_code  # the retry failed with less: keep what the first try read
             notes.append("The retry failed too; returned the first answer, which had more items")
         result.setdefault("meta", {})["attempts"] = attempts
 
-    err = result.get("error") or {}
-    if stop_reason(channel, action, err.get("code")):
+    stop_code = (result.get("error") or {}).get("code")
+    if channel == "x" and any(isinstance(a, dict) and a.get("backend") == "fxtwitter" and a.get("outcome") ==
+                              "rate_limited" for a in (result.get("meta") or {}).get("attempts") or []):
+        stop_code = "rate_limited"  # FxTwitter's limit pauses X even when vxtwitter saved this read
+    if stop_reason(channel, action, stop_code):
         until = clock() + settings["pause_hours"] * 3600
-        if _save_pause(store, channel, {"until": until, "code": err["code"], "since": clock()}, notes):
-            notes.append(f"{channel} paused until {_iso(until)} after {err['code']}")
+        if _save_pause(store, channel, {"until": until, "code": stop_code, "since": clock()}, notes):
+            notes.append(f"{channel} paused until {_iso(until)} after {stop_code}")
     tidy_help(result)
     tidy_texts(result)
     meta = result.setdefault("meta", {})

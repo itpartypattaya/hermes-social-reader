@@ -32,9 +32,10 @@ def published_files():
     """The files git would publish (tracked or not ignored), so a force-added cache or bytecode file is seen;
     outside a git checkout, every file but the private notes."""
     if (ROOT / ".git").exists():
-        listed = subprocess.run(["git", "-C", str(ROOT), "ls-files", "--cached", "--others", "--exclude-standard"],
-                                capture_output=True, text=True, stdin=subprocess.DEVNULL, check=True).stdout
-        for line in sorted(set(listed.splitlines())):
+        listed = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+                                capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL,
+                                check=True).stdout  # -z: names as they are, not quoted (Cyrillic, spaces)
+        for line in sorted(set(filter(None, listed.split("\0")))):
             if (ROOT / line).is_file():
                 yield Path(line)
         return

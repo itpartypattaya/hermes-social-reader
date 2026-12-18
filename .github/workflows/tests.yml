@@ -84,8 +84,14 @@ jobs:
           skills/social-reader/vendor/rsrc/channels/x/x_helpers.py
 
   # The install-time scanner and admission checks that the Hermes plugin catalog and `hermes plugins install` run.
+  # On core's main and on release tags: the catalog entry's requires_hermes is the oldest tag that passes here.
   validate:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        hermes: [main, v1.0.7, v1.0.0]
+    name: validate (hermes ${{ matrix.hermes }})
     steps:
       - uses: actions/checkout@v4
         with:
@@ -95,6 +101,7 @@ jobs:
         with:
           repository: NousResearch/hermes-agent
           path: hermes-agent
+          ref: ${{ matrix.hermes }}
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:

@@ -21,6 +21,7 @@ check to most requests, so a red result would say nothing about the plugin (fals
 """
 
 import argparse
+import http.client
 import json
 import os
 import subprocess
@@ -189,7 +190,7 @@ def fetch(url, timeout):
             body = response.read(2_000_000)
     except urllib.error.HTTPError as e:
         return failed("rate_limited" if e.code == 429 else "upstream_error", f"HTTP {e.code}")
-    except (urllib.error.URLError, OSError) as e:
+    except (urllib.error.URLError, OSError, http.client.HTTPException) as e:  # incl. a body cut mid-transfer
         return failed("network_error", str(e)[:300])
     try:
         data = json.loads(body)

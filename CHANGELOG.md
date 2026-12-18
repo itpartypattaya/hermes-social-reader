@@ -17,7 +17,17 @@ First release.
 - `x read` falls back to X's embed endpoint and then vxtwitter for single posts.
 - `reddit read` of a thread too large for Arctic Shift's comment tree (HTTP 422 "Timeout") falls back to
   the archive's comment search: the first 100 comments by time, ranked by score. If the gate's retry
-  fails with less than the first try, the first answer (with the post) is returned.
+  fails with less than the first try, the first answer (with the post) is returned, and a refusal in the
+  retry still pauses Reddit. A refused fallback (429, block) is reported as such; a working one marks the
+  answer partial (`meta.truncated: comment_search`).
+- After FxTwitter's rate limit, the rest of one `x read` goes to vxtwitter only and X is paused.
+- Cleaning also covers Unicode tag characters, the Arabic letter mark, word joiners, lone surrogates, and
+  `meta.notes`, `meta.failed`, `meta.rejected` and `error.message`; links and IDs are never cut.
+- `pause_hours` above 720 is ignored; an odd vxtwitter record (date, media, handle) no longer breaks a read.
+- X requests never follow a redirect (one hop, like Arctic Shift and LinkedIn).
+- Without `HERMES_HOME`, the gate uses Hermes' own default: `%LOCALAPPDATA%\hermes` on Windows, `~/.hermes`
+  elsewhere (Hermes on Windows does not export `HERMES_HOME` to terminal commands).
+- A lone UTF-16 surrogate from a source no longer breaks the JSON output.
 - `meta.sources` (status per route), `meta.partial`; a read of one thing never answers ok with nothing.
 - Weekly canary for HN, App Store, FxTwitter, vxtwitter and Arctic Shift.
 - Reading code vendored by allow-list from research-sources at 9faa9c4 (MIT), pinned by SHA-256;

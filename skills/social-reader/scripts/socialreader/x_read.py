@@ -8,13 +8,15 @@ embed endpoint both fail for a post or FxTwitter rate-limits, never when the pos
 
 import argparse
 import datetime as dt
+from dataclasses import replace
 import json
+import re
 import time
 
 from rsrc import envelope as env
 from rsrc.channels.x import fx
 from rsrc.channels.x.x_helpers import USER_AGENT
-from rsrc.http import CapReached, Client, HttpError
+from rsrc.http import CapReached, Client, HttpError, single_hop_transport, urllib_transport
 
 CHANNEL = "x"
 FX_BACKEND = "fxtwitter"
@@ -22,6 +24,7 @@ ENGAGEMENT = ("likes", "reposts", "replies", "quotes", "views")
 VX_BACKEND = "vxtwitter"
 VX_API = "https://api.vxtwitter.com/i/status/{id}"
 FALLBACK_CODES = ("network_error", "upstream_error", "rate_limited")
+HANDLE = re.compile(r"[A-Za-z0-9_]{1,15}")  # an X handle; anything else gets the /i/ link form
 
 
 def positive_int(value):
@@ -47,7 +50,13 @@ def register(subparsers) -> None:
     p.set_defaults(run=run_replies, action="replies")
 
 
+def _single_hop(ctx):
+    """X's hosts are the only ones asked: a redirect from a mirror is a failed answer, never followed."""
+    return replace(ctx, transport=single_hop_transport) if ctx.transport is urllib_transport else ctx
+
+
 def run_read(args, ctx) -> dict:
+    ctx = _single_hop(ctx)
     input = {"posts": list(args.posts)}
     client = Client(min_interval=1, transport=ctx.transport, sleep=ctx.sleep)
     syndication = Client(min_interval=1, transport=ctx.transport, sleep=ctx.sleep)
@@ -55,26 +64,31 @@ def run_read(args, ctx) -> dict:
     failures = []  # (code, message) in input order, for the all-failed error
     meta = {"attempts": attempts, "rejected": rejected, "failed": failed}
     vx_client = Client(min_interval=1, transport=ctx.transport, sleep=ctx.sleep)
+    fx_stop = None  # FxTwitter refused (429): the rest of this read goes to vxtwitter only
     for arg in args.posts:
         started, before = time.monotonic(), client.requests_made + syndication.requests_made
         stop = None
-        try:
-            record = fx.read(client, arg, syndication_client=syndication)
-        except (HttpError, CapReached) as e:  # RateLimited (429) or the request cap: stop now
-            code = error_code(e)
-            attempts.append(env.attempt(FX_BACKEND, code, client.requests_made + syndication.requests_made - before,
-                                        env.elapsed_ms(started)))
-            if code == "truncated":
-                meta["truncated"] = "request_cap"
-                break
-            stop = env.error(code, str(e))
-            record = {"id": arg, "code": code, "error": str(e)}
+        if fx_stop:
+            stop, record = fx_stop, {"id": arg, "code": fx_stop["code"], "error": fx_stop["message"]}
         else:
-            requests = client.requests_made + syndication.requests_made - before
-            if "error" in record:
-                attempts.append(env.attempt(FX_BACKEND, record["code"], requests, env.elapsed_ms(started)))
+            try:
+                record = fx.read(client, arg, syndication_client=syndication)
+            except (HttpError, CapReached) as e:  # RateLimited (429) or the request cap: stop now
+                code = error_code(e)
+                attempts.append(env.attempt(FX_BACKEND, code,
+                                            client.requests_made + syndication.requests_made - before,
+                                            env.elapsed_ms(started)))
+                if code == "truncated":
+                    meta["truncated"] = "request_cap"
+                    break
+                stop = fx_stop = env.error(code, str(e))
+                record = {"id": arg, "code": code, "error": str(e)}
             else:
-                attempts.append(env.attempt(record["source"], "ok", requests, env.elapsed_ms(started)))
+                requests = client.requests_made + syndication.requests_made - before
+                if "error" in record:
+                    attempts.append(env.attempt(FX_BACKEND, record["code"], requests, env.elapsed_ms(started)))
+                else:
+                    attempts.append(env.attempt(record["source"], "ok", requests, env.elapsed_ms(started)))
         if "error" in record and record["code"] in FALLBACK_CODES and fx.parse_id(arg):
             fallback, reason = vx_read(vx_client, fx.parse_id(arg), attempts)
             if fallback:
@@ -109,6 +123,7 @@ def run_read(args, ctx) -> dict:
 
 
 def run_thread(args, ctx) -> dict:
+    ctx = _single_hop(ctx)
     input = {"post": args.post}
     post_id = fx.parse_id(args.post, status_only=True)
     if not post_id:
@@ -137,6 +152,7 @@ def run_thread(args, ctx) -> dict:
 
 
 def run_replies(args, ctx) -> dict:
+    ctx = _single_hop(ctx)
     input = {"post": args.post, "rank": args.rank, "limit": args.limit}
     post_id = fx.parse_id(args.post)
     if not post_id:
@@ -249,12 +265,17 @@ def _count(value):
 
 def vx_record(data: dict, *, nested=False) -> dict:
     """A record in the shape `to_item` and `run_read` use, from vxtwitter's flat answer."""
-    handle = data.get("user_screen_name") or "i"
+    screen_name = data.get("user_screen_name")
+    handle = screen_name if isinstance(screen_name, str) and HANDLE.fullmatch(screen_name) else None
     post_id = str(data.get("tweetID"))
     epoch = data.get("date_epoch")
-    created = (dt.datetime.fromtimestamp(epoch, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-               if isinstance(epoch, (int, float)) and not isinstance(epoch, bool) else None)
-    media = [{"type": m.get("type"), "url": m.get("url")} for m in data.get("media_extended") or []
+    try:
+        created = (dt.datetime.fromtimestamp(epoch, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+                   if isinstance(epoch, (int, float)) and not isinstance(epoch, bool) else None)
+    except (OverflowError, OSError, ValueError):  # a date outside what a datetime holds, or NaN
+        created = None
+    extended = data.get("media_extended")
+    media = [{"type": m.get("type"), "url": m.get("url")} for m in (extended if isinstance(extended, list) else [])
              if isinstance(m, dict) and isinstance(m.get("url"), str)]
     notes = []
     if data.get("article"):
@@ -263,7 +284,7 @@ def vx_record(data: dict, *, nested=False) -> dict:
         notes.append("a poll: vxtwitter does not carry poll results here")
     quoted = data.get("qrt")
     return {
-        "id": post_id, "url": f"https://x.com/{handle}/status/{post_id}", "author": data.get("user_screen_name"),
+        "id": post_id, "url": f"https://x.com/{handle or 'i'}/status/{post_id}", "author": handle,
         "name": data.get("user_name"), "created_at": created,
         "text": data.get("text") if isinstance(data.get("text"), str) else None, "source": VX_BACKEND,
         "likes": _count(data.get("likes")), "reposts": _count(data.get("retweets")),

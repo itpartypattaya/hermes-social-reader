@@ -17,9 +17,9 @@ import json
 import pytest
 
 from rsrc.channels.x import x_helpers
-from socialreader import entry, gate
+from socialreader import entry
 
-from test_gate import NOW, Reader, envelope, item, run
+from test_gate import Reader, envelope, item, run
 
 
 # --- 1. clean text ---------------------------------------------------------------------------
@@ -208,6 +208,3 @@ def test_an_empty_search_or_list_stays_nothing_found(tmp_path, argv):
     result, code = run(argv, tmp_path, Reader((66, envelope(argv[0], argv[1]))))
     assert result["ok"] is True and code == 66
 
-
-def test_now_is_fixed_for_these_tests():
-    assert NOW > 0 and gate.NAME == "hermes-social-reader"

@@ -23,6 +23,7 @@ Requirements:
 """
 
 import copy
+import http.client
 import json
 import re
 import subprocess
@@ -456,6 +457,17 @@ def test_vxtwitter_failures_are_failures(monkeypatch):
         assert not canary.judge(c, *canary.fetch(c.url, 30)).ok, case
     fake_urlopen(monkeypatch, cases["HTTP 429"])
     assert "429" in canary.judge(c, *canary.fetch(c.url, 30)).reason
+
+
+def test_a_vxtwitter_answer_cut_mid_transfer_is_a_failed_control_not_a_crash(monkeypatch):
+    c = CONTROL["vxtwitter"]
+
+    class Cut(FakeResponse):
+        def read(self, *args):
+            raise http.client.IncompleteRead(b"{")
+    monkeypatch.setattr(canary.urllib.request, "urlopen", lambda request, timeout: Cut(b""))
+    code, answer = canary.fetch(c.url, 30)
+    assert code == 1 and answer["error"]["code"] == "network_error"
 
 
 # --- running it -----------------------------------------------------------------------------------
