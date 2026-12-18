@@ -57,7 +57,8 @@ command itself.
   comment threads you ask for (20 by default, by rating or newest first, three replies under each), and the
   latest articles of all Habr, a hub, a company blog or an author from Habr's RSS feeds. About people only
   nicknames. Habr's search, Q&A and Career are not read. Habr asks robots to wait 10 seconds between requests:
-  when an article has moved to its company blog's address, the plugin waits that long before the second request.
+  when an article has moved to its company blog's address, the plugin waits that long before the second request
+  (separate reads are not spaced out: ask for one article at a time).
   An article over 60 000 characters is cut. Habr's texts are for personal, non-commercial reading with the
   author's name and the link kept.
 - **Very large Reddit threads come back with a sample of comments.** When the archive cannot load a huge
@@ -145,7 +146,7 @@ out or get wrong simply keeps its default:
 - **Network.** What leaves your machine: the public link or ID you give (of a post, thread, HN story or app),
   a subreddit's name, a Bluesky handle or DID, a Telegram channel's name and post number, search words (for HN,
   App Store, YouTube and Telegram search), the ID of a YouTube video whose comments you ask for, a Habr article's
-  number or the alias of a Habr hub, company blog or author, and the options
+  number and language or the alias of a Habr hub, company blog or author and the feed's language, and the options
   of the request, such as the App Store country, a date range or how many posts; to fill in YouTube channel
   names, also the video links from the search results.
   It goes only to these hosts: hn.algolia.com, news.ycombinator.com (poll pages), api.fxtwitter.com,

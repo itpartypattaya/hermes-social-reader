@@ -65,6 +65,7 @@ class Control:
     id_prefix: str = ""
     url_part: str = ""
     expect_backend: str = ""
+    expect_comment: bool = False  # Habr: an item after the article must be a real comment from the page
 
 
 # The controls, each in one place: the argument list and what the answer must hold.
@@ -95,7 +96,7 @@ CONTROLS = (
             expect_text="13 years of Telegram features"),
     # The article and at least one comment: both come from the article's public page.
     Control("habr", HABR_ARTICLE, argv=("habr", "read", HABR_URL, "--limit", "1", "--replies", "0"),
-            expect_text="Cache", min_items=2),
+            expect_text="Cache", min_items=2, expect_comment=True),
     # Fresh posts, so no fixed one: posts of this subreddit, from the archive (the gate retries its timeout).
     Control("reddit_list", "", argv=("reddit", "list", REDDIT_LIST, "--limit", "5"), id_prefix="t3_",
             url_part=f"/r/{REDDIT_LIST}/", expect_backend="arctic-shift", timeout=REDDIT_TIMEOUT),
@@ -143,6 +144,11 @@ def judge(control, code, result) -> Attempt:
     if control.expect_source and not any(item.get("source") == control.expect_source for item in match):
         routes = ", ".join(sorted({str(item.get("source")) for item in match}))
         return Attempt(False, f"item {control.expect_id} served by {routes}, not {control.expect_source}")
+    if control.expect_comment and not any(
+            str(item.get("id")) != control.expect_id and (item.get("raw") or {}).get("kind") == "comment"
+            and isinstance(item.get("text"), str) and item["text"].strip() and "#comment_" in str(item.get("url"))
+            for item in items):
+        return Attempt(False, "no comment with its own id, text and #comment_ link after the article")
     return Attempt(True)
 
 

@@ -2,10 +2,11 @@
 
 `read` opens the article's public page, the one a browser shows: `/<lang>/[companies/<c>/]articles/<id>/comments/`
 (the article page alone with `--limit 0`). Habr writes the page's data into it as a script's JSON
-(`window.__PINIA_STATE__`): the article and every comment with its place in the tree. That data is read here; the
-page's markup is not. Habr's own API is for its internal needs (habr.com/ru/docs/help/api/), so it is not used.
+(`<script>window.__PINIA_STATE__=…`): the article and every comment with its place in the tree. That data is read
+here; the page's markup is not. Habr's own API is for its internal needs (habr.com/ru/docs/help/api/), so it is not
+used.
 
-Habr moves an article of a company blog from `/articles/<id>/` to `/companies/<c>/articles/<id>/`. That one move
+Habr moves an article between `/articles/<id>/` and a company blog's `/companies/<c>/articles/<id>/`. That one move
 is followed, on habr.com and to the same article, after PAUSE seconds: habr.com's robots.txt asks 10 s between
 requests (Crawl-delay). Any other move is an error. `list` reads one RSS feed in one request.
 """
@@ -15,10 +16,11 @@ import json
 import re
 import time
 import xml.etree.ElementTree as ElementTree
+import xml.parsers.expat
 from datetime import timezone
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
-from urllib.parse import urlencode, urljoin
+from urllib.parse import urlencode, urljoin, urlsplit
 
 from rsrc import envelope as env
 from rsrc import http
@@ -30,21 +32,30 @@ PAUSE = 10.0  # seconds between requests of one call (robots.txt, Crawl-delay)
 MAX_LIMIT, DEFAULT_LIMIT = 100, 20
 MAX_REPLIES, DEFAULT_REPLIES = 10, 3
 TEASER_CHARS = 300
-STATE = "window.__PINIA_STATE__="
+TEXT_CAP = 400_000  # characters of one text gathered at most (the gate cuts an article at 60 000 anyway)
+QUOTE_DEPTH = 4     # quote marks shown at most, however deep the quotes go
 
 _ALIAS = r"[A-Za-z0-9_-]{1,64}"
-_HOST = r"(?:https?://)?(?:www\.)?habr\.com"
-_ARTICLE = re.compile(rf"^{_HOST}/(?:(ru|en)/)?(?:companies/({_ALIAS})/)?(articles|news|posts)/(\d{{1,10}})"
-                      r"(?:/(?:comments/?)?)?(?:[?#].*)?$", re.IGNORECASE)
-_ID = re.compile(r"\d{1,10}")
+_NUMBER = r"[0-9]{1,10}"
+_HOST = r"(?:https?://)?(?:www\.|m\.)?habr\.com"
+# Today's links (articles, news, posts, a company blog's articles) and older ones (post, company/<c>/blog).
+_ARTICLE = re.compile(
+    rf"^{_HOST}/(?:(ru|en)/)?(?:(?:companies/({_ALIAS})/)?(articles|news|posts|post)|company/{_ALIAS}/(blog))"
+    rf"/({_NUMBER})(?:/(?:comments/?)?)?(?:[?#].*)?$", re.IGNORECASE | re.ASCII)
+_ID = re.compile(_NUMBER, re.ASCII)
 _FEED_LINK = re.compile(rf"^{_HOST}/(?:(ru|en)/)?(hubs|companies|users)/({_ALIAS})(?:/[^?#]*)?(?:[?#].*)?$",
-                        re.IGNORECASE)
-_FEED_NAME = re.compile(rf"^(hub|company|user):({_ALIAS})$")
-_HABR_SITE = re.compile(r"^(?:https?://)?(?!www\.)[a-z0-9-]+\.habr\.com(?:[/?#:]|$)", re.IGNORECASE)
+                        re.IGNORECASE | re.ASCII)
+_FEED_NAME = re.compile(rf"^(hub|company|user):({_ALIAS})$", re.ASCII)
+_HABR_SITE = re.compile(r"^(?:https?://)?(?!(?:www|m)\.)[a-z0-9-]+\.habr\.com(?:[/?#:]|$)", re.IGNORECASE | re.ASCII)
+_MOVE = re.compile(rf"https://habr\.com/(ru|en)/(?:companies/({_ALIAS})/)?articles/({_NUMBER})/(comments/)?", re.ASCII)
+_PAGE_LINK = re.compile(rf"https://habr\.com/(?:ru|en)/(?:companies/{_ALIAS}/)?articles/({_NUMBER})/", re.ASCII)
+_STATE = re.compile(r"<script(?:\s[^>]*)?>\s*window\.__PINIA_STATE__\s*=\s*", re.IGNORECASE | re.ASCII)
+_OWN_PAGE = re.compile(r"<script(?:\s[^>]*)?>\s*window\.__(?:LOCALE|PINIA_STATE)__\s*=", re.IGNORECASE | re.ASCII)
 _HTML = re.compile(rb"^\s*(?:<!doctype\s+html|<html)", re.IGNORECASE)
 _SPACES = re.compile(r"[ \t\r\f\v\xa0]+")
 
 LAYOUT = "Habr changed its page data: the article is not where this plugin looks for it; this plugin needs an update"
+NOT_HABR = "Habr answered with a page that is not its own (likely an anti-bot check)"
 OTHER_SITE = "only articles on habr.com are read (not Q&A, Career, Freelance or other Habr sites)"
 FEEDS = {"hub": "hubs/{}/articles", "company": "companies/{}/articles", "user": "users/{}/publications/articles",
          "hubs": "hubs/{}/articles", "companies": "companies/{}/articles", "users": "users/{}/publications/articles"}
@@ -75,7 +86,7 @@ def register(subparsers, read=None, list_run=None) -> None:
 # --- input --------------------------------------------------------------------------------------------------
 
 def parse_article(value: str) -> tuple[str, str | None, int] | None:
-    """(language, company alias or None, article id) from a link or a bare id. News and posts links name the
+    """(language, company alias or None, article id) from a link or a bare id. News, posts and old links name the
     same article under /articles/, where Habr itself sends them; their company is then left to Habr's move."""
     value = value.strip()
     if _ID.fullmatch(value):
@@ -83,10 +94,10 @@ def parse_article(value: str) -> tuple[str, str | None, int] | None:
     match = _ARTICLE.match(value)
     if not match:
         return None
-    lang, company, kind, number = match.groups()
+    lang, company, kind, _blog, number = match.groups()
     if not int(number):
         return None
-    return (lang or "ru").lower(), company if kind.lower() == "articles" else None, int(number)
+    return (lang or "ru").lower(), company if (kind or "").lower() == "articles" else None, int(number)
 
 
 def parse_feed(value: str) -> tuple[str | None, str] | None:
@@ -110,17 +121,16 @@ def _article_url(lang, company, number) -> str:
     return f"{BASE}/{lang}/" + (f"companies/{company}/" if company else "") + f"articles/{number}/"
 
 
-def _move(location, lang, number, comments) -> str | None:
-    """The address of a move to the same article in a company blog on habr.com, or None."""
+def _move(location, number, comments) -> str | None:
+    """The address of a move to the same article (into or out of a company blog) on habr.com, or None."""
     target = urljoin(BASE + "/", location)
-    match = re.fullmatch(rf"https://habr\.com/(ru|en)/companies/({_ALIAS})/articles/(\d{{1,10}})/" +
-                         ("comments/" if comments else ""), target)
-    if not match or int(match.group(3)) != number:
+    match = _MOVE.fullmatch(target)
+    if not match or int(match.group(3)) != number or bool(match.group(4)) != comments:
         return None
     return target
 
 
-def _status(status, headers, what):
+def _status(status, headers, body, what):
     if status == 404:
         raise http.NotFound(f"Habr has no {what} here (it may not exist, be removed or be a draft)")
     if status == 451:
@@ -130,6 +140,8 @@ def _status(status, headers, what):
         after = f" (retry after {wait} s)" if isinstance(wait, str) and wait.isdecimal() else ""
         raise http.RateLimited(f"Habr rate limit (HTTP 429){after}; stopped without retrying")
     if status in (401, 403):
+        if what == "article" and _OWN_PAGE.search(body.decode("utf-8", "replace")):
+            raise http.NotFound(f"this article is closed or hidden on Habr (HTTP {status})")
         raise http.Blocked(f"Habr refused access (HTTP {status})")
     if status != 200:
         raise http.HttpError(f"Habr returned HTTP {status}")
@@ -141,32 +153,33 @@ def _location(headers) -> str:
 
 
 def _state(body: bytes) -> dict:
+    """The page's data from its own script; a page without it is either Habr's (its layout changed) or not."""
     text = body.decode("utf-8", "replace")
-    start = text.find(STATE)
-    if start < 0:
+    for match in _STATE.finditer(text):
+        try:
+            state, _ = json.JSONDecoder().raw_decode(text, match.end())
+        except ValueError:
+            continue
+        if isinstance(state, dict):
+            return state
+    if _OWN_PAGE.search(text):
         raise http.HttpError(LAYOUT)
-    try:
-        state, _ = json.JSONDecoder().raw_decode(text, start + len(STATE))
-    except ValueError:
-        raise http.HttpError(LAYOUT) from None
-    if not isinstance(state, dict):
-        raise http.HttpError(LAYOUT)
-    return state
+    raise http.Blocked(NOT_HABR)
 
 
 def _page(client, lang, company, number, comments) -> tuple[dict, str]:
-    """The page's data and the article's address, following one move to the company blog."""
+    """The page's data and the article's address, following one move to the same article."""
     url = _article_url(lang, company, number) + ("comments/" if comments else "")
     for hop in range(2):
         status, headers, body = client.request_with_headers("GET", url, {"Accept": "text/html"})
         if 300 <= status < 400:
-            moved = _move(_location(headers), lang, number, comments) if hop == 0 else None
+            moved = _move(_location(headers), number, comments) if hop == 0 else None
             if moved is None:
                 raise http.HttpError(f"Habr moved the page to {_location(headers) or 'an unnamed address'}, which "
                                      "this plugin does not follow")
             url = moved
             continue
-        _status(status, headers, "article")
+        _status(status, headers, body, "article")
         return _state(body), url.removesuffix("comments/")
     raise http.HttpError(LAYOUT)  # not reached: the second move raises above
 
@@ -186,16 +199,24 @@ def _article(state, number) -> dict:
         if articles:
             raise _Mismatch(f"Habr's page holds another article than {number}")
         raise http.HttpError(LAYOUT)
-    if not isinstance(article, dict) or not isinstance(article.get("textHtml"), str) or not isinstance(article.get("titleHtml"), str):
+    if not isinstance(article, dict) or not isinstance(article.get("textHtml"), str) \
+            or not isinstance(article.get("titleHtml"), str):
         raise http.HttpError(LAYOUT)
+    if article.get("id") is not None and str(article["id"]) != str(number):
+        raise _Mismatch(f"Habr's page holds article {article['id']}, not {number}")
     return article
 
 
 # --- HTML to plain text -------------------------------------------------------------------------------------
 
 _BLOCKS = {"p", "div", "figure", "figcaption", "table", "tbody", "thead", "ul", "ol", "pre", "blockquote", "hr",
-           "h1", "h2", "h3", "h4", "h5", "h6", "details", "summary", "section", "dl", "dt", "dd"}
+           "h1", "h2", "h3", "h4", "h5", "h6", "details", "summary", "section", "dl", "dt", "dd", "li"}
+_PARAGRAPHS = {"p", "figure", "table", "ul", "ol", "hr", "h1", "h2", "h3", "h4", "h5", "h6"}
 _SKIP = {"script", "style", "template", "noscript"}
+
+
+class _Line(str):
+    """A line of a code block: kept as it is (blank, indented, with trailing spaces)."""
 
 
 class _Text(HTMLParser):
@@ -204,26 +225,41 @@ class _Text(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.lines, self.line = [], []
-        self.pre = self.skip = 0
-        self.quote = 0
-        self.links = []   # open links: [href, start index in self.line]
-        self.items = 0     # open list items: a paragraph inside one does not break the line
+        self.pre = self.skip = self.quote = self.items = 0
+        self.links = []    # open links: [href, start index in self.line]
         self.cells = None  # the cells of an open table row
+        self.cell = False  # inside a cell: everything stays on the row's line
+        self.size, self.full = 0, False
+
+    def _add(self, text):
+        if self.full:
+            return
+        if self.size + len(text) > TEXT_CAP:
+            text = text[:max(0, TEXT_CAP - self.size)]
+            self.full = True
+        self.size += len(text)
+        self.line.append(text)
 
     def _break(self):
         text = "".join(self.line)
-        if self.pre:
-            self.lines.extend(text.split("\n"))
-        else:
-            text = _SPACES.sub(" ", text).strip()
-            if text:
-                self.lines.append("> " * self.quote + text)
         self.line = []
+        if self.pre:
+            lines = text.split("\n")
+            if lines and lines[-1] == "":
+                lines.pop()  # the newline that ends the code
+            self.lines.extend(_Line(line) for line in lines)
+            self.size += len(lines)
+            return
+        text = _SPACES.sub(" ", text).strip()
+        if text:
+            self.lines.append("> " * min(self.quote, QUOTE_DEPTH) + text)
+            self.size += 2 * min(self.quote, QUOTE_DEPTH) + 1
 
     def _blank(self):
         self._break()
-        if self.lines and self.lines[-1] != "":
+        if self.lines and self.lines[-1] != "" and not self.full:
             self.lines.append("")
+            self.size += 1
 
     def handle_starttag(self, tag, attrs):
         a = {k: v or "" for k, v in attrs}
@@ -231,18 +267,20 @@ class _Text(HTMLParser):
             self.skip += 1
         if self.skip:
             return
-        if tag == "br":
-            self._break()
-        elif tag == "tr":
+        if tag == "tr":
             self._break()
             self.cells = []
         elif tag in ("td", "th") and self.cells is not None:
-            self.line = []
+            self.line, self.cell = [], True
+        elif self.cell and (tag in _BLOCKS or tag == "br"):
+            self.line.append(" / " if tag == "br" else " ")
+        elif tag == "br":
+            self._break()
         elif tag == "li":
             self._break()
             self.items += 1
             self.line.append("- ")
-        elif tag in _BLOCKS and (self.cells is not None or self.items) and tag not in ("table", "pre", "blockquote"):
+        elif self.items and tag in _BLOCKS and tag not in ("pre", "blockquote"):
             self.line.append(" ")
         elif tag in ("h1", "h2", "h3", "h4", "h5", "h6"):
             self._blank()
@@ -254,18 +292,18 @@ class _Text(HTMLParser):
             self._blank()
             self.quote += 1
         elif tag in _BLOCKS:
-            self._blank() if tag in ("p", "figure", "table", "ul", "ol", "hr") else self._break()
+            self._blank() if tag in _PARAGRAPHS else self._break()
         elif tag == "a":
             self.links.append([a.get("href", ""), len(self.line)])
         elif tag == "img":
             alt = " ".join(a.get("alt", "").split())
             if "formula" in a.get("class", "").split():
                 formula = alt or " ".join(a.get("source", "").split())
-                self.line.append(f"[formula: {formula}]" if formula else "[formula]")
+                self._add(f"[formula: {formula}]" if formula else "[formula]")
             else:
-                self.line.append(f"[image: {alt}]" if alt else "[image]")
+                self._add(f"[image: {alt}]" if alt else "[image]")
         elif tag in ("iframe", "video"):
-            self.line.append("[video]")
+            self._add("[video]")
 
     def handle_endtag(self, tag):
         if tag in _SKIP:
@@ -274,16 +312,18 @@ class _Text(HTMLParser):
         if self.skip:
             return
         if tag in ("td", "th") and self.cells is not None:
-            self.cells.append(_SPACES.sub(" ", "".join(self.line)).strip())
-            self.line = []
+            self.cells.append(_SPACES.sub(" ", "".join(self.line).replace("\n", " ")).strip())
+            self.line, self.cell = [], False
         elif tag == "tr" and self.cells is not None:
             self.line = [" | ".join(self.cells)]
             self.cells = None
             self._break()
+        elif self.cell and tag in _BLOCKS:
+            self.line.append(" ")
         elif tag == "li":
             self.items = max(0, self.items - 1)
             self._break()
-        elif tag in _BLOCKS and (self.cells is not None or self.items) and tag not in ("table", "pre", "blockquote"):
+        elif self.items and tag in _BLOCKS and tag not in ("pre", "blockquote"):
             self.line.append(" ")
         elif tag == "a" and self.links:
             href, start = self.links.pop()
@@ -297,34 +337,48 @@ class _Text(HTMLParser):
             self._break()
             self.quote = max(0, self.quote - 1)
             self._blank()
-        elif tag in _BLOCKS or tag in ("h1", "h2", "h3", "h4", "h5", "h6"):
+        elif tag in _BLOCKS:
             self._break()
-            if tag in ("p", "figure", "table", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6"):
+            if tag in _PARAGRAPHS:
                 self._blank()
 
     def handle_data(self, data):
         if not self.skip:
-            self.line.append(data if self.pre else data.replace("\n", " "))
+            self._add(data if self.pre and not self.cell else data.replace("\n", " "))
 
     def text(self) -> str:
         self.close()
         self._break()
         out, blank = [], False
         for line in self.lines:
-            if line == "":
+            if isinstance(line, _Line):
+                if blank:
+                    out.append("")
+                out.append(str(line))
+                blank = False
+            elif line == "":
                 blank = bool(out)
-                continue
-            if blank:
-                out.append("")
-            out.append(line.rstrip())
-            blank = False
-        return "\n".join(out).strip()
+            else:
+                if blank:
+                    out.append("")
+                out.append(line.rstrip())
+                blank = False
+        text = "\n".join(out).strip("\n")
+        if self.full:
+            text += f"\n[text stopped at {TEXT_CAP} characters: the rest was not read]"
+        return text
 
 
 def _link(shown: str, href: str) -> str:
+    """A link as "words (address)" when the address is a web address with a host; else the words only."""
     core = " ".join(shown.split())
     href = href.strip()
-    if not re.match(r"https?://[^/\s]+", href, re.IGNORECASE):
+    try:
+        parts = urlsplit(href)
+        host = parts.hostname
+    except ValueError:
+        return shown
+    if parts.scheme.lower() not in ("http", "https") or not host or any(c.isspace() for c in href):
         return shown  # an anchor on the page, a relative, javascript: or data: address: the words only
     bare = href.split("://", 1)[1]
     if not core or core in (href, bare, bare.rstrip("/"), href.rstrip("/")):
@@ -373,7 +427,6 @@ def _company(article) -> str | None:
 def _article_item(article, url, notes) -> dict:
     stats = article.get("statistics") if isinstance(article.get("statistics"), dict) else {}
     hubs = _hubs(article)
-    company = _company(article)
     tags = [_title(t.get("titleHtml")) for t in article.get("tags") or [] if isinstance(t, dict)]
     if article.get("polls"):
         notes.append("The article has a poll; it is not shown.")
@@ -384,60 +437,92 @@ def _article_item(article, url, notes) -> dict:
         notes.append("Comments on this article are closed.")
     score = stats.get("score")
     return env.item(
-        id=url.rstrip("/").rsplit("/", 1)[-1], url=url, title=_title(article["titleHtml"]), author=_alias(article.get("author")),
-        published_at=_iso(article.get("timePublished")), text=plain(article["textHtml"]) or None, source=CHANNEL,
+        id=url.rstrip("/").rsplit("/", 1)[-1], url=url, title=_title(article["titleHtml"]),
+        author=_alias(article.get("author")), published_at=_iso(article.get("timePublished")),
+        text=plain(article["textHtml"]) or None, source=CHANNEL,
         engagement={"score": score if isinstance(score, int) and not isinstance(score, bool) else None,
                     "views": _count(stats.get("readingCount")), "bookmarks": _count(stats.get("favoritesCount")),
                     "comments": _count(stats.get("commentsCount"))},
         raw={"kind": "article", "post_type": article.get("postType"), "lang": article.get("lang"),
              "hubs": [h.get("alias") for h in hubs if h.get("alias")], "tags": [t for t in tags if t],
-             "reading_time": _count(article.get("readingTime")), "company": company})
+             "reading_time": _count(article.get("readingTime")), "company": _company(article)})
 
 
 # --- comments -----------------------------------------------------------------------------------------------
+
+def _key(value) -> str | None:
+    """Habr's comment ids are strings; numbers are taken as the same ids."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return str(value)
+    return value if isinstance(value, str) and value else None
+
 
 def _score(ref):
     score = ref.get("score")
     return score if isinstance(score, (int, float)) and not isinstance(score, bool) else 0
 
 
-def _threads(refs, root, sort) -> list[str]:
-    """Thread starters: Habr's own list, sorted (stable, so equal ones keep Habr's order), then replies whose
-    comment is missing from the page, each a thread of its own at the end."""
-    roots = list(dict.fromkeys(c for c in root if c in refs))
+def _tree(refs, root, sort) -> tuple[list[str], dict]:
+    """(thread starters in reading order, comment id -> its replies in order). A comment's place is its parentId;
+    the replies' order is the one its comment lists, then any reply it does not list. Starters: Habr's threads,
+    sorted (stable, so equal ones keep Habr's order), then replies whose comment is missing from the page, then one
+    comment of each loop no thread reaches."""
+    parent = {c: (_key(r.get("parentId")) if _key(r.get("parentId")) in refs else None) for c, r in refs.items()}
+    replies = {c: [] for c in refs}
+    for c, ref in refs.items():
+        listed = ref.get("children") if isinstance(ref.get("children"), list) else []
+        for child in map(_key, listed):
+            if child in refs and parent[child] == c and child not in replies[c]:
+                replies[c].append(child)
+    for c, p in parent.items():
+        if p is not None and c not in replies[p]:
+            replies[p].append(c)
+    starts = [c for c in dict.fromkeys(map(_key, root)) if c in refs and parent[c] is None]
     if sort == "new":
-        roots.sort(key=lambda c: str(refs[c].get("timePublished") or ""), reverse=True)
+        starts.sort(key=lambda c: str(refs[c].get("timePublished") or ""), reverse=True)
     else:
-        roots.sort(key=lambda c: _score(refs[c]), reverse=True)
-    starters = set(roots)
-    orphans = [c for c, ref in refs.items() if c not in starters and ref.get("parentId") not in refs]
-    return roots + orphans
+        starts.sort(key=lambda c: _score(refs[c]), reverse=True)
+    listed = set(starts)
+    starts += [c for c in refs if parent[c] is None and c not in listed]
+    reached = set()
+    for start in starts:
+        stack = [start]
+        while stack:
+            c = stack.pop()
+            if c not in reached:
+                reached.add(c)
+                stack += replies[c]
+    for c in refs:  # loops: no comment of them has a missing parent
+        if c not in reached:
+            starts.append(c)
+            stack = [c]
+            while stack:
+                d = stack.pop()
+                if d not in reached:
+                    reached.add(d)
+                    stack += replies[d]
+    return starts, replies
 
 
-def _comments(refs, root, limit, replies, sort, url) -> tuple[list[dict], int, int]:
+def _comments(refs, root, limit, replies_each, sort, url) -> tuple[list[dict], int, int]:
     """(comments in reading order, threads shown, threads in all)."""
-    threads = _threads(refs, root, sort)
+    starts, replies = _tree(refs, root, sort)
     items, seen = [], set()
-    for start in threads[:limit]:
-        if start in seen:
-            continue
+    for start in starts[:limit]:
         seen.add(start)
         items.append(_comment(start, refs[start], None, 1, url))
-        stack, under = [(c, start, 2) for c in reversed(_children(refs[start]))], 0
-        while stack and under < replies:
+        stack, under = [(c, start, 2) for c in reversed(replies[start])], 0
+        while stack and under < replies_each:
             cid, parent, depth = stack.pop()
-            if cid in seen or cid not in refs:
+            if cid in seen:
                 continue
             seen.add(cid)
             under += 1
             items.append(_comment(cid, refs[cid], parent, depth, url))
-            stack += [(c, cid, depth + 1) for c in reversed(_children(refs[cid]))]
-    return items, min(limit, len(threads)), len(threads)
-
-
-def _children(ref) -> list[str]:
-    children = ref.get("children")
-    return [c for c in children if isinstance(c, str)] if isinstance(children, list) else []
+            stack += [(c, cid, depth + 1) for c in reversed(replies[cid])]
+    return items, min(limit, len(starts)), len(starts)
 
 
 def _comment(cid, ref, parent, depth, url) -> dict:
@@ -480,12 +565,12 @@ def run_read(args, ctx) -> dict:
     notes = ["Read from the article's public page on habr.com."]
     comments = args.limit > 0
     try:
-        state, _ = _page(client, lang, company, number, comments)
+        state, url = _page(client, lang, company, number, comments)
         article = _article(state, number)
     except http.HttpError as exc:
         return _envelope("read", input_, [], client, started, notes, env.error(exc.code, str(exc)))
-    company = _company(article) or company
-    url = _article_url(lang, company, number)
+    if "/companies/" not in url and _company(article):  # Habr would move it there: name the blog's address
+        url = _article_url(url.split("/")[3], _company(article), number)
     items = [_article_item(article, url, notes)]
     if not comments:
         notes.append("Comments were not read (--limit 0).")
@@ -497,11 +582,11 @@ def run_read(args, ctx) -> dict:
         notes.append("The comments were not read: Habr's page had the article but not its comments.")
         return _envelope("read", input_, items, client, started, notes,
                          env.error("upstream_error", "Habr's page had no comment data for this article"))
-    refs = {str(c): r for c, r in refs.items() if isinstance(r, dict)}
+    refs = {_key(c): r for c, r in refs.items() if _key(c) and isinstance(r, dict)}
     if not refs:
         notes.append("The article has no comments.")
         return _envelope("read", input_, items, client, started, notes, readable=0)
-    shown, threads, total = _comments(refs, [str(c) for c in root], args.limit, args.replies, args.sort, url)
+    shown, threads, total = _comments(refs, root, args.limit, args.replies, args.sort, url)
     items += shown
     order = "by rating" if args.sort == "top" else "newest first"
     notes.append(f"Showing {len(shown)} of {len(refs)} comments: {threads} of {total} threads ({order}), each with "
@@ -553,19 +638,59 @@ def _date(value):
     return stamp.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def _feed_link(node) -> tuple[str, str] | None:
+    """(article id, its link without query) from the item's guid, else its link; only habr.com articles."""
+    for field in ("guid", "link"):
+        value = (node.findtext(field) or "").strip().split("?", 1)[0].split("#", 1)[0]
+        match = _PAGE_LINK.fullmatch(value)
+        if match:
+            return match.group(1), value
+    return None
+
+
 def _feed_item(node) -> dict | None:
-    guid = (node.findtext("guid") or node.findtext("link") or "").strip().split("?", 1)[0].split("#", 1)[0]
-    number = re.search(r"/(?:articles|news|posts)/(\d+)/?$", guid)
-    if not guid.startswith(BASE + "/"):
+    link = _feed_link(node)
+    if link is None:
         return None
     creator = " ".join((node.findtext("{http://purl.org/dc/elements/1.1/}creator") or "").split())
     author, _, rest = creator.partition(" (")
     company = rest.rstrip(")").split(",", 1)[0].strip() if rest else None
-    return env.item(id=number.group(1) if number else guid, url=guid, title=_title(node.findtext("title")),
+    return env.item(id=link[0], url=link[1], title=_title(node.findtext("title")),
                     author=author or None, published_at=_date(node.findtext("pubDate")),
                     text=_teaser(node.findtext("description")), source=CHANNEL, engagement=None,
                     raw={"kind": "article", "company": company or None,
                          "categories": [" ".join(c.text.split()) for c in node.findall("category") if c.text]})
+
+
+class _Declared(Exception):
+    pass
+
+
+def _refuse_declarations(body: bytes) -> None:
+    """Raises when the XML declares a document type or entities, in whatever encoding it comes; text that only
+    mentions them (inside CDATA, say) is text."""
+    parser = xml.parsers.expat.ParserCreate()
+    seen = {"doctype": False}
+
+    def doctype(*_):
+        seen["doctype"] = True
+
+    def entity(*_):
+        raise _Declared("Habr's feed declares entities, which this plugin does not read")
+
+    def doctype_end():
+        raise _Declared("Habr's feed declares a document type, which this plugin does not read")
+
+    parser.StartDoctypeDeclHandler = doctype
+    parser.EntityDeclHandler = entity
+    parser.UnparsedEntityDeclHandler = entity
+    parser.EndDoctypeDeclHandler = doctype_end
+    try:
+        parser.Parse(body, True)
+    except xml.parsers.expat.ExpatError:
+        if seen["doctype"]:
+            raise _Declared("Habr's feed declares a document type, which this plugin does not read") from None
+        return  # not XML at all: ElementTree says so below
 
 
 def _feed(client, url) -> list:
@@ -573,12 +698,13 @@ def _feed(client, url) -> list:
     if 300 <= status < 400:
         raise http.HttpError(f"Habr moved the feed to {_location(headers) or 'an unnamed address'}, which this plugin "
                              "does not follow")
-    _status(status, headers, "feed")
+    _status(status, headers, body, "feed")
     if _HTML.match(body):
         raise http.Blocked("Habr answered with a web page instead of the feed (likely an anti-bot check)")
-    head = body[:4096].lower()
-    if b"<!doctype" in head or b"<!entity" in body.lower():
-        raise http.HttpError("Habr's feed declares a document type or entities, which this plugin does not read")
+    try:
+        _refuse_declarations(body)
+    except _Declared as exc:
+        raise http.HttpError(str(exc)) from None
     try:
         root = ElementTree.fromstring(body)
     except ElementTree.ParseError:
@@ -607,7 +733,15 @@ def run_list(args, ctx) -> dict:
         nodes = _feed(client, url)
     except http.HttpError as exc:
         return _envelope("list", input_, [], client, started, notes, env.error(exc.code, str(exc)))
-    items = [item for item in map(_feed_item, nodes) if item is not None][:args.limit]
+    read = [_feed_item(node) for node in nodes]
+    items = [item for item in read if item is not None]
+    left_out = len(read) - len(items)
+    if read and not items:
+        return _envelope("list", input_, [], client, started, notes, env.error(
+            "upstream_error", f"Habr's feed held {left_out} entries, none with a habr.com article link"))
+    if left_out:
+        notes.append(f"Left out {left_out} entr{'y' if left_out == 1 else 'ies'} without a habr.com article link.")
+    items = items[:args.limit]
     if items:
         notes.append("Articles are newest first; read one with `habr read <link>`.")
     return _envelope("list", input_, items, client, started, notes)

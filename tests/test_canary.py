@@ -34,6 +34,7 @@ import subprocess
 import sys
 import urllib.error
 from pathlib import Path
+import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -58,10 +59,14 @@ def good(name):
     if name == "reddit":  # a real thread read: the post, then its comments
         return 0, envelope(name, [item, {"id": "t1_c1", "text": "a comment"}])
     if name == "habr":  # the article, then a comment
-        return 0, envelope(name, [item, {"id": "30762144", "text": "a comment"}])
+        return 0, envelope(name, [item, HABR_COMMENT])
     if name == "reddit_list":  # fresh posts of the subreddit, from the archive
         return 0, {**envelope("reddit", [listed("1abc"), listed("1abd")]), "backend": "arctic-shift"}
     return 0, envelope(name, [item])
+
+
+HABR_COMMENT = {"id": "30762144", "text": "a comment", "raw": {"kind": "comment"},
+                "url": "https://habr.com/ru/companies/yandex/articles/1120336/comments/#comment_30762144"}
 
 
 def listed(id_, sub="Python"):
@@ -305,6 +310,24 @@ def test_the_habr_article_without_a_comment_is_a_failure():
     c = CONTROL["habr"]
     attempt = canary.judge(c, 0, envelope("habr", [{"id": c.expect_id, "text": "... Cache ..."}]))
     assert not attempt.ok and "at least 2" in attempt.reason
+
+
+@pytest.mark.parametrize("second", [
+    {},                                                   # an empty item
+    {"id": "1120336", "text": "... Cache ...", "raw": {"kind": "article"}},  # the article again
+    {**HABR_COMMENT, "text": None},                       # a comment without text
+    {**HABR_COMMENT, "raw": {"kind": "article"}},         # not a comment
+    {**HABR_COMMENT, "url": "https://habr.com/ru/articles/1120336/"},  # no comment link
+])
+def test_the_habr_control_needs_a_real_comment(second):
+    c = CONTROL["habr"]
+    attempt = canary.judge(c, 0, envelope("habr", [{"id": c.expect_id, "text": "... Cache ..."}, second]))
+    assert not attempt.ok and "comment" in attempt.reason
+
+
+def test_the_habr_control_passes_with_a_real_comment():
+    c = CONTROL["habr"]
+    assert canary.judge(c, 0, envelope("habr", [{"id": c.expect_id, "text": "... Cache ..."}, HABR_COMMENT])).ok
 
 
 def test_a_run_by_hand_only_checks_unless_told_otherwise_and_the_weekly_run_acts():

@@ -69,6 +69,15 @@ def test_every_argument_list_the_gate_builds_is_accepted_by_the_reader(action):
     assert (parsed.channel, parsed.action) == action
 
 
+@pytest.mark.parametrize("action, expected", [
+    (("habr", "read"), {"target": "1120336", "limit": 5, "replies": 2, "sort": "new"}),
+    (("habr", "list"), {"target": "hub:python", "limit": 5, "lang": "en"}),
+])
+def test_the_gate_passes_every_habr_value_to_the_reader(action, expected):
+    parsed = entry.build_parser().parse_args(gate.rebuild(gate.build_parser().parse_args(SAMPLES[action])))
+    assert {key: getattr(parsed, key) for key in expected} == expected
+
+
 def test_a_dash_value_after_the_separator_stays_the_query():
     args = entry.build_parser().parse_args(["hn", "search", "--limit", "5", "--", "-ai"])
     assert args.query == "-ai" and args.limit == 5

@@ -287,7 +287,7 @@ def test_a_deleted_comment_keeps_its_place_without_an_author(capsys):
     deleted = {**deleted, "parentId": "1", "children": ["30685442"]}
     reply = {**reply, "parentId": "30685290", "children": []}
     state["comments"]["articleComments"][ARTICLE] = {"refs": {"1": parent, "30685290": deleted, "30685442": reply},
-                                                     "root": ["1"], "cacheKey": "x"}
+                                                     "root": ["1"]}
     _, result, _ = read(capsys, ARTICLE, "--replies", "10", page=always(200, page_of(state)))
     assert comment_ids(result) == ["1", "30685290", "30685442"]
     shown = result["items"][2]
@@ -314,7 +314,7 @@ def tiny(refs, root):
     for cid, (parent, children) in refs.items():
         full[cid] = {**template, "id": cid, "parentId": parent, "children": children, "score": 0,
                      "message": f"<p>текст {cid}</p>"}
-    state["comments"]["articleComments"][ARTICLE] = {"refs": full, "root": root, "cacheKey": "x"}
+    state["comments"]["articleComments"][ARTICLE] = {"refs": full, "root": root}
     return page_of(state)
 
 
@@ -340,7 +340,7 @@ def test_a_child_listed_but_missing_is_skipped(capsys):
 
 def test_no_comments_is_said_and_still_one_request(capsys):
     state = state_of("article_comments.html")
-    state["comments"]["articleComments"][ARTICLE] = {"refs": {}, "root": [], "cacheKey": "x"}
+    state["comments"]["articleComments"][ARTICLE] = {"refs": {}, "root": []}
     code, result, site = read(capsys, page=always(200, page_of(state)))
     assert code == 0 and ids(result) == [ARTICLE] and len(site.urls) == 1
     assert any("no comments" in n for n in result["meta"]["notes"])
@@ -362,9 +362,15 @@ def test_a_missing_or_regionally_closed_article_is_not_found(status, word, capsy
     assert code == 1 and result["error"]["code"] == "not_found" and word in result["error"]["message"]
 
 
-def test_a_page_without_habrs_data_is_an_error_not_an_empty_success(capsys):
-    code, result, _ = read(capsys, page=always(200, b"<!DOCTYPE html><html><body>hello</body></html>"))
+def test_habrs_own_page_without_its_data_is_a_layout_error_not_an_empty_success(capsys):
+    body = b"<!DOCTYPE html><html><head><script>window.__LOCALE__='ru';</script></head><body>hello</body></html>"
+    code, result, _ = read(capsys, page=always(200, body))
     assert code == 1 and result["error"]["code"] == "upstream_error" and "changed" in result["error"]["message"]
+
+
+def test_a_foreign_page_instead_of_the_article_is_blocked(capsys):
+    code, result, _ = read(capsys, page=always(200, b"<!DOCTYPE html><html><body>checking your browser</body></html>"))
+    assert code == 1 and result["error"]["code"] == "blocked"
 
 
 def test_a_page_without_the_article_is_an_error(capsys):
@@ -439,6 +445,7 @@ def test_any_other_move_is_an_error_naming_the_address(location, capsys):
 def test_a_second_move_is_not_followed(capsys):
     code, result, site = read(capsys, ARTICLE, page=always(302, b"", {"Location": COMPANY_URL + "comments/"}))
     assert code == 1 and result["error"]["code"] == "upstream_error" and len(site.urls) == 2
+    assert "moved the page to" in result["error"]["message"]
 
 
 # --- habr list ----------------------------------------------------------------------------------------------
@@ -642,3 +649,297 @@ def test_a_large_list_goes_to_a_file(tmp_path):
 def test_habr_is_a_known_channel_for_channels_off(tmp_path):
     result, code = gate_run(["habr", "list", "all"], tmp_path, InProcess(), settings={"channels_off": ["habr"]})
     assert code == 2 and result["error"]["code"] == "config"
+
+
+# --- fixes after the code review of 1.3 (Fable 5.2, Codex gpt-6.3-astra) -------------------------------------
+
+def test_a_403_with_habrs_own_page_is_not_found_and_pauses_nothing(tmp_path):
+    reader = InProcess(always(403, fixture("not_found.html")), always(200, fixture("feed.xml")))
+    first, _ = gate_run(["habr", "read", "555"], tmp_path, reader)
+    second, code = gate_run(["habr", "list", "all"], tmp_path, reader)
+    assert first["error"]["code"] == "not_found" and "closed" in first["error"]["message"]
+    assert reader.calls == 2 and code == 0
+
+
+def test_a_false_state_marker_before_the_real_script_is_ignored(capsys):
+    body = fixture("article_comments.html").replace(
+        b"<title>", b'<meta name="description" content="window.__PINIA_STATE__={}"><title>window.__PINIA_STATE__={} ', 1)
+    code, result, _ = read(capsys, page=always(200, body))
+    assert code == 0 and ids(result)[0] == ARTICLE
+
+
+def test_the_state_assignment_may_have_spaces(capsys):
+    body = fixture("article_comments.html").replace(b"window.__PINIA_STATE__={", b"window.__PINIA_STATE__ = {", 1)
+    code, result, _ = read(capsys, page=always(200, body))
+    assert code == 0 and ids(result)[0] == ARTICLE
+
+
+def numeric(refs, root):
+    """tiny(), with Habr's ids as numbers instead of strings."""
+    state = json.loads(tiny(refs, root).decode().split(KEY, 1)[1].split(";(function", 1)[0])
+    tree = state["comments"]["articleComments"][ARTICLE]
+    for ref in tree["refs"].values():
+        ref["id"] = int(ref["id"])
+        ref["parentId"] = int(ref["parentId"]) if ref["parentId"] else None
+        ref["children"] = [int(c) for c in ref["children"]]
+    tree["root"] = [int(c) for c in tree["root"]]
+    return page_of(state)
+
+
+def test_numeric_ids_keep_the_tree(capsys):
+    body = numeric({"1": (None, ["2"]), "2": ("1", ["3"]), "3": ("2", [])}, ["1"])
+    _, result, _ = read(capsys, ARTICLE, "--replies", "10", page=always(200, body))
+    assert comment_ids(result) == ["1", "2", "3"] and result["items"][3]["raw"]["parent_id"] == "2"
+
+
+def test_a_reply_its_comment_does_not_list_is_still_shown_under_it(capsys):
+    body = tiny({"1": (None, []), "2": ("1", [])}, ["1"])
+    _, result, _ = read(capsys, ARTICLE, "--replies", "10", page=always(200, body))
+    assert comment_ids(result) == ["1", "2"] and result["items"][2]["raw"]["parent_id"] == "1"
+
+
+def test_a_loop_without_a_thread_start_comes_as_threads_at_the_end(capsys):
+    body = tiny({"1": (None, []), "5": ("6", ["6"]), "6": ("5", ["5"])}, ["1"])
+    _, result, _ = read(capsys, ARTICLE, "--replies", "10", page=always(200, body))
+    assert sorted(comment_ids(result)) == ["1", "5", "6"] and comment_ids(result)[0] == "1"
+    assert any("3 of 3 comments" in n for n in result["meta"]["notes"])
+
+
+def test_the_count_of_threads_is_of_threads_really_shown(capsys):
+    body = tiny({"1": (None, ["2"]), "2": ("1", [])}, ["1", "2"])
+    _, result, _ = read(capsys, ARTICLE, "--replies", "10", page=always(200, body))
+    assert comment_ids(result) == ["1", "2"]
+    assert any("1 of 1 threads" in n for n in result["meta"]["notes"])
+
+
+def test_replies_cut_by_the_limit_do_not_come_back_as_threads(capsys):
+    body = tiny({"1": (None, ["2", "3"]), "2": ("1", []), "3": ("1", [])}, ["1"])
+    _, result, _ = read(capsys, ARTICLE, "--replies", "1", page=always(200, body))
+    assert comment_ids(result) == ["1", "2"]
+
+
+def deleted_case(ref_changes):
+    state = state_of("article_comments.html")
+    refs = state["comments"]["articleComments"][ARTICLE]["refs"]
+    template = next(iter(refs.values()))
+    parent = {**template, "id": "1", "parentId": None, "children": ["2"], "status": "published",
+              "message": "<p>видимый</p>"}
+    gone = {**template, "id": "2", "parentId": "1", "children": ["3"], "message": "<p>HIDDEN_TEXT_MARKER</p>",
+            **ref_changes}
+    child = {**template, "id": "3", "parentId": "2", "children": [], "status": "published", "message": "<p>ответ</p>"}
+    state["comments"]["articleComments"][ARTICLE] = {"refs": {"1": parent, "2": gone, "3": child}, "root": ["1"]}
+    return page_of(state)
+
+
+@pytest.mark.parametrize("changes", [
+    {"status": "author_comments_deleted"},          # not public, the author still there
+    {"status": "published", "author": None},        # public, without an author
+])
+def test_a_deleted_comment_never_shows_its_text_and_keeps_its_reply(changes, tmp_path):
+    body = deleted_case(changes)
+    assert b"HIDDEN_TEXT_MARKER" in body
+    result, code = gate_run(["habr", "read", "--replies", "10", ARTICLE], tmp_path, InProcess(always(200, body)),
+                            settings={"inline_limit_bytes": 100})
+    saved = Path(result["meta"]["output_file"]).read_text(encoding="utf-8")
+    items = json.loads(saved)["items"]
+    assert code == 0 and [i["id"] for i in items] == [ARTICLE, "1", "2", "3"]
+    assert items[2]["author"] is None and items[2]["text"] == "[deleted]" and "HIDDEN_TEXT_MARKER" not in saved
+
+
+def test_the_article_authors_comments_are_marked(capsys):
+    state = state_of("article_comments.html")
+    refs = state["comments"]["articleComments"][ARTICLE]["refs"]
+    first, second = list(refs)
+    refs[first]["isPostAuthor"], refs[second]["isPostAuthor"] = True, False
+    _, result, _ = read(capsys, page=always(200, page_of(state)))
+    marks = {i["id"]: i["raw"]["by_article_author"] for i in result["items"][1:]}
+    assert marks == {first: True, second: False}
+
+
+def test_an_embedded_video_is_named(capsys):
+    body = page_of(article_state(textHtml='<p>до</p><iframe src="https://www.youtube.com/embed/x"></iframe><p>после</p>'))
+    _, result, _ = read(capsys, ARTICLE, "--limit", "0", page=always(200, body))
+    assert "[video]" in result["items"][0]["text"]
+
+
+def test_a_rate_limit_says_when_to_retry(capsys):
+    code, result, _ = read(capsys, page=always(429, b"", {"Retry-After": "120"}))
+    assert result["error"]["code"] == "rate_limited" and "120" in result["error"]["message"]
+
+
+def test_the_move_must_keep_the_page_kind(capsys):
+    code, result, site = read(capsys, ARTICLE, page=always(302, b"", {"Location": COMPANY_URL}))
+    assert code == 1 and result["error"]["code"] == "upstream_error" and len(site.urls) == 1
+
+
+def test_a_relative_move_to_the_company_address_is_followed(capsys):
+    code, result, site = read(capsys, ARTICLE, page=moved(f"/ru/companies/examplecorp/articles/{ARTICLE}/comments/"))
+    assert code == 0 and site.urls[1] == COMPANY_URL + "comments/"
+
+
+def test_after_a_move_links_are_built_on_the_address_reached(capsys):
+    state = article_state(hubs=[])  # the article no longer names its company blog
+    first = {"done": False}
+
+    def answer(url):
+        if not first["done"]:
+            first["done"] = True
+            return always(302, b"", {"Location": f"https://habr.com/en/articles/{ARTICLE}/comments/"})(url)
+        return always(200, page_of(state))(url)
+    code, result, site = read(capsys, f"https://habr.com/ru/companies/old/articles/{ARTICLE}/", page=answer)
+    assert code == 0 and site.urls[1] == f"https://habr.com/en/articles/{ARTICLE}/comments/"
+    assert result["items"][0]["url"] == f"https://habr.com/en/articles/{ARTICLE}/"
+    assert result["items"][1]["url"].startswith(f"https://habr.com/en/articles/{ARTICLE}/comments/#comment_")
+
+
+@pytest.mark.parametrize("target, url", [
+    (f"https://habr.com/ru/post/{ARTICLE}/", f"https://habr.com/ru/articles/{ARTICLE}/comments/"),
+    (f"https://habr.com/ru/company/examplecorp/blog/{ARTICLE}/", f"https://habr.com/ru/articles/{ARTICLE}/comments/"),
+    (f"https://m.habr.com/ru/post/{ARTICLE}/", f"https://habr.com/ru/articles/{ARTICLE}/comments/"),
+    (f"https://m.habr.com/en/articles/{ARTICLE}/", f"https://habr.com/en/articles/{ARTICLE}/comments/"),
+])
+def test_old_link_forms_read_the_same_article(target, url, capsys):
+    code, result, site = read(capsys, target)
+    assert code == 0 and site.urls == [url]
+
+
+def test_an_inner_id_of_another_article_is_url_mismatch(capsys):
+    code, result, _ = read(capsys, page=always(200, page_of(article_state(id="555"))))
+    assert code == 1 and result["error"]["code"] == "url_mismatch"
+
+
+@pytest.mark.parametrize("target", ["١٢٣", "https://habr.com/ru/articles/١٢٣/"])
+def test_non_ascii_digits_are_not_an_article_number(target, capsys):
+    code, result = run(["habr", "read", "--", target], capsys, refuse_network)
+    assert code == 2 and result["error"]["code"] == "usage"
+
+
+def test_a_move_with_non_ascii_digits_is_not_followed(capsys):
+    location = f"https://habr.com/ru/companies/examplecorp/articles/{''.join(chr(0x660 + int(d)) for d in ARTICLE)}/comments/"
+    code, result, site = read(capsys, ARTICLE, page=always(302, b"", {"Location": location}))
+    assert result["error"]["code"] == "upstream_error" and len(site.urls) == 1
+
+
+def test_html_in_cells_stays_in_its_cell(capsys):
+    body = page_of(article_state(textHtml="<table><tr><td>A<br>B</td><td><p>C</p><p>D</p></td></tr>"
+                                          "<tr><td><ul><li>x</li><li>y</li></ul></td><td><pre><code>1\n2</code></pre>"
+                                          "</td></tr></table>"))
+    _, result, _ = read(capsys, ARTICLE, "--limit", "0", page=always(200, body))
+    lines = result["items"][0]["text"].split("\n")
+    assert len(lines) == 2 and lines[0].count("|") == 1 and lines[1].count("|") == 1
+    assert "A" in lines[0].split("|")[0] and "B" in lines[0].split("|")[0] and "D" in lines[0].split("|")[1]
+    assert "y" in lines[1].split("|")[0] and "2" in lines[1].split("|")[1]
+
+
+def test_code_keeps_blank_lines_trailing_spaces_and_first_indent(capsys):
+    code_text = "    indented first\n\n\nafter two blank lines   \nend"
+    body = page_of(article_state(textHtml=f"<pre><code>{code_text}</code></pre><p>после</p>"))
+    _, result, _ = read(capsys, ARTICLE, "--limit", "0", page=always(200, body))
+    assert result["items"][0]["text"].startswith(code_text + "\n")
+
+
+@pytest.mark.parametrize("href", ["https://?x", "https://#fragment", "https://ok.example/a b", "http:///x",
+                                  "ftp://example.org/f"])
+def test_only_real_web_addresses_are_written_out(href, capsys):
+    body = page_of(article_state(textHtml=f'<p><a href="{href}">слова</a></p>'))
+    _, result, _ = read(capsys, ARTICLE, "--limit", "0", page=always(200, body))
+    assert result["items"][0]["text"] == "слова"
+
+
+def test_deep_quotes_do_not_blow_up_the_text(capsys):
+    nested = "<blockquote>" * 2000 + "<p>x</p>" * 300 + "</blockquote>" * 2000
+    body = page_of(article_state(textHtml=nested))
+    _, result, _ = read(capsys, ARTICLE, "--limit", "0", page=always(200, body))
+    text = result["items"][0]["text"]
+    assert len(text) < 50_000 and text.count("x") == 300
+
+
+def test_a_huge_text_stops_growing_and_says_so(capsys):
+    body = page_of(article_state(textHtml="<p>" + "я" * 1000 + "</p>" * 1 + "<p>ю</p>" * 600_000))
+    _, result, _ = read(capsys, ARTICLE, "--limit", "0", page=always(200, body))
+    text = result["items"][0]["text"]
+    assert len(text) <= habr_read.TEXT_CAP + 200 and "stopped" in text
+
+
+# feeds
+
+def utf16(text):
+    return text.replace('encoding="UTF-8"', 'encoding="UTF-16"').encode("utf-16")
+
+
+@pytest.mark.parametrize("body", [
+    utf16('<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE rss [<!ENTITY x "y">]><rss><channel></channel></rss>'),
+    ('<?xml version="1.0"?><!--' + "p" * 10000 + '--><!DOCTYPE rss><rss><channel></channel></rss>').encode(),
+    b'<?xml version="1.0"?><!DOCTYPE rss><rss><channel></channel></rss>',
+], ids=["utf-16", "long prolog", "plain"])
+def test_a_document_type_is_refused_in_any_encoding_and_after_any_prolog(body, capsys):
+    code, result, _ = listing(capsys, "all", body=body)
+    assert code == 1 and result["error"]["code"] == "upstream_error"
+
+
+def test_an_entity_declaration_is_named_as_such(capsys):
+    code, result, _ = listing(capsys, "all",
+                              body=b'<?xml version="1.0"?><!DOCTYPE rss [<!ENTITY x "y">]><rss><channel></channel></rss>')
+    assert result["error"]["code"] == "upstream_error" and "entit" in result["error"]["message"]
+
+
+def test_entity_words_inside_a_teaser_are_just_text(capsys):
+    text = fixture("feed.xml").decode().replace("Длинный анонс статьи.", "Пишем <!ENTITY x> и <!DOCTYPE y> в XML.", 1)
+    code, result, _ = listing(capsys, "all", body=text.encode())
+    assert code == 0 and len(result["items"]) == 20 and "в XML." in result["items"][0]["text"]
+
+
+def test_a_utf16_feed_is_read(capsys):
+    code, result, _ = listing(capsys, "all", body=utf16(fixture("feed.xml").decode()))
+    assert code == 0 and len(result["items"]) == 20
+
+
+def feed_with(item_xml):
+    head, _ = fixture("feed.xml").decode().split("<item>", 1)
+    return (head + item_xml + "\n  </channel>\n</rss>\n").encode()
+
+
+def item_xml(guid, link):
+    return (f"<item><title>T</title><guid>{guid}</guid><link>{link}</link><description><![CDATA[<p>a</p>]]>"
+            "</description><pubDate>Fri, 18 Dec 2026 07:01:22 GMT</pubDate></item>")
+
+
+def test_a_guid_off_habr_falls_back_to_the_link(capsys):
+    body = feed_with(item_xml("tag:habr.com,2026:1120001", "https://habr.com/ru/articles/1120001/?utm_source=rss"))
+    code, result, _ = listing(capsys, "all", body=body)
+    assert code == 0 and result["items"][0]["url"] == "https://habr.com/ru/articles/1120001/"
+
+
+def test_entries_without_an_article_link_are_counted_and_all_bad_is_an_error(capsys):
+    good = item_xml("https://habr.com/ru/articles/1120001/", "")
+    bad = item_xml("https://habr.com/ru/auth/login/", "https://evil.example/ru/articles/1/")
+    code, result, _ = listing(capsys, "all", body=feed_with(good + bad))
+    assert code == 0 and ids(result) == ["1120001"] and any("1 entr" in n for n in result["meta"]["notes"])
+    code, result, _ = listing(capsys, "all", body=feed_with(bad + bad))
+    assert code == 1 and result["error"]["code"] == "upstream_error"
+
+
+# test hygiene
+
+def test_the_privacy_markers_are_really_in_the_fixtures():
+    for name in ("article_comments.html", "big_comments.html"):
+        page = fixture(name).decode("utf-8")
+        assert all(marker in page for marker in MARKERS), name
+
+
+def test_fixtures_carry_no_request_or_cache_ids():
+    for name in ("article_comments.html", "article_page.html", "big_comments.html", "not_found.html"):
+        page = fixture(name).decode("utf-8")
+        assert "requestId" not in page and "cacheKey" not in page, name
+
+
+@pytest.mark.parametrize("flags, shown", [(["--limit", "1"], 1), (["--limit", "100"], 14)])
+def test_read_limit_edges_show_that_many_threads(flags, shown, capsys):
+    _, result, _ = read(capsys, BIG, *flags, "--replies", "0", page="big_comments.html")
+    assert len(result["items"]) == 1 + shown
+
+
+@pytest.mark.parametrize("flags, shown", [(["--limit", "1"], 1), (["--limit", "100"], 25)])
+def test_list_limit_edges_give_that_many_articles(flags, shown, capsys):
+    code, result, _ = listing(capsys, "all", *flags)
+    assert len(result["items"]) == shown

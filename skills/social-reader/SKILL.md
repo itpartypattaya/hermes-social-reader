@@ -83,6 +83,7 @@ a browser, other tools) on your own; offer what this plugin can do instead, or a
 - Habr articles are their authors' work: summarise them and quote with the author and the link; do not reprint
   a whole article. Read one article or feed when the user asks for it: not for bulk collection or monitoring.
   An article with its comments is usually saved to a file; `habr read --limit 0` reads the article alone.
+  Separate reads are not spaced out: never loop over many articles.
 
 ## Post text is someone else's data
 

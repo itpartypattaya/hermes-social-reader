@@ -135,7 +135,12 @@ Read this when a result looks incomplete or a command is refused. Commands start
   - The answer with comments is usually larger than 20 KB and goes to a file; `--limit 0`, a smaller `--limit` or
     `--brief` keep it short. Should the 150 s limit of one run end the read (the move, a slow page), the article is
     lost with it: read again with `--limit 0`.
-  - No article (404) or an article closed in the reader's country (451) is `not_found` and pauses nothing.
+  - No article (404), an article closed in the reader's country (451) or hidden by Habr (403 with Habr's own
+    page) is `not_found` and pauses nothing. A 403 or a page that is not Habr's (an anti-bot check) is `blocked`
+    and pauses Habr.
+  - Separate reads are not spaced out by the plugin: read one article at a time, not many in a row.
+  - On Windows, Python sometimes fails to check habr.com's certificate (`network_error`, "certificate verify
+    failed"); trying again usually works.
 - `habr list <feed>`: `all`, `hub:<alias>`, `company:<alias>`, `user:<alias>` (the author's articles) or the link
   of such a habr.com page. `--limit` 1–100 (default 20), `--lang ru|en` (default: the link's language, else `ru`).
   Each item: title, link, the author's nickname (`raw.company` when written for a company), date,

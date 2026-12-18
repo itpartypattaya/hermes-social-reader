@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Check only: print what would happen to the issues, open or close none"
+        description: "Check the sources only, without calling GitHub: no issue is opened, commented on or closed"
         type: boolean
         default: true
 
@@ -43,6 +43,7 @@ jobs:
       - name: Live controls
         env:
           GH_TOKEN: ${{ github.token }}
-          # A run by hand checks only unless dry_run is unticked; the weekly run acts on the issues.
+          # A run by hand checks the sources without calling GitHub unless dry_run is unticked; the weekly run acts
+          # on the issues.
           DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
         run: python tools/canary.py $DRY_RUN
