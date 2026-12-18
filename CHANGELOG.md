@@ -3,7 +3,7 @@
 All notable changes to hermes-social-reader. Dates are the release day; the version is the one in
 `plugin.json`.
 
-## 1.0.0 — unreleased
+## 1.0.0 — 2026-12-19
 
 First release.
 
