@@ -3,7 +3,7 @@
 All notable changes to hermes-social-reader. Dates are the release day; the version is the one in
 `plugin.json`.
 
-## 1.3.0 — not released yet
+## 1.3.0 — 2026-12-19
 
 - `habr read`: one Habr article with its comments, from the article's public page on habr.com (one request; the
   page carries the article and every comment). The article as plain text (headings, lists, quotes, code, table
