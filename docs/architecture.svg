@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1190 770">
+  <style>
+    text { font-family: 'JetBrains Mono', 'SF Mono', 'Cascadia Code', Consolas, monospace; }
+  </style>
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.5"/>
+    </pattern>
+    <marker id="arrow" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#94a3b8"/>
+    </marker>
+    <marker id="arrow-cyan" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#22d3ee"/>
+    </marker>
+    <marker id="arrow-violet" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#a78bfa"/>
+    </marker>
+    <marker id="arrow-orange" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#fb923c"/>
+    </marker>
+  </defs>
+
+  <!-- 1. background -->
+  <rect width="100%" height="100%" fill="#0f172a"/>
+  <rect width="100%" height="100%" fill="url(#grid)"/>
+
+  <!-- 2. regions -->
+  <rect x="20" y="90" width="230" height="250" rx="12" fill="none" stroke="#fbbf24" stroke-width="1" stroke-dasharray="8,4"/>
+  <text x="32" y="106" fill="#fbbf24" font-size="9" font-weight="600">Hermes Agent</text>
+  <rect x="280" y="90" width="490" height="470" rx="12" fill="none" stroke="#fbbf24" stroke-width="1" stroke-dasharray="8,4"/>
+  <text x="292" y="106" fill="#fbbf24" font-size="9" font-weight="600">hermes-social-reader · skill-only plugin · Python 3.11+, stdlib</text>
+  <rect x="810" y="90" width="360" height="390" rx="12" fill="none" stroke="#94a3b8" stroke-width="1" stroke-dasharray="8,4"/>
+  <text x="822" y="106" fill="#94a3b8" font-size="9" font-weight="600">Public services · no accounts, cookies or keys</text>
+
+  <!-- 3. connections -->
+  <line x1="135" y1="200" x2="135" y2="228" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#arrow-cyan)"/>
+  <path d="M 240 275 L 270 275 L 270 185 L 298 185" fill="none" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#arrow-cyan)"/>
+  <text x="150" y="325" fill="#22d3ee" font-size="8">terminal:</text>
+  <text x="150" y="336" fill="#22d3ee" font-size="8">python3 read.py ...</text>
+  <line x1="410" y1="250" x2="410" y2="288" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="418" y="273" fill="#94a3b8" font-size="8">rebuilt argv, short env</text>
+  <line x1="350" y1="290" x2="350" y2="252" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+  <text x="292" y="274" fill="#94a3b8" font-size="8" text-anchor="start">envelope</text>
+  <line x1="410" y1="380" x2="410" y2="418" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="418" y="403" fill="#94a3b8" font-size="8">calls vendored functions</text>
+  <line x1="522" y1="185" x2="588" y2="185" stroke="#a78bfa" stroke-width="1.5" marker-end="url(#arrow-violet)"/>
+  <text x="530" y="178" fill="#a78bfa" font-size="8">pauses,</text>
+  <text x="530" y="200" fill="#a78bfa" font-size="8">results</text>
+  <path d="M 522 475 L 790 475 L 790 285 L 808 285" fill="none" stroke="#fb923c" stroke-width="1.5" marker-end="url(#arrow-orange)"/>
+  <text x="600" y="468" fill="#fb923c" font-size="8">HTTPS GET · the plugin's User-Agent</text>
+  <path d="M 700 610 L 700 505 L 524 505" fill="none" stroke="#64748b" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+  <text x="708" y="582" fill="#64748b" font-size="8">maintainer sync,</text>
+  <text x="708" y="594" fill="#64748b" font-size="8">offline</text>
+
+  <!-- 4-6. components -->
+  <!-- agent -->
+  <rect x="35" y="130" width="200" height="70" rx="6" fill="#0f172a"/>
+  <rect x="35" y="130" width="200" height="70" rx="6" fill="rgba(59,130,246,0.3)" stroke="#60a5fa" stroke-width="1.5"/>
+  <text x="135" y="156" fill="white" font-size="11" font-weight="600" text-anchor="middle">Agent</text>
+  <text x="135" y="172" fill="#94a3b8" font-size="9" text-anchor="middle">a user asks about a post,</text>
+  <text x="135" y="185" fill="#94a3b8" font-size="9" text-anchor="middle">a thread or reviews</text>
+
+  <rect x="35" y="230" width="205" height="80" rx="6" fill="#0f172a"/>
+  <rect x="35" y="230" width="205" height="80" rx="6" fill="rgba(8,51,68,0.4)" stroke="#22d3ee" stroke-width="1.5"/>
+  <text x="137" y="252" fill="white" font-size="11" font-weight="600" text-anchor="middle">Skill social-reader</text>
+  <text x="137" y="268" fill="#94a3b8" font-size="9" text-anchor="middle">SKILL.md: what it can and</text>
+  <text x="137" y="281" fill="#94a3b8" font-size="9" text-anchor="middle">cannot do; post text is data;</text>
+  <text x="137" y="294" fill="#94a3b8" font-size="9" text-anchor="middle">cite only returned URLs</text>
+
+  <!-- gate -->
+  <rect x="300" y="130" width="220" height="120" rx="6" fill="#0f172a"/>
+  <rect x="300" y="130" width="220" height="120" rx="6" fill="rgba(8,51,68,0.4)" stroke="#22d3ee" stroke-width="1.5"/>
+  <text x="410" y="152" fill="white" font-size="11" font-weight="600" text-anchor="middle">read.py — the gate</text>
+  <text x="410" y="172" fill="#94a3b8" font-size="9" text-anchor="middle">own table of 10 actions</text>
+  <text x="410" y="186" fill="#94a3b8" font-size="9" text-anchor="middle">argv rebuilt, values after --</text>
+  <text x="410" y="200" fill="#94a3b8" font-size="9" text-anchor="middle">pause per source on refusal</text>
+  <text x="410" y="214" fill="#94a3b8" font-size="9" text-anchor="middle">large answer → file</text>
+  <text x="410" y="228" fill="#94a3b8" font-size="9" text-anchor="middle">doctor (offline check)</text>
+
+  <!-- reader -->
+  <rect x="300" y="290" width="220" height="90" rx="6" fill="#0f172a"/>
+  <rect x="300" y="290" width="220" height="90" rx="6" fill="rgba(6,78,59,0.4)" stroke="#34d399" stroke-width="1.5"/>
+  <text x="410" y="312" fill="white" font-size="11" font-weight="600" text-anchor="middle">entry.py — reader process</text>
+  <text x="410" y="330" fill="#94a3b8" font-size="9" text-anchor="middle">python -I · no stdin · time limit</text>
+  <text x="410" y="344" fill="#94a3b8" font-size="9" text-anchor="middle">registers the same 10 actions</text>
+  <text x="410" y="358" fill="#94a3b8" font-size="9" text-anchor="middle">adapters: x_read, reddit_read</text>
+  <text x="410" y="372" fill="#94a3b8" font-size="9" text-anchor="middle">one JSON envelope back</text>
+
+  <!-- vendor -->
+  <rect x="300" y="420" width="220" height="120" rx="6" fill="#0f172a"/>
+  <rect x="300" y="420" width="220" height="120" rx="6" fill="rgba(251,146,60,0.3)" stroke="#fb923c" stroke-width="1.5"/>
+  <text x="410" y="442" fill="white" font-size="11" font-weight="600" text-anchor="middle">vendor/rsrc</text>
+  <text x="410" y="460" fill="#94a3b8" font-size="9" text-anchor="middle">research-sources @9faa9c4, MIT</text>
+  <text x="410" y="474" fill="#94a3b8" font-size="9" text-anchor="middle">14 files byte-for-byte</text>
+  <text x="410" y="488" fill="#94a3b8" font-size="9" text-anchor="middle">fx.py: 3 exact replacements</text>
+  <text x="410" y="502" fill="#94a3b8" font-size="9" text-anchor="middle">2 own files</text>
+  <text x="410" y="516" fill="#94a3b8" font-size="9" text-anchor="middle">sha256 manifest, checked in CI</text>
+
+  <!-- storage -->
+  <g transform="translate(590, 140)">
+    <rect x="0" y="12" width="165" height="120" rx="2" fill="#0f172a"/>
+    <ellipse cx="82.5" cy="12" rx="82.5" ry="12" fill="#0f172a"/>
+    <ellipse cx="82.5" cy="132" rx="82.5" ry="12" fill="#0f172a"/>
+    <rect x="0" y="12" width="165" height="120" fill="rgba(76,29,149,0.4)"/>
+    <ellipse cx="82.5" cy="12" rx="82.5" ry="12" fill="rgba(76,29,149,0.4)" stroke="#a78bfa" stroke-width="1.5"/>
+    <ellipse cx="82.5" cy="132" rx="82.5" ry="12" fill="rgba(76,29,149,0.4)" stroke="#a78bfa" stroke-width="1.5"/>
+    <line x1="0" y1="12" x2="0" y2="132" stroke="#a78bfa" stroke-width="1.5"/>
+    <line x1="165" y1="12" x2="165" y2="132" stroke="#a78bfa" stroke-width="1.5"/>
+    <text x="82.5" y="42" fill="white" font-size="11" font-weight="600" text-anchor="middle">$HERMES_HOME</text>
+    <text x="82.5" y="60" fill="#94a3b8" font-size="8" text-anchor="middle">hermes-social-reader.json</text>
+    <text x="82.5" y="72" fill="#94a3b8" font-size="8" text-anchor="middle">(optional settings)</text>
+    <text x="82.5" y="90" fill="#94a3b8" font-size="8" text-anchor="middle">cache/hermes-social-reader/</text>
+    <text x="82.5" y="102" fill="#94a3b8" font-size="8" text-anchor="middle">state.json (pauses)</text>
+    <text x="82.5" y="114" fill="#94a3b8" font-size="8" text-anchor="middle">results/ (7 days)</text>
+  </g>
+
+  <!-- services -->
+  <rect x="830" y="125" width="320" height="44" rx="6" fill="#0f172a"/>
+  <rect x="830" y="125" width="320" height="44" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1.2"/>
+  <text x="845" y="143" fill="white" font-size="10" font-weight="600">Hacker News · search, read</text>
+  <text x="845" y="158" fill="#94a3b8" font-size="8">hn.algolia.com, news.ycombinator.com</text>
+
+  <rect x="830" y="183" width="320" height="44" rx="6" fill="#0f172a"/>
+  <rect x="830" y="183" width="320" height="44" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1.2"/>
+  <text x="845" y="201" fill="white" font-size="10" font-weight="600">X · read, thread, replies</text>
+  <text x="845" y="216" fill="#94a3b8" font-size="8">api.fxtwitter.com, cdn.syndication.twimg.com</text>
+
+  <rect x="830" y="241" width="320" height="44" rx="6" fill="#0f172a"/>
+  <rect x="830" y="241" width="320" height="44" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1.2"/>
+  <text x="845" y="259" fill="white" font-size="10" font-weight="600">Reddit · read a thread by link</text>
+  <text x="845" y="274" fill="#94a3b8" font-size="8">arctic-shift.photon-reddit.com (archive copy)</text>
+
+  <rect x="830" y="299" width="320" height="44" rx="6" fill="#0f172a"/>
+  <rect x="830" y="299" width="320" height="44" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1.2"/>
+  <text x="845" y="317" fill="white" font-size="10" font-weight="600">App Store · search, reviews</text>
+  <text x="845" y="332" fill="#94a3b8" font-size="8">itunes.apple.com</text>
+
+  <rect x="830" y="357" width="320" height="44" rx="6" fill="#0f172a"/>
+  <rect x="830" y="357" width="320" height="44" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1.2"/>
+  <text x="845" y="375" fill="white" font-size="10" font-weight="600">LinkedIn · one public post</text>
+  <text x="845" y="390" fill="#94a3b8" font-size="8">www.linkedin.com (one page, no cookies)</text>
+
+  <rect x="830" y="415" width="320" height="44" rx="6" fill="#0f172a"/>
+  <rect x="830" y="415" width="320" height="44" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1.2"/>
+  <text x="845" y="433" fill="white" font-size="10" font-weight="600">YouTube · search</text>
+  <text x="845" y="448" fill="#94a3b8" font-size="8">your own yt-dlp → www.youtube.com</text>
+
+  <!-- not shipped -->
+  <rect x="20" y="590" width="500" height="110" rx="8" fill="#0f172a"/>
+  <rect x="20" y="590" width="500" height="110" rx="8" fill="rgba(136,19,55,0.25)" stroke="#fb7185" stroke-width="1" stroke-dasharray="4,4"/>
+  <text x="34" y="610" fill="#fb7185" font-size="10" font-weight="600">Not in this repository (left out of the vendor tree)</text>
+  <text x="34" y="630" fill="#94a3b8" font-size="9">· X cookie session and its file, logged-in X search, timelines</text>
+  <text x="34" y="646" fill="#94a3b8" font-size="9">· Chrome and Ego Lite browser control, live Reddit in a browser</text>
+  <text x="34" y="662" fill="#94a3b8" font-size="9">· the PyPI update check · Instagram, TikTok, RedNote</text>
+  <text x="34" y="678" fill="#94a3b8" font-size="9">· upstream cli.py and check.py (replaced by the gate and reader)</text>
+
+  <!-- maintainer -->
+  <rect x="560" y="610" width="320" height="90" rx="6" fill="#0f172a"/>
+  <rect x="560" y="610" width="320" height="90" rx="6" fill="rgba(30,41,59,0.5)" stroke="#64748b" stroke-width="1.2" stroke-dasharray="4,3"/>
+  <text x="720" y="630" fill="white" font-size="10" font-weight="600" text-anchor="middle">tools/vendor_rsrc.py (maintainer)</text>
+  <text x="720" y="648" fill="#94a3b8" font-size="8" text-anchor="middle">input: a local clone of research-sources</text>
+  <text x="720" y="661" fill="#94a3b8" font-size="8" text-anchor="middle">reads git objects at the pinned commit</text>
+  <text x="720" y="674" fill="#94a3b8" font-size="8" text-anchor="middle">no network, nothing in the clone is run</text>
+  <text x="720" y="687" fill="#94a3b8" font-size="8" text-anchor="middle">never runs on the user's machine</text>
+
+  <!-- 7. legend -->
+  <rect x="920" y="620" width="10" height="10" fill="rgba(8,51,68,0.4)" stroke="#22d3ee"/>
+  <text x="936" y="629" fill="#94a3b8" font-size="8">plugin, our code</text>
+  <rect x="920" y="640" width="10" height="10" fill="rgba(6,78,59,0.4)" stroke="#34d399"/>
+  <text x="936" y="649" fill="#94a3b8" font-size="8">reader process</text>
+  <rect x="920" y="660" width="10" height="10" fill="rgba(251,146,60,0.3)" stroke="#fb923c"/>
+  <text x="936" y="669" fill="#94a3b8" font-size="8">vendored MIT code</text>
+  <rect x="920" y="680" width="10" height="10" fill="rgba(76,29,149,0.4)" stroke="#a78bfa"/>
+  <text x="936" y="689" fill="#94a3b8" font-size="8">files the plugin writes</text>
+
+  <!-- 8. title -->
+  <text x="20" y="40" fill="white" font-size="16" font-weight="700">hermes-social-reader: architecture</text>
+  <text x="20" y="58" fill="#94a3b8" font-size="9">a gate and a sandboxed reader around allow-listed public-route code; nothing logs in, nothing updates itself</text>
+</svg>

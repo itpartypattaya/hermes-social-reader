@@ -36,6 +36,7 @@ Every action also takes `--brief` (shorter items) or `--fields id,url,text,...` 
 `hn search --limit 5 -- "-ai"`.
 
 `python3 "${HERMES_SKILL_DIR}/scripts/read.py" doctor` checks the installation without network.
+Limits, defaults and what each channel returns: `references/channels.md`.
 
 ## What it cannot do
 

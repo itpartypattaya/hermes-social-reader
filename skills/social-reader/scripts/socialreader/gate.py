@@ -153,13 +153,6 @@ def envelope(channel, action, *, code=None, message=None, notes=()):
             "error": {"code": code, "message": message} if code else None}
 
 
-def exit_code(result) -> int:
-    err = result.get("error")
-    if err:
-        return 2 if err.get("code") in ("usage", "config") else 1
-    return 0 if result.get("items") or result.get("meta", {}).get("items_in_file") else 66
-
-
 def dump(result) -> str:
     return json.dumps(result, ensure_ascii=False, separators=(",", ":"))
 

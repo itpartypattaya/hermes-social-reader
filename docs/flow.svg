@@ -1,0 +1,185 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1190">
+  <style>
+    text { font-family: 'JetBrains Mono', 'SF Mono', 'Cascadia Code', Consolas, monospace; }
+  </style>
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.5"/>
+    </pattern>
+    <marker id="arrow" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#94a3b8"/>
+    </marker>
+    <marker id="arrow-rose" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#fb7185"/>
+    </marker>
+    <marker id="arrow-amber" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#fbbf24"/>
+    </marker>
+    <marker id="arrow-violet" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#a78bfa"/>
+    </marker>
+  </defs>
+
+  <!-- 1. background -->
+  <rect width="100%" height="100%" fill="#0f172a"/>
+  <rect width="100%" height="100%" fill="url(#grid)"/>
+
+  <!-- 3. arrows: main path -->
+  <line x1="380" y1="120" x2="380" y2="140" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="380" y1="218" x2="380" y2="260" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="380" y1="338" x2="380" y2="368" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="380" y1="424" x2="380" y2="464" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="380" y1="520" x2="380" y2="560" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="380" y1="616" x2="380" y2="640" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="380" y1="718" x2="380" y2="760" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="380" y1="838" x2="380" y2="900" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="380" y1="978" x2="380" y2="1038" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- branches -->
+  <line x1="470" y1="180" x2="578" y2="180" stroke="#fb7185" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arrow-rose)"/>
+  <line x1="485" y1="300" x2="578" y2="300" stroke="#fb7185" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arrow-rose)"/>
+  <line x1="478" y1="680" x2="598" y2="680" stroke="#fbbf24" stroke-width="1.5" marker-end="url(#arrow-amber)"/>
+  <path d="M 730 655 L 730 492 L 552 492" fill="none" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arrow-amber)"/>
+  <line x1="485" y1="800" x2="598" y2="800" stroke="#a78bfa" stroke-width="1.5" marker-end="url(#arrow-violet)"/>
+  <path d="M 730 825 L 730 870 L 382 870" fill="none" stroke="#a78bfa" stroke-width="1.5" marker-end="url(#arrow-violet)"/>
+  <line x1="470" y1="940" x2="598" y2="940" stroke="#a78bfa" stroke-width="1.5" marker-end="url(#arrow-violet)"/>
+  <path d="M 730 965 L 730 1010 L 382 1010" fill="none" stroke="#a78bfa" stroke-width="1.5" marker-end="url(#arrow-violet)"/>
+  <!-- reader to services note -->
+  <line x1="210" y1="588" x2="188" y2="588" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3,3" marker-end="url(#arrow)"/>
+
+  <!-- decision labels -->
+  <text x="488" y="173" fill="#fb7185" font-size="8">no</text>
+  <text x="390" y="240" fill="#34d399" font-size="8">yes</text>
+  <text x="500" y="293" fill="#fb7185" font-size="8">yes</text>
+  <text x="390" y="356" fill="#34d399" font-size="8">no</text>
+  <text x="495" y="673" fill="#fbbf24" font-size="8">yes, once</text>
+  <text x="390" y="740" fill="#34d399" font-size="8">no</text>
+  <text x="500" y="793" fill="#a78bfa" font-size="8">yes</text>
+  <text x="390" y="858" fill="#34d399" font-size="8">no</text>
+  <text x="488" y="933" fill="#a78bfa" font-size="8">yes</text>
+  <text x="390" y="1000" fill="#34d399" font-size="8">no</text>
+  <text x="740" y="575" fill="#fbbf24" font-size="8">run the reader again</text>
+
+  <!-- 4+5+6. nodes -->
+  <!-- start -->
+  <rect x="210" y="70" width="340" height="50" rx="25" fill="#0f172a"/>
+  <rect x="210" y="70" width="340" height="50" rx="25" fill="rgba(59,130,246,0.3)" stroke="#60a5fa" stroke-width="1.5"/>
+  <text x="380" y="92" fill="white" font-size="11" font-weight="600" text-anchor="middle">The agent runs read.py</text>
+  <text x="380" y="108" fill="#94a3b8" font-size="9" text-anchor="middle">&lt;channel&gt; &lt;action&gt; [flags] [values]</text>
+
+  <!-- D1 -->
+  <g transform="translate(380, 180)">
+    <polygon points="0,-38 90,0 0,38 -90,0" fill="#0f172a"/>
+    <polygon points="0,-38 90,0 0,38 -90,0" fill="rgba(120,53,15,0.3)" stroke="#fbbf24" stroke-width="1.5"/>
+    <text y="-2" fill="white" font-size="10" font-weight="600" text-anchor="middle">Action and flags</text>
+    <text y="11" fill="white" font-size="10" font-weight="600" text-anchor="middle">in the table?</text>
+  </g>
+  <rect x="580" y="155" width="290" height="50" rx="6" fill="#0f172a"/>
+  <rect x="580" y="155" width="290" height="50" rx="6" fill="rgba(136,19,55,0.4)" stroke="#fb7185" stroke-width="1.5"/>
+  <text x="725" y="176" fill="white" font-size="11" font-weight="600" text-anchor="middle">Refuse: usage, exit 2</text>
+  <text x="725" y="192" fill="#94a3b8" font-size="9" text-anchor="middle">no reader started, nothing sent</text>
+
+  <!-- D2 -->
+  <g transform="translate(380, 300)">
+    <polygon points="0,-38 105,0 0,38 -105,0" fill="#0f172a"/>
+    <polygon points="0,-38 105,0 0,38 -105,0" fill="rgba(120,53,15,0.3)" stroke="#fbbf24" stroke-width="1.5"/>
+    <text y="-2" fill="white" font-size="10" font-weight="600" text-anchor="middle">Source paused, or</text>
+    <text y="11" fill="white" font-size="10" font-weight="600" text-anchor="middle">pause file unreadable?</text>
+  </g>
+  <rect x="580" y="270" width="290" height="60" rx="6" fill="#0f172a"/>
+  <rect x="580" y="270" width="290" height="60" rx="6" fill="rgba(136,19,55,0.4)" stroke="#fb7185" stroke-width="1.5"/>
+  <text x="725" y="290" fill="white" font-size="11" font-weight="600" text-anchor="middle">Refuse: "paused until ..."</text>
+  <text x="725" y="306" fill="#94a3b8" font-size="9" text-anchor="middle">unreadable state counts as paused</text>
+  <text x="725" y="319" fill="#94a3b8" font-size="9" text-anchor="middle">read.py doctor --reset clears it</text>
+
+  <!-- P1 -->
+  <rect x="210" y="370" width="340" height="54" rx="6" fill="#0f172a"/>
+  <rect x="210" y="370" width="340" height="54" rx="6" fill="rgba(8,51,68,0.4)" stroke="#22d3ee" stroke-width="1.5"/>
+  <text x="380" y="392" fill="white" font-size="11" font-weight="600" text-anchor="middle">Rebuild the argument list</text>
+  <text x="380" y="409" fill="#94a3b8" font-size="9" text-anchor="middle">flags first, then -- and the values; --fields gets url</text>
+
+  <!-- P2 -->
+  <rect x="210" y="466" width="340" height="54" rx="6" fill="#0f172a"/>
+  <rect x="210" y="466" width="340" height="54" rx="6" fill="rgba(6,78,59,0.4)" stroke="#34d399" stroke-width="1.5"/>
+  <text x="380" y="488" fill="white" font-size="11" font-weight="600" text-anchor="middle">Start the reader process</text>
+  <text x="380" y="505" fill="#94a3b8" font-size="9" text-anchor="middle">python -I entry.py · short env list · no stdin · time limit</text>
+
+  <!-- P3 -->
+  <rect x="210" y="562" width="340" height="54" rx="6" fill="#0f172a"/>
+  <rect x="210" y="562" width="340" height="54" rx="6" fill="rgba(6,78,59,0.4)" stroke="#34d399" stroke-width="1.5"/>
+  <text x="380" y="584" fill="white" font-size="11" font-weight="600" text-anchor="middle">Vendored channel code asks the source</text>
+  <text x="380" y="601" fill="#94a3b8" font-size="9" text-anchor="middle">one public route per channel · no accounts or keys</text>
+
+  <!-- hosts note -->
+  <rect x="14" y="520" width="174" height="150" rx="6" fill="#0f172a"/>
+  <rect x="14" y="520" width="174" height="150" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1"/>
+  <text x="24" y="538" fill="white" font-size="9" font-weight="600">Public services</text>
+  <text x="24" y="555" fill="#94a3b8" font-size="8">hn.algolia.com</text>
+  <text x="24" y="569" fill="#94a3b8" font-size="8">news.ycombinator.com</text>
+  <text x="24" y="583" fill="#94a3b8" font-size="8">api.fxtwitter.com</text>
+  <text x="24" y="597" fill="#94a3b8" font-size="8">cdn.syndication.twimg.com</text>
+  <text x="24" y="611" fill="#94a3b8" font-size="8">arctic-shift.photon-reddit.com</text>
+  <text x="24" y="625" fill="#94a3b8" font-size="8">itunes.apple.com</text>
+  <text x="24" y="639" fill="#94a3b8" font-size="8">www.linkedin.com</text>
+  <text x="24" y="653" fill="#94a3b8" font-size="8">www.youtube.com (yt-dlp)</text>
+
+  <!-- D3 -->
+  <g transform="translate(380, 680)">
+    <polygon points="0,-38 98,0 0,38 -98,0" fill="#0f172a"/>
+    <polygon points="0,-38 98,0 0,38 -98,0" fill="rgba(120,53,15,0.3)" stroke="#fbbf24" stroke-width="1.5"/>
+    <text y="-2" fill="white" font-size="10" font-weight="600" text-anchor="middle">Arctic Shift</text>
+    <text y="11" fill="white" font-size="10" font-weight="600" text-anchor="middle">"422 Timeout"?</text>
+  </g>
+  <rect x="600" y="655" width="260" height="50" rx="6" fill="#0f172a"/>
+  <rect x="600" y="655" width="260" height="50" rx="6" fill="rgba(120,53,15,0.3)" stroke="#fbbf24" stroke-width="1.5"/>
+  <text x="730" y="676" fill="white" font-size="11" font-weight="600" text-anchor="middle">Wait 20 s</text>
+  <text x="730" y="692" fill="#94a3b8" font-size="9" text-anchor="middle">retry exactly once</text>
+
+  <!-- D4 -->
+  <g transform="translate(380, 800)">
+    <polygon points="0,-38 105,0 0,38 -105,0" fill="#0f172a"/>
+    <polygon points="0,-38 105,0 0,38 -105,0" fill="rgba(120,53,15,0.3)" stroke="#fbbf24" stroke-width="1.5"/>
+    <text y="-2" fill="white" font-size="10" font-weight="600" text-anchor="middle">Did the source</text>
+    <text y="11" fill="white" font-size="10" font-weight="600" text-anchor="middle">refuse?</text>
+  </g>
+  <rect x="600" y="770" width="270" height="55" rx="6" fill="#0f172a"/>
+  <rect x="600" y="770" width="270" height="55" rx="6" fill="rgba(76,29,149,0.4)" stroke="#a78bfa" stroke-width="1.5"/>
+  <text x="735" y="790" fill="white" font-size="11" font-weight="600" text-anchor="middle">Pause that source (6 h)</text>
+  <text x="735" y="805" fill="#94a3b8" font-size="8" text-anchor="middle">rate_limited · blocked (not one X post)</text>
+  <text x="735" y="817" fill="#94a3b8" font-size="8" text-anchor="middle">LinkedIn auth_failed · state.json</text>
+
+  <!-- D5 -->
+  <g transform="translate(380, 940)">
+    <polygon points="0,-38 90,0 0,38 -90,0" fill="#0f172a"/>
+    <polygon points="0,-38 90,0 0,38 -90,0" fill="rgba(120,53,15,0.3)" stroke="#fbbf24" stroke-width="1.5"/>
+    <text y="-2" fill="white" font-size="10" font-weight="600" text-anchor="middle">Envelope</text>
+    <text y="11" fill="white" font-size="10" font-weight="600" text-anchor="middle">over 20 KB?</text>
+  </g>
+  <rect x="600" y="910" width="270" height="55" rx="6" fill="#0f172a"/>
+  <rect x="600" y="910" width="270" height="55" rx="6" fill="rgba(76,29,149,0.4)" stroke="#a78bfa" stroke-width="1.5"/>
+  <text x="735" y="930" fill="white" font-size="11" font-weight="600" text-anchor="middle">Save the whole envelope</text>
+  <text x="735" y="945" fill="#94a3b8" font-size="8" text-anchor="middle">results/ · owner-only · deleted after 7 days</text>
+  <text x="735" y="957" fill="#94a3b8" font-size="8" text-anchor="middle">stdout: short envelope + meta.output_file</text>
+
+  <!-- end -->
+  <rect x="190" y="1040" width="380" height="54" rx="25" fill="#0f172a"/>
+  <rect x="190" y="1040" width="380" height="54" rx="25" fill="rgba(59,130,246,0.3)" stroke="#60a5fa" stroke-width="1.5"/>
+  <text x="380" y="1062" fill="white" font-size="11" font-weight="600" text-anchor="middle">One JSON envelope on stdout</text>
+  <text x="380" y="1079" fill="#94a3b8" font-size="9" text-anchor="middle">exit 0 results · 66 nothing found · 2 usage · 1 source failed</text>
+
+  <!-- 7. legend -->
+  <rect x="30" y="1120" width="10" height="10" fill="rgba(8,51,68,0.4)" stroke="#22d3ee"/>
+  <text x="46" y="1129" fill="#94a3b8" font-size="8">gate (read.py)</text>
+  <rect x="160" y="1120" width="10" height="10" fill="rgba(6,78,59,0.4)" stroke="#34d399"/>
+  <text x="176" y="1129" fill="#94a3b8" font-size="8">reader process</text>
+  <rect x="290" y="1120" width="10" height="10" fill="rgba(76,29,149,0.4)" stroke="#a78bfa"/>
+  <text x="306" y="1129" fill="#94a3b8" font-size="8">written to $HERMES_HOME/cache/hermes-social-reader/</text>
+  <rect x="30" y="1142" width="10" height="10" fill="rgba(136,19,55,0.4)" stroke="#fb7185"/>
+  <text x="46" y="1151" fill="#94a3b8" font-size="8">refusal without a request</text>
+  <rect x="230" y="1142" width="10" height="10" fill="rgba(120,53,15,0.3)" stroke="#fbbf24"/>
+  <text x="246" y="1151" fill="#94a3b8" font-size="8">decision / retry</text>
+
+  <!-- 8. title -->
+  <text x="30" y="36" fill="white" font-size="16" font-weight="700">hermes-social-reader: one call</text>
+  <text x="30" y="54" fill="#94a3b8" font-size="9">what happens between the agent's command and the JSON it reads back</text>
+</svg>
