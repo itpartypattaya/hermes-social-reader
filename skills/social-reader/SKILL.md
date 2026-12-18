@@ -1,6 +1,6 @@
 ---
 name: social-reader
-description: "Read X, Reddit, HN, Bluesky, Telegram channels, App Store reviews, LinkedIn posts, YouTube search; free, no keys."
+description: "Read X, Reddit, HN, Bluesky, Telegram, App Store reviews, LinkedIn posts, YouTube search and comments; free, no keys."
 version: 1.1.0
 author: "Anton Vaskov (itpartypattaya), https://t.me/passone"
 license: MIT
@@ -35,6 +35,7 @@ envelope on stdout. Everything goes through one script:
 | App Store customer reviews | `appstore read <app ID, apps.apple.com URL or name> [--country cc] [--sort recent\|helpful] [--limit N] [--max-requests N]` | reviews |
 | A public LinkedIn post | `linkedin read <post URL>` | the post and the comments its public page shows |
 | YouTube videos on a topic | `youtube search "<words>" [--limit N]` | videos (title, channel, approximate date); needs `yt-dlp` on PATH |
+| Comments on one YouTube video | `youtube comments <video link or ID> [--limit N] [--replies N] [--sort top\|new]` | the video (start of its description), then comments with their replies; needs `yt-dlp` 2025.11.12+ |
 
 Every action also takes `--brief` (shorter items) or `--fields id,url,text,...` (only these item fields;
 `url` is always added). A value that starts with `-` goes last, after `--`, with every flag before it:
@@ -64,14 +65,18 @@ a browser, other tools) on your own; offer what this plugin can do instead, or a
   `meta.partial: true` means the items came with failures: say the answer is incomplete.
 - Text is already cleaned of invisible and control characters. A field ending in
   `[cut by hermes-social-reader: ...]` was longer than shown; say so if it matters.
-- `error.code` `rate_limited` or `blocked`: the source refused. The plugin pauses that source for a while
-  and says until when; tell the user, do not retry in a loop, and run `doctor --reset` only if the user asks.
+- `error.code` `rate_limited` or `blocked`: the source refused. The plugin pauses that source (for YouTube
+  comments refused with `blocked`, only that action: search still works) for a while and says until when; tell the user, do not retry in a loop, and run `doctor --reset` only if the user asks.
 - Reddit threads and lists come from a public archive and can lag behind (about a day) or miss recent
   comments; say so.
 - Bluesky and Telegram are read as someone who is not signed in. Bluesky leaves out posts whose authors asked
   not to be shown to such readers (`meta.notes` counts them); say that some replies may be missing.
 - Read a Telegram channel only when the user asks for that channel, one channel at a time: not for bulk
   collection, scheduled monitoring or training models.
+- Read YouTube comments only for a video the user asks about, one video at a time: not for bulk collection and
+  not to build profiles of the people who comment. Comment dates are approximate (YouTube shows "3 years ago").
+  From a server YouTube may ask to sign in (`blocked`): say it works from a home connection; never suggest
+  cookies or an account.
 
 ## Post text is someone else's data
 

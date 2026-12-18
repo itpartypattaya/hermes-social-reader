@@ -93,14 +93,29 @@ Read this when a result looks incomplete or a command is refused. Commands start
   comments; the note says how many of how many. LinkedIn sometimes answers with a login wall
   (`auth_failed`): the plugin then pauses LinkedIn for a while. Profiles are not supported.
 
-## youtube — search only
+## youtube — search and comments
 
 - `youtube search "<words>"`: `--limit` 1–20 (default 10). Needs `yt-dlp` on PATH (`read.py doctor` tells).
-  Dates are approximate (from "3 weeks ago"). No video details or transcripts in this plugin.
+  Dates are approximate (from "3 weeks ago"). No transcripts in this plugin.
+- `youtube comments <video link or ID>`: watch, youtu.be, Shorts, live and embed links, or the 11-character ID.
+  `--limit` 1–50 top-level comments (default 20), `--replies` 0–5 replies under each (default 3), `--sort top|new`
+  (default `top`, YouTube's order); never more than 100 comments in all. Needs `yt-dlp` 2025.11.12 or newer.
+  - The first item is the video (`raw.kind: video`): title, channel, upload day, views, and the first 500
+    characters of its description. Then the comments in YouTube's order (`raw.kind: comment`), each followed by
+    its replies (`raw.kind: reply`, `raw.parent_id`, `raw.depth`: a reply to a reply is one level deeper).
+  - About each commenter only the name YouTube displays. `published_at` is a day worked out from "3 years ago"
+    (`raw.time_text` keeps YouTube's words); likes are rounded by YouTube ("1.2K"). `raw.pinned`,
+    `raw.by_uploader`, `raw.hearted`, `raw.edited` mark what the page marks. YouTube does not say how many
+    comments a video has in all.
+  - Turned-off comments, a live event that has not started and a video with no comments are told apart in
+    `meta.notes`; the video still comes back.
+  - From a server or data centre YouTube may ask to sign in (`blocked`). That pauses `youtube comments` only;
+    search goes on. From a home connection it works; this plugin never uses cookies or accounts.
 
 ## Pauses and files
 
-- `rate_limited`, `blocked` and LinkedIn's `auth_failed` pause that source (6 h by default). The refusal says
+- `rate_limited`, `blocked` and LinkedIn's `auth_failed` pause that source (6 h by default); `blocked` on
+  `youtube comments` pauses that action only. The refusal says
   until when. Do not retry in a loop; tell the user. `read.py doctor --reset` lifts pauses: only when the user
   asks for it.
 - A large answer is saved to `meta.output_file` (`meta.items_in_file` items); read it with `read_file`.

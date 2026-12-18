@@ -6,7 +6,7 @@
 
 A plugin for [Hermes Agent](https://github.com/NousResearch/hermes-agent) that lets your agent read what people
 say in public: posts on X, Reddit threads and subreddits, Hacker News discussions, Bluesky posts, public Telegram
-channels, App Store reviews, public LinkedIn posts and YouTube search results.
+channels, App Store reviews, public LinkedIn posts, YouTube search results and comments on a YouTube video.
 
 You do not need an account, an API key or a paid data service for any of these sources, and the agent does not
 open a browser or sign in anywhere. You ask in plain words; the agent reads the posts, summarizes or quotes
@@ -23,7 +23,7 @@ them, and links to every post it quotes.
 | Hacker News | "What did people on Hacker News say this month about running AI models on their own computer?" · "Summarize the comments on this Hacker News post: [link]" | matching posts with points and comment counts; one post with its comments |
 | App Store | "Read the latest reviews of [app name or App Store link] in the Thai App Store. What do users complain about most?" | user reviews, newest or most helpful, for the country you name; apps found by name |
 | LinkedIn | "What does this LinkedIn post say: [link]?" | the post and the comments its public page shows |
-| YouTube | "Find recent YouTube videos about Hermes Agent" | a list of videos with title, channel and an approximate date |
+| YouTube | "Find recent YouTube videos about Hermes Agent" · "What do people say in the comments of this video: [link]?" | a list of videos with title, channel and an approximate date; one video's comments with their replies |
 
 You can also say how many results, reviews, replies or comments you want (on LinkedIn you get what its public
 page shows), a time window for Hacker News ("since 1 November") and the App Store country. Without a country,
@@ -58,10 +58,14 @@ command itself.
   marked as partial and the agent tells you the comments are a sample.
 - **Only part of the comments, sometimes.** LinkedIn's public page shows only some comments. X can stop
   returning replies or a thread early; the agent says when that happened.
-- **YouTube: search only.** You get a list of videos, with no transcripts and nothing read from a video's own
-  page or its comments. Dates are approximate ("3 weeks ago"). YouTube search needs the free program
-  [yt-dlp](https://github.com/yt-dlp/yt-dlp) installed on the machine where Hermes runs and on `PATH` (the
-  list of folders where the system looks for programs); everything else works without it.
+- **YouTube: search and comments, no transcripts.** Search gives a list of videos; for one video the agent
+  reads up to 100 comments with their replies and the start of the video's description. Dates are approximate
+  ("3 weeks ago"), likes are rounded by YouTube ("1.2K"), and YouTube does not say how many comments there are in
+  all. From a server or a data centre YouTube may ask to sign in before showing comments: the agent then says so
+  and does not try again for a while, while search goes on. From a home connection it works. Both need the free
+  program [yt-dlp](https://github.com/yt-dlp/yt-dlp) (2025.11.12 or newer for comments) installed on the machine
+  where Hermes runs and on `PATH` (the list of folders where the system looks for programs); everything else works
+  without it.
 - **Not supported at all:** LinkedIn profiles, Instagram, TikTok, RedNote (Xiaohongshu), Telegram groups. When you ask for one
   of these, the agent says plainly that this plugin cannot do it, instead of looking for a workaround.
 - **Very long texts are shortened.** A post or X article longer than 8000 characters (a comment longer than
@@ -70,7 +74,7 @@ command itself.
 ## Install
 
 You need Hermes Agent 1.0.0 or newer and Python 3.11 or newer. Nothing else has to be installed, apart from
-yt-dlp (on `PATH`) if you want YouTube search.
+yt-dlp (on `PATH`, 2025.11.12 or newer) if you want YouTube search and comments.
 
 Once the plugin is in the Hermes plugin catalog, run these two commands on the machine where Hermes runs:
 
@@ -130,14 +134,16 @@ out or get wrong simply keeps its default:
 
 - **Network.** What leaves your machine: the public link or ID you give (of a post, thread, HN story or app),
   a subreddit's name, a Bluesky handle or DID, a Telegram channel's name and post number, search words (for HN,
-  App Store, YouTube and Telegram search) and the options of the request, such as the App Store country, a date
-  range or how many posts; to fill in YouTube channel names, also the video links from the search results.
+  App Store, YouTube and Telegram search), the ID of a YouTube video whose comments you ask for, and the options
+  of the request, such as the App Store country, a date range or how many posts; to fill in YouTube channel
+  names, also the video links from the search results.
   It goes only to these hosts: hn.algolia.com, news.ycombinator.com (poll pages), api.fxtwitter.com,
   cdn.syndication.twimg.com (X's public embed endpoint; fallback when FxTwitter cannot find a post: `x read`,
   `x thread`, `x replies`), api.vxtwitter.com (fallback for single posts: `x read`),
   arctic-shift.photon-reddit.com, public.api.bsky.app (Bluesky's public API, read without signing in), t.me
-  (Telegram channels' public web preview), itunes.apple.com, www.linkedin.com and www.youtube.com (the search itself
-  through your own `yt-dlp`; channel names the results page left out are looked up directly at
+  (Telegram channels' public web preview), itunes.apple.com, www.linkedin.com and www.youtube.com (search and comments
+  through your own `yt-dlp`: for comments it opens the video's page and asks YouTube's own web API on
+  www.youtube.com for the video and its comment pages, and skips the video streams; channel names the results page left out are looked up directly at
   www.youtube.com/oembed, with the video links from the results). HN, App Store and YouTube oEmbed requests may follow
   the redirects those services answer with (a redirect is the service saying "ask at this other address
   instead"); requests to X's hosts, Arctic Shift, Bluesky, Telegram and LinkedIn never follow one.
@@ -149,18 +155,19 @@ out or get wrong simply keeps its default:
   apply.
 - **No accounts.** No cookies, logins, API keys or browser. Nothing is paid.
 - **Files.** The plugin writes only under `$HERMES_HOME/cache/hermes-social-reader/`: the pause state and
-  read results over 20 KB (the default `inline_limit_bytes`). A saved result is deleted after 7 days (the
+  read results over 20 KB (the default `inline_limit_bytes`), which can hold the names and words of the people
+  whose posts or comments were read. A saved result is deleted after 7 days (the
   default `keep_result_days`), by the next call that runs. On Linux and macOS the folder and its files are
   owner-only (folder 0700, files 0600); on Windows the folder's inherited permissions apply. It writes no
   Python bytecode (`.pyc` cache files) into its own folder. It reads the optional settings file above and, for
   `doctor`, its own files.
 - **Processes.** The gate (the script the agent calls, see below) starts one Python process per call, and a
-  second one when it retries once after an Arctic Shift timeout; `youtube search` starts the first `yt-dlp`
+  second one when it retries once after an Arctic Shift timeout; `youtube search` and `youtube comments` start the first `yt-dlp`
   the operating system finds for it (on Windows the Python folder is searched before `PATH`; the plugin's
   folder is the working folder). The maintainer-only scripts in `tools/` (vendor sync from a local clone, the
   CI canary that uses `gh`) are never run by the skill.
 - **Unofficial routes.** FxTwitter, vxtwitter, Arctic Shift, LinkedIn's public post page, Telegram channels'
-  web preview and YouTube's results page are not official APIs of X, Reddit, LinkedIn, Telegram or YouTube. They can change, slow down or stop at any
+  web preview and YouTube's pages read by `yt-dlp` (search results, a video's page and comments) are not official APIs of X, Reddit, LinkedIn, Telegram or YouTube. They can change, slow down or stop at any
   time, and their terms apply to you. The Reddit data is an archive copy and can lag behind the live thread.
 - **Present but unreachable.** The vendored files (copied in from the upstream project, see below) for YouTube
   and LinkedIn also contain a transcript reader and a profile reader (public, logged-out routes). The plugin
@@ -176,7 +183,7 @@ out or get wrong simply keeps its default:
 
 The agent never runs the reading code directly. It calls `read.py`, **the gate**:
 
-1. The arguments are checked against the plugin's own table of fifteen actions and their flags. Anything else
+1. The arguments are checked against the plugin's own table of sixteen actions and their flags. Anything else
    is refused before any request is made. The argument list is rebuilt by the gate, so a search word that
    starts with `-` cannot become a flag.
 2. The reader runs in a separate Python process in isolated mode, from the plugin's own folder, with a short
@@ -203,7 +210,7 @@ The agent never runs the reading code directly. It calls `read.py`, **the gate**
 | `telegram read`, `telegram search` | public channels' web preview on t.me |
 | `appstore search`, `appstore read` | Apple's iTunes Search and review feeds |
 | `linkedin read` (one public post) | the post's public page |
-| `youtube search` | your own `yt-dlp`, if installed |
+| `youtube search`, `youtube comments` | your own `yt-dlp`, if installed |
 
 The plugin adds one skill, `hermes-social-reader:social-reader`. Plugin skills are kept out of the system
 prompt's skill index; the agent finds it with `skills_list` and loads it with `skill_view`. The skill shows
@@ -222,6 +229,7 @@ read.py telegram search <channel> "visa run"
 read.py appstore read 324715238 --country th --sort helpful --limit 20
 read.py linkedin read https://www.linkedin.com/posts/<post-slug>
 read.py youtube search "local llm" --limit 5
+read.py youtube comments https://www.youtube.com/watch?v=<id> --limit 20 --replies 3 --sort top
 ```
 
 Every command prints one JSON object with the source URL of every item. `--brief` shortens items;

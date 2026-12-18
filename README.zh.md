@@ -6,7 +6,7 @@
 
 这是一个 [Hermes Agent](https://github.com/NousResearch/hermes-agent) 插件，让你的 Agent（智能体）能读取公开讨论：X 上的帖子、
 Reddit 帖子和子版块、Hacker News 上的讨论、Bluesky 帖子、Telegram 公开频道、App Store 用户评价、LinkedIn 公开帖子，以及
-YouTube 搜索结果。
+YouTube 搜索结果，以及 YouTube 视频下的评论。
 
 读取这些来源都不需要另行注册账号、申请 API 密钥或购买数据服务，Agent 也不会打开浏览器或登录任何网站。你用日常语言提问，
 Agent 去读这些帖子，加以概括或引用，并为引用的每条帖子附上链接。
@@ -23,7 +23,7 @@ Agent 去读这些帖子，加以概括或引用，并为引用的每条帖子�
 | Hacker News | “这个月 Hacker News 上大家怎么评价在自己电脑上运行 AI 模型？” · “总结一下这条 Hacker News 帖子下的讨论：[链接]” | 匹配的帖子及其得分和评论数；单条帖子及其评论 |
 | App Store | “看看泰国区 App Store 里用户给【应用名称或链接】的最新评价，大家最常抱怨什么？” | 你指定国家/地区的用户评价（最新或最有帮助）；按名称查找应用 |
 | LinkedIn | “这条 LinkedIn 帖子说了什么：[链接]？” | 帖子，以及它公开页面上显示的评论 |
-| YouTube | “找几个最近关于 Hermes Agent 的 YouTube 视频” | 视频列表，含标题、频道和大致日期 |
+| YouTube | “找几个最近关于 Hermes Agent 的 YouTube 视频” · “这个视频的评论区都在说什么：[链接]？” | 视频列表，含标题、频道和大致日期；单个视频的评论及其回复 |
 
 你还可以说明要多少条结果、评价、回复或评论（LinkedIn 只返回公开页面上能看到的评论），给 Hacker News 指定时间范围
 （“11 月 1 日以来”），给 App Store 指定国家/地区。不指定国家/地区时，使用 App Store 链接中的地区，没有链接则用美国区。
@@ -48,16 +48,18 @@ Agent 去读这些帖子，加以概括或引用，并为引用的每条帖子�
   100 条中选取，并按得分从高到低返回（默认最多 50 条）。之后发表的评论不在结果中，因此结果会标为不完整，Agent 也会说明
   这些评论只是部分样本。
 - **有时只有部分评论。** LinkedIn 的公开页面只显示部分评论。X 的回复或推文串可能提前中断；出现这种情况时 Agent 会告诉你。
-- **YouTube 只能搜索。** 你得到的是视频列表：没有字幕转写，也不读取视频页面本身的内容和视频评论。日期是大致的（如“3 周前”）。
-  YouTube 搜索需要在运行 Hermes 的机器上安装免费程序 [yt-dlp](https://github.com/yt-dlp/yt-dlp)，并且它要在 `PATH` 中
-  （`PATH` 是系统查找程序的文件夹列表）；其他功能都不需要它。
+- **YouTube：搜索和评论，没有字幕转写。** 搜索得到视频列表；对单个视频，Agent 最多读取 100 条评论及其回复，以及视频简介的开头。
+  日期是大致的（如“3 周前”），点赞数由 YouTube 取整（如“1.2K”），YouTube 也不提供评论总数。从服务器或数据中心访问时，YouTube
+  可能要求先登录才显示评论：Agent 会如实告知，并在一段时间内不再尝试，搜索则照常可用。从家庭网络访问没有问题。两者都需要在运行
+  Hermes 的机器上安装免费程序 [yt-dlp](https://github.com/yt-dlp/yt-dlp)（读取评论需 2025.11.12 或更高版本），并且它要在
+  `PATH` 中（`PATH` 是系统查找程序的文件夹列表）；其他功能都不需要它。
 - **完全不支持：** LinkedIn 个人主页、Instagram、TikTok、小红书（RedNote）、Telegram 群组。如果你要求这些，Agent 会直接说明本插件做不到，
   而不会去找变通办法。
 - **过长的文本会被截断。** 超过 8000 字符的帖子或 X 长文（评论超过 6000 字符）会被截断，并附有说明；特别长的文章无法完整读取。
 
 ## 安装
 
-需要 Hermes Agent 1.0.0 或更高版本、Python 3.11 或更高版本。除此之外什么都不用装；只有想用 YouTube 搜索时才需要 yt-dlp（须在 `PATH` 中）。
+需要 Hermes Agent 1.0.0 或更高版本、Python 3.11 或更高版本。除此之外什么都不用装；只有想用 YouTube 搜索和评论时才需要 yt-dlp（须在 `PATH` 中，2025.11.12 或更高版本）。
 
 当 Hermes 插件目录收录本插件后，请在运行 Hermes 的机器上执行以下两条命令：
 
@@ -111,13 +113,14 @@ FxTwitter 限流会暂停所有 X 功能，即使这一次帖子已通过备用�
 ## 披露：插件发送、写入和运行了什么
 
 - **网络。** 离开你机器的内容包括：你提供的公开链接或 ID（帖子、推文串、HN 帖子或应用的）、子版块名称、Bluesky 用户名或
-  DID、Telegram 频道名和帖子编号，搜索词（用于 HN、App Store、YouTube 和 Telegram 搜索），以及请求的选项，例如 App Store
+  DID、Telegram 频道名和帖子编号，搜索词（用于 HN、App Store、YouTube 和 Telegram 搜索），你要读取评论的 YouTube 视频 ID，以及请求的选项，例如 App Store
   国家/地区、日期范围或帖子数量；为补全 YouTube 频道名称，还会发送搜索结果中的视频链接。
   这些内容只发往以下主机：hn.algolia.com、news.ycombinator.com（投票页面）、api.fxtwitter.com、cdn.syndication.twimg.com
   （X 的公开嵌入接口；FxTwitter 找不到帖子时的备用途径：`x read`、`x thread`、`x replies`）、api.vxtwitter.com
   （单条帖子的备用途径：`x read`）、arctic-shift.photon-reddit.com、public.api.bsky.app（Bluesky 公开 API，无需登录）、
   t.me（Telegram 频道的公开网页预览）、itunes.apple.com、www.linkedin.com，以及 www.youtube.com
-  （搜索本身通过你自己的 `yt-dlp`；结果页缺少的频道名会用结果中的视频链接直接查询 www.youtube.com/oembed）。HN、App Store 和
+  （搜索和评论通过你自己的 `yt-dlp`：读取评论时它打开视频页面，并向 www.youtube.com 上 YouTube 自己的网页 API 请求视频信息和评论页，
+  不下载视频流；结果页缺少的频道名会用结果中的视频链接直接查询 www.youtube.com/oembed）。HN、App Store 和
   YouTube oEmbed 的请求可能跟随这些服务返回的重定向（重定向就是服务回答“请改到另一个地址去问”）；发往 X 各主机、Arctic Shift、
   Bluesky、Telegram 和 LinkedIn 的请求从不跟随重定向。
 - **插件如何自报身份。** 每个网络请求都带有 User-Agent：一行简短的文字，告诉网站是哪个程序在访问。发往 FxTwitter、X 嵌入接口、
@@ -126,13 +129,13 @@ FxTwitter 限流会暂停所有 X 功能，即使这一次帖子已通过备用�
 - **代理服务器。** 代理相关的环境变量不会传递；操作系统中设置的代理仍可能生效。
 - **无账号。** 不使用 Cookie、登录、API 密钥或浏览器，没有任何付费项目。
 - **文件。** 插件只写入 `$HERMES_HOME/cache/hermes-social-reader/`：暂停状态，以及超过 20 KB（`inline_limit_bytes` 的默认值）
-  的读取结果。保存的结果在 7 天后（`keep_result_days` 的默认值）由下一次调用删除。在 Linux 和 macOS 上该文件夹及其文件仅所有者
+  的读取结果（其中可能有被读取帖子或评论的作者名字和内容）。保存的结果在 7 天后（`keep_result_days` 的默认值）由下一次调用删除。在 Linux 和 macOS 上该文件夹及其文件仅所有者
   可访问（文件夹 0700，文件 0600）；在 Windows 上沿用文件夹继承的权限。插件不会向自己的文件夹写入 Python 字节码（`.pyc`
   缓存文件）。它读取上面的可选设置文件，`doctor` 还会读取插件自己的文件。
 - **进程。** 每次调用，入口脚本（Agent 调用的那个脚本，见下文）启动一个 Python 进程；Arctic Shift 超时后重试一次时，再启动
-  第二个。`youtube search` 会启动操作系统为它找到的第一个 `yt-dlp`（在 Windows 上会先查找 Python 所在文件夹，再查找 `PATH`；
+  第二个。`youtube search` 和 `youtube comments` 会启动操作系统为它找到的第一个 `yt-dlp`（在 Windows 上会先查找 Python 所在文件夹，再查找 `PATH`；
   工作目录是插件文件夹）。`tools/` 中仅供维护者使用的脚本（从本地克隆同步引入的代码、通过 `gh` 运行的 CI 自动检查）不会被技能调用。
-- **非官方途径。** FxTwitter、vxtwitter、Arctic Shift、LinkedIn 帖子公开页面、Telegram 频道网页预览和 YouTube 搜索结果页都
+- **非官方途径。** FxTwitter、vxtwitter、Arctic Shift、LinkedIn 帖子公开页面、Telegram 频道网页预览以及 `yt-dlp` 读取的 YouTube 页面（搜索结果、视频页面和评论）都
   不是 X、Reddit、LinkedIn、Telegram 或 YouTube 的官方 API，随时可能变化、变慢或停止服务，其使用条款对你适用。Reddit 数据是存档副本，可能落后于实时帖子。
 - **代码中存在但不可调用。** 引入的（从上游项目复制而来，见下文）YouTube 和 LinkedIn 文件中还包含字幕转写读取和个人主页读取
   （公开、无需登录的途径）。插件不注册它们，入口脚本会拒绝这些请求。
@@ -146,7 +149,7 @@ FxTwitter 限流会暂停所有 X 功能，即使这一次帖子已通过备用�
 
 Agent 从不直接运行读取代码，而是调用 `read.py` ——**入口脚本**（代码中称为 gate），它会在运行前检查命令：
 
-1. 参数会与插件自己的动作表（十五个动作及其参数）逐一核对，其他任何内容都会在发出请求之前被拒绝。参数列表由入口脚本
+1. 参数会与插件自己的动作表（十六个动作及其参数）逐一核对，其他任何内容都会在发出请求之前被拒绝。参数列表由入口脚本
    重新组装，因此以 `-` 开头的搜索词不会变成命令参数。
 2. 读取模块在独立的 Python 进程中以隔离模式运行，工作目录是插件自己的文件夹，只获得很短的环境变量列表（不含代理变量、
    密钥或令牌），没有标准输入，并有时间上限。
@@ -170,7 +173,7 @@ Agent 从不直接运行读取代码，而是调用 `read.py` ——**入口脚�
 | `telegram read`、`telegram search` | t.me 上公开频道的网页预览 |
 | `appstore search`、`appstore read` | Apple 的 iTunes 搜索和公开评价数据源（feed） |
 | `linkedin read`（单条公开帖子） | 帖子的公开页面 |
-| `youtube search` | 你自己安装的 `yt-dlp`（如有） |
+| `youtube search`、`youtube comments` | 你自己安装的 `yt-dlp`（如有） |
 
 插件只添加一个技能：`hermes-social-reader:social-reader`。插件技能不会进入系统提示词的技能索引；Agent 通过 `skills_list`
 找到它，通过 `skill_view` 加载它。技能会告诉 Agent 该用哪些命令，例如：
@@ -188,6 +191,7 @@ read.py telegram search <channel> "visa run"
 read.py appstore read 324715238 --country th --sort helpful --limit 20
 read.py linkedin read https://www.linkedin.com/posts/<post-slug>
 read.py youtube search "local llm" --limit 5
+read.py youtube comments https://www.youtube.com/watch?v=<id> --limit 20 --replies 3 --sort top
 ```
 
 每条命令输出一个 JSON 对象，其中每一条结果都带有来源链接。`--brief` 精简每条结果；`--fields id,url,text` 只保留这些字段

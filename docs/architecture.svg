@@ -71,7 +71,7 @@
   <rect x="300" y="125" width="220" height="130" rx="6" fill="#0f172a"/>
   <rect x="300" y="125" width="220" height="130" rx="6" fill="rgba(8,51,68,0.4)" stroke="#22d3ee" stroke-width="1.5"/>
   <text x="410" y="146" fill="white" font-size="11" font-weight="600" text-anchor="middle">read.py — the gate</text>
-  <text x="410" y="162" fill="#94a3b8" font-size="9" text-anchor="middle">own table of 15 actions</text>
+  <text x="410" y="162" fill="#94a3b8" font-size="9" text-anchor="middle">own table of 16 actions</text>
   <text x="410" y="176" fill="#94a3b8" font-size="9" text-anchor="middle">argv rebuilt, values after --</text>
   <text x="410" y="190" fill="#94a3b8" font-size="9" text-anchor="middle">pause per source on refusal</text>
   <text x="410" y="204" fill="#94a3b8" font-size="9" text-anchor="middle">large answer → file</text>
@@ -83,8 +83,8 @@
   <rect x="300" y="290" width="220" height="90" rx="6" fill="rgba(6,78,59,0.4)" stroke="#34d399" stroke-width="1.5"/>
   <text x="410" y="312" fill="white" font-size="11" font-weight="600" text-anchor="middle">entry.py — reader process</text>
   <text x="410" y="330" fill="#94a3b8" font-size="9" text-anchor="middle">python -I · no stdin · time limit</text>
-  <text x="410" y="344" fill="#94a3b8" font-size="9" text-anchor="middle">registers the same 15 actions</text>
-  <text x="410" y="358" fill="#94a3b8" font-size="9" text-anchor="middle">adapters: x, reddit, bluesky, telegram</text>
+  <text x="410" y="344" fill="#94a3b8" font-size="9" text-anchor="middle">registers the same 16 actions</text>
+  <text x="410" y="358" fill="#94a3b8" font-size="8" text-anchor="middle">adapters: x, reddit, bluesky, telegram, youtube</text>
   <text x="410" y="372" fill="#94a3b8" font-size="9" text-anchor="middle">one JSON envelope back</text>
 
   <!-- vendor -->
@@ -143,7 +143,7 @@
 
   <rect x="830" y="415" width="360" height="44" rx="6" fill="#0f172a"/>
   <rect x="830" y="415" width="360" height="44" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1.2"/>
-  <text x="845" y="433" fill="white" font-size="10" font-weight="600">YouTube · search</text>
+  <text x="845" y="433" fill="white" font-size="10" font-weight="600">YouTube · search, comments</text>
   <text x="845" y="448" fill="#94a3b8" font-size="8">your own yt-dlp → www.youtube.com; www.youtube.com/oembed</text>
 
   <rect x="830" y="473" width="360" height="44" rx="6" fill="#0f172a"/>
