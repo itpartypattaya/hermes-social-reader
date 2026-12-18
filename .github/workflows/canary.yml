@@ -1,0 +1,37 @@
+name: canary
+
+# Live requests to the sources the plugin reads, once a week: does each still answer as the plugin expects?
+# tools/canary.py opens one issue per failing source, comments on it while it keeps failing and closes it when
+# the source passes again. A source fails only after two failed attempts five minutes apart.
+# Not a required check: a source going down must not block pull requests. LinkedIn and YouTube are not checked
+# (from GitHub's runners they refuse most requests, which would be false alarms).
+
+on:
+  schedule:
+    - cron: "23 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+# Two runs at once could each open the same issue.
+concurrency:
+  group: canary
+  cancel-in-progress: false
+
+jobs:
+  canary:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Live controls
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/canary.py
