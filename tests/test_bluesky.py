@@ -7,7 +7,8 @@ Requirements, in the user's terms:
   segments or garbage are a usage error before any request.
 - `bluesky feed` takes `handle`, `@handle`, a DID or a profile link; anything else is a usage error without a
   request. `--replies` is 0-100 and `--limit` 1-100; outside that, a usage error without a request.
-- One request to public.api.bsky.app, with this plugin's User-Agent, never following a redirect.
+- Requests go to public.api.bsky.app only, with this plugin's User-Agent, never following a redirect: one for
+  `read`; for `feed`, pages of at least 30 posts by the cursor until `--limit` posts, at most 3 requests.
 - `read` returns the post first, then its replies in the server's order, each followed by its own replies
   (`raw.depth`, `raw.parent_id`); `--replies` cuts on our side and says how many of how many; `--replies 0`
   asks for no replies at all. Items carry no nested thread (an item stays small).
@@ -626,4 +627,98 @@ def test_one_labelled_own_post_refuses_the_owners_whole_feed(capsys):
     data = owners_feed(own_post=True, open_repost=True)
     data["feed"][1]["reason"]["by"] = {k: v for k, v in OWNER.items() if k != "labels"}
     code, result = feed(capsys, body=data, author="hidden.example.com")
+    assert code == 1 and result["error"]["code"] == "not_found" and not result["items"]
+
+
+# --- feed pages: Bluesky assembles the author's threads per page ------------------------------------------
+# Measured 19.12.2026 on bsky.app's own feed: `limit=3` with posts_and_author_threads came back with 2 entries
+# (the pin and one post), and a 5-post page left out a thread of the author's own replies that pages of 12, 30
+# and 100 all show; pages of 30 joined by the cursor gave exactly the posts of one 60-post page. So the reader
+# asks for pages of at least 30, follows the cursor while it is short of --limit, and stops after 3 requests.
+
+class Pages:
+    """A fake `ctx.transport` that answers by the `cursor` parameter: {cursor or None: (status, body)}."""
+
+    def __init__(self, pages):
+        self.pages, self.urls = pages, []
+
+    def __call__(self, method, url, headers, body):
+        self.urls.append(url)
+        cursor = parse_qs(urlsplit(url).query).get("cursor", [None])[0]
+        status, data = self.pages[cursor]
+        return status, json.dumps(data).encode()
+
+    def params(self, n):
+        return {k: v[0] for k, v in parse_qs(urlsplit(self.urls[n]).query).items()}
+
+
+def own_posts(*rkeys):
+    """Plain posts of bsky.app, built from a real one of the fixture, with the given record keys."""
+    data = fixture("feed.json")
+    post = next(e for e in data["feed"] if e["post"]["uri"].endswith("3n4nsllwo622v"))["post"]
+    return [{"post": {**post, "uri": f"at://{OFFICIAL}/app.bsky.feed.post/{rkey}", "cid": f"cid{rkey}"}}
+            for rkey in rkeys]
+
+
+def page(rkeys, cursor=None):
+    return {"feed": own_posts(*rkeys), **({"cursor": cursor} if cursor else {})}
+
+
+def paged_feed(capsys, pages, *extra):
+    api = Pages(pages)
+    code, result = run(["bluesky", "feed", *extra, "--", "bsky.app"], capsys, api)
+    return code, result, api
+
+
+def test_a_small_limit_still_asks_for_a_page_of_thirty(capsys):
+    _, _, api = paged_feed(capsys, {None: (200, page(["p1", "p2", "p3"]))}, "--limit", "3")
+    assert api.params(0)["limit"] == "30" and len(api.urls) == 1
+
+
+def test_a_short_page_is_followed_by_the_next_until_the_limit(capsys):
+    pages = {None: (200, page(["p1", "p2"], "c1")), "c1": (200, page(["p3", "p4"], "c2"))}
+    code, result, api = paged_feed(capsys, pages, "--limit", "3")
+    assert code == 0 and ids(result) == ["p1", "p2", "p3"] and len(api.urls) == 2
+    first, second = api.params(0), api.params(1)
+    assert first["includePins"] == "true" and "cursor" not in first
+    assert second["cursor"] == "c1" and "includePins" not in second
+    assert second["filter"] == "posts_and_author_threads" and second["actor"] == "bsky.app"
+
+
+def test_a_feed_that_ends_is_not_asked_again(capsys):
+    code, result, api = paged_feed(capsys, {None: (200, page(["p1", "p2"]))}, "--limit", "5")
+    assert code == 0 and ids(result) == ["p1", "p2"] and len(api.urls) == 1
+    assert not any("Stopped" in n for n in result["meta"]["notes"])
+
+
+def test_paging_stops_after_three_requests_and_says_so(capsys):
+    pages = {None: (200, page(["p1"], "c1")), "c1": (200, page(["p2"], "c2")), "c2": (200, page(["p3"], "c3")),
+             "c3": (200, page(["p4"], "c4"))}
+    code, result, api = paged_feed(capsys, pages, "--limit", "10")
+    assert code == 0 and ids(result) == ["p1", "p2", "p3"] and len(api.urls) == 3
+    assert any("Stopped after 3 requests" in n and "3 posts" in n for n in result["meta"]["notes"])
+
+
+def test_a_page_with_nothing_new_ends_the_reading(capsys):
+    # The pin comes again in its place by date; a page made only of posts already read must not loop.
+    pages = {None: (200, page(["p1", "p2"], "c1")), "c1": (200, page(["p2", "p1"], "c2")),
+             "c2": (200, page(["p3"]))}
+    code, result, api = paged_feed(capsys, pages, "--limit", "10")
+    assert code == 0 and ids(result) == ["p1", "p2"] and len(api.urls) == 2
+
+
+def test_an_error_on_a_later_page_keeps_the_posts_read_and_reports_it(capsys):
+    pages = {None: (200, page(["p1", "p2"], "c1")), "c1": (429, {"error": "RateLimitExceeded"})}
+    code, result, api = paged_feed(capsys, pages, "--limit", "5")
+    assert ids(result) == ["p1", "p2"] and result["error"]["code"] == "rate_limited"
+    assert any("page 2" in n for n in result["meta"]["notes"])
+
+
+def test_an_owner_hiding_on_a_later_page_still_refuses_the_whole_feed(capsys):
+    # Page 1 holds only an open post they reposted; their own labelled post comes on page 2.
+    hidden = owners_feed(own_post=True, open_repost=False)
+    pages = {None: (200, page(["p1"], "c1")), "c1": (200, hidden)}
+    api = Pages(pages)
+    code, result = run(["bluesky", "feed", "--limit", "5", "--", "hidden.example.com"], capsys, api)
+    assert len(api.urls) == 2
     assert code == 1 and result["error"]["code"] == "not_found" and not result["items"]

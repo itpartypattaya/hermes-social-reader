@@ -1,5 +1,6 @@
 """`bluesky read` and `bluesky feed`: public posts from Bluesky's public AppView (public.api.bsky.app), without
-signing in. One request per action, never a redirect (the gate's reader sends it with this plugin's agent).
+signing in. One request for `read`, up to three for `feed` (pages by cursor), never a redirect (the gate's reader
+sends them with this plugin's agent).
 
 Posts whose author set the `!no-unauthenticated` label ("do not show me to people who are not signed in") are
 not shown: this plugin reads as someone who is not signed in, so it keeps to the label as the app does.
@@ -22,6 +23,10 @@ WEB = "https://bsky.app"
 POSTS = "app.bsky.feed.post"
 MAX_REPLIES = MAX_LIMIT = 100
 DEFAULT_REPLIES = DEFAULT_LIMIT = 20
+# Bluesky assembles an author's threads per page: a page of 3 came back with 2 posts, a page of 5 left out a thread
+# that pages of 12-100 show (19.12.2026). So the feed asks for at least FEED_PAGE posts and follows the cursor.
+FEED_PAGE = 30
+FEED_REQUESTS = 3
 THREAD_DEPTH = 3
 QUOTE_CHARS = 300
 HIDE_LABEL = "!no-unauthenticated"
@@ -393,19 +398,35 @@ def run_feed(args, ctx) -> dict:
     if actor is None:
         return env.usage(CHANNEL, "feed", f"not a Bluesky handle, DID or profile link: {args.author.strip()!r}")
     started = time.monotonic()
-    client = http.Client(min_interval=0, max_requests=1, transport=ctx.transport, sleep=ctx.sleep)
+    client = http.Client(min_interval=0, max_requests=FEED_REQUESTS, transport=ctx.transport, sleep=ctx.sleep)
     notes = [SOURCE_NOTE]
-    try:
-        data = _get(client, "app.bsky.feed.getAuthorFeed", {"actor": actor, "filter": "posts_and_author_threads",
-                                                            "includePins": "true", "limit": args.limit})
-        feed = data.get("feed")
-        if not isinstance(feed, list):
-            raise http.HttpError("Bluesky returned an unexpected answer: no feed")
-        items, hidden, own_hidden, skipped = _feed(feed, actor, args.limit)
-        if own_hidden:  # the owner asked not to be shown: their reposts and pin go with them
-            raise http.NotFound(f"Bluesky: {HIDDEN}")
-    except http.HttpError as exc:
-        return _failed("feed", input_, client, started, exc, notes)
+    items, seen, hidden, own_hidden, skipped, cursor, error = [], set(), 0, 0, 0, None, None
+    while len(items) < args.limit and client.requests_made < FEED_REQUESTS:
+        params = {"actor": actor, "filter": "posts_and_author_threads", "limit": max(args.limit, FEED_PAGE),
+                  **({"cursor": cursor} if cursor else {"includePins": "true"})}
+        try:
+            data = _get(client, "app.bsky.feed.getAuthorFeed", params)
+            feed = data.get("feed")
+            if not isinstance(feed, list):
+                raise http.HttpError("Bluesky returned an unexpected answer: no feed")
+        except http.HttpError as exc:
+            if not cursor:
+                return _failed("feed", input_, client, started, exc, notes)
+            notes.append(f"Reading older posts stopped at page {client.requests_made}: {exc}")
+            error = env.error(exc.code, str(exc))
+            break
+        read = len(seen)
+        page_hidden, page_own, page_skipped = _feed(feed, actor, args.limit, items, seen)
+        hidden, own_hidden, skipped = hidden + page_hidden, own_hidden + page_own, skipped + page_skipped
+        cursor = data.get("cursor") if isinstance(data.get("cursor"), str) else None
+        if not cursor or len(seen) == read:  # the end of the feed, or a page of posts already read
+            cursor = None
+            break
+    if own_hidden:  # the owner asked not to be shown: their reposts and pin go with them
+        return _failed("feed", input_, client, started, http.NotFound(f"Bluesky: {HIDDEN}"), notes)
+    if cursor and len(items) < args.limit and error is None:
+        notes.append(f"Stopped after {FEED_REQUESTS} requests ({len(items)} posts): Bluesky returned fewer posts "
+                     "per page than asked.")
     notes.append(f"Showing {len(items)} posts, newest first (the pinned post, if any, comes first). "
                  "A repost names its reposter in raw.repost_by; author is who wrote the post.")
     if hidden:
@@ -414,12 +435,14 @@ def run_feed(args, ctx) -> dict:
                      "(!no-unauthenticated).")
     if skipped:
         notes.append(f"Skipped {skipped} unreadable feed entries.")
-    return env.envelope(CHANNEL, "feed", input_, BACKEND, items, meta={
-        "attempts": [env.attempt(BACKEND, "ok", client.requests_made, env.elapsed_ms(started))], "notes": notes})
+    outcome = error["code"] if error else "ok"
+    return env.envelope(CHANNEL, "feed", input_, BACKEND, items, error=error, meta={
+        "attempts": [env.attempt(BACKEND, outcome, client.requests_made, env.elapsed_ms(started))], "notes": notes})
 
 
-def _feed(feed, actor, limit):
-    items, seen, hidden, own_hidden, skipped = [], set(), 0, 0, 0
+def _feed(feed, actor, limit, items, seen):
+    """Adds a page's new posts to `items` (up to `limit`) and `seen`; returns (hidden, own hidden, skipped)."""
+    hidden, own_hidden, skipped = 0, 0, 0
     for entry in feed:
         post = entry.get("post") if isinstance(entry, dict) else None
         if not _is_post(post):
@@ -450,4 +473,4 @@ def _feed(feed, actor, limit):
         items.append(_item(post, "post", **extra))
         if len(items) == limit:
             break
-    return items, hidden, own_hidden, skipped
+    return hidden, own_hidden, skipped

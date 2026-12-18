@@ -54,7 +54,9 @@ Read this when a result looks incomplete or a command is refused. Commands start
   many of how many. A post that answers another names it in `raw.reply_to`; that post is not fetched.
 - `bluesky feed <handle | @handle | DID | profile link>`: the author's latest posts and their own threads,
   newest first, the pinned post first (`raw.pinned`); a repost names the reposter in `raw.repost_by`, while
-  `author` is who wrote it. `--limit` 1–100 (default 20).
+  `author` is who wrote it. `--limit` 1–100 (default 20). Bluesky builds the author's threads page by page and
+  can return fewer posts than asked; the reader asks for pages of at least 30 and reads on by the cursor, up to
+  3 requests, and says so in `meta.notes` if the feed was still short.
 - Authors can ask not to be shown to people who are not signed in (`!no-unauthenticated`). This plugin reads
   without signing in and keeps to that: such a post and such an author's feed (reposts included) are refused,
   such replies and feed posts are left out and counted in `meta.notes`, a quote of such a post is hidden. In busy threads many replies are left out.

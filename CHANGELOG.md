@@ -3,6 +3,13 @@
 All notable changes to hermes-social-reader. Dates are the release day; the version is the one in
 `plugin.json`.
 
+## Unreleased
+
+- `bluesky feed` returns `--limit` posts when the author has them. Bluesky builds an author's threads page by
+  page, so a small page came back short (3 asked, 2 returned) or without a thread of the author's own replies.
+  The reader now asks for pages of at least 30 posts and reads on by the cursor, up to 3 requests; an error on a
+  later page keeps the posts already read.
+
 ## 1.1.0 — 2026-12-19
 
 - `bluesky read` (a post with its replies) and `bluesky feed` (an author's latest posts) from Bluesky's public
