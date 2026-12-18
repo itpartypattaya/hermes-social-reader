@@ -43,11 +43,13 @@ DEFAULTS = {
     "channels_off": [],          # channels this installation does not use
 }
 REDDIT_RETRY_SECONDS = 20
-CHANNELS = ("hn", "x", "reddit", "appstore", "linkedin", "youtube", "bluesky")
+CHANNELS = ("hn", "x", "reddit", "appstore", "linkedin", "youtube", "bluesky", "telegram")
 # The route a channel tries first: named in `meta.sources` when the channel is paused.
 ROUTES = {"hn": "algolia", "x": "fxtwitter", "reddit": "arctic-shift", "appstore": "itunes",
-          "linkedin": "linkedin-public", "youtube": "yt-dlp", "bluesky": "bluesky-appview"}
-# Actions that read one requested thing: an empty answer there is a failure, not "nothing found".
+          "linkedin": "linkedin-public", "youtube": "yt-dlp", "bluesky": "bluesky-appview",
+          "telegram": "t.me-preview"}
+# Actions that read one requested thing: an empty answer there is a failure, not "nothing found". `telegram read`
+# reads one thing only when it was given a post link (`input.post`); see `mark`.
 EXPECTS_DATA = {("hn", "read"), ("x", "read"), ("x", "thread"), ("reddit", "read"), ("linkedin", "read"),
                 ("bluesky", "read")}
 # Where every item after the first is a comment (cut shorter); in `x replies` every item is one.
@@ -121,6 +123,8 @@ ACTIONS = {
     ("youtube", "search"): ((("query", None),), (("--limit", {"type": int}),)),
     ("bluesky", "read"): ((("post", None),), (("--replies", {"type": int}),)),
     ("bluesky", "feed"): ((("author", None),), (("--limit", {"type": int}),)),
+    ("telegram", "read"): ((("target", None),), (("--limit", {"type": int}), ("--before", {"type": int}))),
+    ("telegram", "search"): ((("channel", None), ("words", None)), (("--limit", {"type": int}),)),
 }
 
 
@@ -483,7 +487,8 @@ def mark(result, channel, action):
     meta = result["meta"]
     meta["sources"] = route_status(meta.get("attempts"))
     items = result.get("items") or []
-    if result.get("ok") and not items and (channel, action) in EXPECTS_DATA:
+    one_post = (channel, action) == ("telegram", "read") and bool((result.get("input") or {}).get("post"))
+    if result.get("ok") and not items and ((channel, action) in EXPECTS_DATA or one_post):
         result["ok"] = False
         result["error"] = {"code": "upstream_error",
                            "message": "the source answered without the requested item; try again later"}

@@ -36,6 +36,8 @@ SAMPLES = {  # the gate's argv for each action, with every flag it allows
     ("youtube", "search"): ["youtube", "search", "--limit", "2", "--", "python"],
     ("bluesky", "read"): ["bluesky", "read", "--replies", "5", "--", "at://bsky.app/app.bsky.feed.post/3abc"],
     ("bluesky", "feed"): ["bluesky", "feed", "--limit", "5", "--", "bsky.app"],
+    ("telegram", "read"): ["telegram", "read", "--limit", "5", "--before", "441", "--", "telegram"],
+    ("telegram", "search"): ["telegram", "search", "--limit", "5", "--", "telegram", "-stories"],
 }
 
 

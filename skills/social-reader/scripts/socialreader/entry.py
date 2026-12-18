@@ -28,7 +28,7 @@ from rsrc import http, proc, views  # noqa: E402
 from rsrc.channels import appstore, hn, linkedin, youtube  # noqa: E402
 from rsrc.channels.x.x_helpers import USER_AGENT  # noqa: E402
 
-from socialreader import bluesky_read, reddit_read, x_read  # noqa: E402
+from socialreader import bluesky_read, reddit_read, telegram_read, x_read  # noqa: E402
 
 
 @dataclass
@@ -54,7 +54,7 @@ class Parser(argparse.ArgumentParser):
 
 
 def own_agent_transport(method, url, headers, body):
-    """One hop, as LinkedIn, Arctic Shift and Bluesky reads use, with this plugin's User-Agent in place of
+    """One hop, as LinkedIn, Arctic Shift, Bluesky and Telegram reads use, with this plugin's User-Agent in place of
     the vendored code's (which names the upstream project)."""
     headers = {k: v for k, v in (headers or {}).items() if k.lower() != "user-agent"}
     headers["User-Agent"] = USER_AGENT
@@ -89,6 +89,18 @@ def _reddit_list(args, ctx):
     return reddit_read.run_list(args, _own_agent(ctx))
 
 
+def _telegram_read(args, ctx):
+    return telegram_read.run_read(args, _own_agent(ctx))
+
+
+def _telegram_search(args, ctx):
+    return telegram_read.run_search(args, _own_agent(ctx))
+
+
+def _register_telegram(subparsers):
+    telegram_read.register(subparsers, read=_telegram_read, search=_telegram_search)
+
+
 def _register_reddit(subparsers):
     reddit_read.register(subparsers, run=_reddit_read, list_run=_reddit_list)
 
@@ -111,7 +123,7 @@ def _register_youtube(subparsers):
 # Channels as research-sources' cli.py lists them: anything with `register(subparsers)`.
 CHANNELS: list = [x_read, SimpleNamespace(register=_register_reddit), hn,
                   SimpleNamespace(register=_register_linkedin), SimpleNamespace(register=_register_youtube), appstore,
-                  SimpleNamespace(register=_register_bluesky)]
+                  SimpleNamespace(register=_register_bluesky), SimpleNamespace(register=_register_telegram)]
 
 
 def build_parser() -> Parser:
