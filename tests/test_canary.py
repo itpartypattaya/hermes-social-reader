@@ -57,6 +57,8 @@ def good(name):
         return 0, envelope(name, [{"id": "111", "text": "x"}, item])
     if name == "reddit":  # a real thread read: the post, then its comments
         return 0, envelope(name, [item, {"id": "t1_c1", "text": "a comment"}])
+    if name == "habr":  # the article, then a comment
+        return 0, envelope(name, [item, {"id": "30762144", "text": "a comment"}])
     if name == "reddit_list":  # fresh posts of the subreddit, from the archive
         return 0, {**envelope("reddit", [listed("1abc"), listed("1abd")]), "backend": "arctic-shift"}
     return 0, envelope(name, [item])
@@ -275,7 +277,7 @@ def test_no_envelope_or_an_error_envelope_is_a_failure():
 
 def test_the_controls_ask_for_the_known_posts():
     assert set(CONTROL) == {"hn", "appstore", "fxtwitter", "vxtwitter", "reddit", "bluesky", "telegram",
-                            "reddit_list"}
+                            "reddit_list", "habr"}
     assert CONTROL["hn"].argv == ("hn", "read", "8863", "--comments", "0") and CONTROL["hn"].expect_id == "8863"
     assert CONTROL["appstore"].argv == ("appstore", "search", "Wikipedia", "--limit", "5")
     assert CONTROL["appstore"].expect_id == "324715238"
@@ -290,15 +292,33 @@ def test_the_controls_ask_for_the_known_posts():
     tg = CONTROL["telegram"]
     assert tg.argv == ("telegram", "read", "https://t.me/telegram/460") and tg.expect_id == "telegram/460"
     assert tg.expect_text == "13 years of Telegram features"
+    habr = CONTROL["habr"]
+    assert habr.argv == ("habr", "read", "https://habr.com/ru/companies/yandex/articles/1120336/", "--limit", "1",
+                         "--replies", "0")
+    assert habr.expect_id == "1120336" and habr.min_items == 2 and habr.expect_text == "Cache"
     listing = CONTROL["reddit_list"]
     assert listing.argv == ("reddit", "list", "python", "--limit", "5") and listing.expect_id == ""
     assert listing.timeout == canary.REDDIT_TIMEOUT  # the gate retries an archive timeout here too
 
 
+def test_the_habr_article_without_a_comment_is_a_failure():
+    c = CONTROL["habr"]
+    attempt = canary.judge(c, 0, envelope("habr", [{"id": c.expect_id, "text": "... Cache ..."}]))
+    assert not attempt.ok and "at least 2" in attempt.reason
+
+
+def test_a_run_by_hand_only_checks_unless_told_otherwise_and_the_weekly_run_acts():
+    text = (ROOT / ".github" / "workflows" / "canary.yml").read_text(encoding="utf-8")
+    dispatch = text[text.index("workflow_dispatch:"):text.index("permissions:")]
+    assert "dry_run:" in dispatch and "type: boolean" in dispatch and "default: true" in dispatch
+    assert "DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}" in text
+    assert re.search(r"^\s*run: python tools/canary.py \$DRY_RUN\s*$", text, re.M)
+
+
 def test_linkedin_and_youtube_are_not_checked():
     code, reader, gh, sleeps = run({})
     asked = {call[1][0] for call in reader.calls if isinstance(call[1], tuple)}
-    assert asked == {"hn", "appstore", "x", "reddit", "bluesky", "telegram"}
+    assert asked == {"hn", "appstore", "x", "reddit", "bluesky", "telegram", "habr"}
     assert not {"linkedin", "youtube"} & set(CONTROL)
 
 

@@ -113,6 +113,36 @@ Read this when a result looks incomplete or a command is refused. Commands start
   - From a server or data centre YouTube may ask to sign in (`blocked`). That pauses `youtube comments` only;
     search goes on. From a home connection it works; this plugin never uses cookies or accounts.
 
+## habr — articles with comments, and feeds (habr.com)
+
+- `habr read <article>`: a habr.com link (`/ru|en/articles|news|posts/<number>/`, a company blog's
+  `/ru/companies/<c>/articles/<number>/`, with or without `www.`, a query or an anchor) or the bare number. Other
+  Habr sites (Q&A, Career, Freelance) are not read. `--limit` 0–100 comment threads (default 20; 0: the article
+  alone), `--replies` 0–10 replies under each (default 3), `--sort top|new` (threads by rating, default, or
+  newest first).
+  - One request: the article's public page carries the article and all its comments. A company blog's article
+    asked by its number or a plain link moves to the company's address: that one move is followed after 10 s
+    (habr.com asks 10 s between requests), so such a read takes about 11 s.
+  - The first item is the article (`raw.kind: article`): title, the author's nickname, date, link, hubs, tags,
+    company, reading time; `engagement`: rating, views, bookmarks, comments. Its text is plain text: headings
+    (`##`), lists, quotes (`>`), code as it is, table rows (`a | b`), links as "words (address)", images and
+    formulas named (`[image: …]`, `[formula: …]`). The gate cuts the article at 60 000 characters and says how
+    long it was.
+  - Then the threads (`raw.kind: comment`), each followed by its replies in the thread's order (`raw.kind: reply`,
+    `raw.parent_id`, `raw.depth`); a reply to a reply goes one level deeper and counts against its thread's share.
+    `meta.notes` says how many comments and threads are shown of all; `meta.readable_comments` is the total.
+    A deleted comment stays in its place as `[deleted]` without an author. About people only nicknames.
+  - The answer with comments is usually larger than 20 KB and goes to a file; `--limit 0`, a smaller `--limit` or
+    `--brief` keep it short. Should the 150 s limit of one run end the read (the move, a slow page), the article is
+    lost with it: read again with `--limit 0`.
+  - No article (404) or an article closed in the reader's country (451) is `not_found` and pauses nothing.
+- `habr list <feed>`: `all`, `hub:<alias>`, `company:<alias>`, `user:<alias>` (the author's articles) or the link
+  of such a habr.com page. `--limit` 1–100 (default 20), `--lang ru|en` (default: the link's language, else `ru`).
+  Each item: title, link, the author's nickname (`raw.company` when written for a company), date,
+  `raw.categories`, and the teaser, at most 300 characters. An empty feed is "nothing found" (exit 66).
+- No search: Habr's search is closed to robots. Habr's texts are for personal, non-commercial reading with the
+  author's name and the link kept.
+
 ## Pauses and files
 
 - `rate_limited`, `blocked` and LinkedIn's `auth_failed` pause that source (6 h by default); `blocked` on

@@ -5,8 +5,8 @@
 **English** · [Русский](README.ru.md) · [中文](README.zh.md)
 
 A plugin for [Hermes Agent](https://github.com/NousResearch/hermes-agent) that lets your agent read what people
-say in public: posts on X, Reddit threads and subreddits, Hacker News discussions, Bluesky posts, public Telegram
-channels, App Store reviews, public LinkedIn posts, YouTube search results and comments on a YouTube video.
+say in public: posts on X, Reddit threads and subreddits, Hacker News discussions, Habr articles with their
+comments, Bluesky posts, public Telegram channels, App Store reviews, public LinkedIn posts, YouTube search results and comments on a YouTube video.
 
 You do not need an account, an API key or a paid data service for any of these sources, and the agent does not
 open a browser or sign in anywhere. You ask in plain words; the agent reads the posts, summarizes or quotes
@@ -20,6 +20,7 @@ them, and links to every post it quotes.
 | Reddit | "What do people on Reddit say in this thread: [link]?" · "Read this comment and the replies to it: [link]" · "What has r/Pattaya been posting about lately?" | the post and its highest-scored comments; for a comment link, that comment and its replies; a subreddit's latest posts |
 | Bluesky | "Read this Bluesky post and its replies: [link]" · "What has [handle] posted on Bluesky lately?" | the post with its replies; an author's latest posts, reposts marked |
 | Telegram | "What has the [channel] Telegram channel posted this week?" · "Find posts about visas in [channel]" · "Read this post: [t.me link]" | a public channel's latest posts, posts with your words, or one post |
+| Habr | "Summarize this Habr article and what the comments argue about: [link]" · "What's new in the Python hub on Habr?" | the article as text with its top comment threads; the latest articles of all Habr, a hub, a company blog or an author |
 | Hacker News | "What did people on Hacker News say this month about running AI models on their own computer?" · "Summarize the comments on this Hacker News post: [link]" | matching posts with points and comment counts; one post with its comments |
 | App Store | "Read the latest reviews of [app name or App Store link] in the Thai App Store. What do users complain about most?" | user reviews, newest or most helpful, for the country you name; apps found by name |
 | LinkedIn | "What does this LinkedIn post say: [link]?" | the post and the comments its public page shows |
@@ -52,6 +53,13 @@ command itself.
   the answer says how many. Telegram: only public channels whose owners keep the web preview on; groups,
   comments, private channels and invite links do not work. A channel read goes back at most about 100 posts
   per request.
+- **Habr: articles, comments and feeds, no search.** The agent reads one article from its public page, with the
+  comment threads you ask for (20 by default, by rating or newest first, three replies under each), and the
+  latest articles of all Habr, a hub, a company blog or an author from Habr's RSS feeds. About people only
+  nicknames. Habr's search, Q&A and Career are not read. Habr asks robots to wait 10 seconds between requests:
+  when an article has moved to its company blog's address, the plugin waits that long before the second request.
+  An article over 60 000 characters is cut. Habr's texts are for personal, non-commercial reading with the
+  author's name and the link kept.
 - **Very large Reddit threads come back with a sample of comments.** When the archive cannot load a huge
   discussion in time, you still get the post, but the comments are taken from the first 100 posted, and the
   highest-scored of those are shown (50 by default). Comments posted later are missing, so the answer is
@@ -67,10 +75,10 @@ command itself.
   program [yt-dlp](https://github.com/yt-dlp/yt-dlp) (2025.11.12 or newer for comments) installed on the machine
   where Hermes runs and on `PATH` (the list of folders where the system looks for programs); everything else works
   without it.
-- **Not supported at all:** LinkedIn profiles, Instagram, TikTok, RedNote (Xiaohongshu), Telegram groups. When you ask for one
+- **Not supported at all:** LinkedIn profiles, Instagram, TikTok, RedNote (Xiaohongshu), Telegram groups, Habr search. When you ask for one
   of these, the agent says plainly that this plugin cannot do it, instead of looking for a workaround.
-- **Very long texts are shortened.** A post or X article longer than 8000 characters (a comment longer than
-  6000) is cut, with a marker saying so; a very long article is not read whole.
+- **Very long texts are shortened.** A post or X article longer than 8000 characters (a Habr article longer than
+  60 000, a comment longer than 6000) is cut, with a marker saying so; a very long article is not read whole.
 
 ## Install
 
@@ -130,28 +138,32 @@ out or get wrong simply keeps its default:
 - `keep_result_days`: how many days those files are kept.
 - `timeout_seconds`: the time limit for one read.
 - `channels_off`: sources this installation should not use. Valid names: `"hn"`, `"x"`, `"reddit"`,
-  `"appstore"`, `"linkedin"`, `"youtube"`, `"bluesky"`, `"telegram"`; for example `["linkedin", "youtube"]`.
+  `"appstore"`, `"linkedin"`, `"youtube"`, `"bluesky"`, `"telegram"`, `"habr"`; for example `["linkedin", "youtube"]`.
 
 ## Disclosure: what the plugin sends, writes and runs
 
 - **Network.** What leaves your machine: the public link or ID you give (of a post, thread, HN story or app),
   a subreddit's name, a Bluesky handle or DID, a Telegram channel's name and post number, search words (for HN,
-  App Store, YouTube and Telegram search), the ID of a YouTube video whose comments you ask for, and the options
+  App Store, YouTube and Telegram search), the ID of a YouTube video whose comments you ask for, a Habr article's
+  number or the alias of a Habr hub, company blog or author, and the options
   of the request, such as the App Store country, a date range or how many posts; to fill in YouTube channel
   names, also the video links from the search results.
   It goes only to these hosts: hn.algolia.com, news.ycombinator.com (poll pages), api.fxtwitter.com,
   cdn.syndication.twimg.com (X's public embed endpoint; fallback when FxTwitter cannot find a post: `x read`,
   `x thread`, `x replies`), api.vxtwitter.com (fallback for single posts: `x read`),
   arctic-shift.photon-reddit.com, public.api.bsky.app (Bluesky's public API, read without signing in), t.me
-  (Telegram channels' public web preview), itunes.apple.com, www.linkedin.com and www.youtube.com (search and comments
+  (Telegram channels' public web preview), habr.com (articles' public pages and RSS feeds), itunes.apple.com,
+  www.linkedin.com and www.youtube.com (search and comments
   through your own `yt-dlp`: for comments it opens the video's page and asks YouTube's own web API on
   www.youtube.com for the video and its comment pages, and skips the video streams; channel names the results page left out are looked up directly at
   www.youtube.com/oembed, with the video links from the results). HN, App Store and YouTube oEmbed requests may follow
   the redirects those services answer with (a redirect is the service saying "ask at this other address
-  instead"); requests to X's hosts, Arctic Shift, Bluesky, Telegram and LinkedIn never follow one.
+  instead"); requests to X's hosts, Arctic Shift, Bluesky, Telegram and LinkedIn never follow one. Habr requests
+  follow only Habr's move of an article to its company blog's address on habr.com, after waiting 10 seconds, as
+  habr.com's robots.txt asks between requests.
 - **How the plugin introduces itself.** Every web request carries a User-Agent: a short line that tells the
   site which program is asking. Requests to FxTwitter, X's embed endpoint, vxtwitter, Arctic Shift, Bluesky,
-  Telegram and LinkedIn name this plugin in their User-Agent; HN, App Store and oEmbed requests carry Python's default
+  Telegram, Habr and LinkedIn name this plugin in their User-Agent; HN, App Store and oEmbed requests carry Python's default
   User-Agent, and `yt-dlp` its own.
 - **Proxies.** Proxy environment variables are not passed on; a proxy set in the operating system may still
   apply.
@@ -169,7 +181,8 @@ out or get wrong simply keeps its default:
   folder is the working folder). The maintainer-only scripts in `tools/` (vendor sync from a local clone, the
   CI canary that uses `gh`) are never run by the skill.
 - **Unofficial routes.** FxTwitter, vxtwitter, Arctic Shift, LinkedIn's public post page, Telegram channels'
-  web preview and YouTube's pages read by `yt-dlp` (search results, a video's page and comments) are not official APIs of X, Reddit, LinkedIn, Telegram or YouTube. They can change, slow down or stop at any
+  web preview, Habr's article pages (the plugin reads the data the page carries for the browser) and YouTube's
+  pages read by `yt-dlp` (search results, a video's page and comments) are not official APIs of X, Reddit, LinkedIn, Telegram, Habr or YouTube. They can change, slow down or stop at any
   time, and their terms apply to you. The Reddit data is an archive copy and can lag behind the live thread.
 - **Present but unreachable.** The vendored files (copied in from the upstream project, see below) for YouTube
   and LinkedIn also contain a transcript reader and a profile reader (public, logged-out routes). The plugin
@@ -185,7 +198,7 @@ out or get wrong simply keeps its default:
 
 The agent never runs the reading code directly. It calls `read.py`, **the gate**:
 
-1. The arguments are checked against the plugin's own table of sixteen actions and their flags. Anything else
+1. The arguments are checked against the plugin's own table of eighteen actions and their flags. Anything else
    is refused before any request is made. The argument list is rebuilt by the gate, so a search word that
    starts with `-` cannot become a flag.
 2. The reader runs in a separate Python process in isolated mode, from the plugin's own folder, with a short
@@ -194,7 +207,8 @@ The agent never runs the reading code directly. It calls `read.py`, **the gate**
    sources keep working. A block of `youtube comments` pauses only that action, not YouTube search. `read.py doctor --reset` lifts the pauses; the skill tells the agent to run it only
    when the user asks.
 4. Text from posts is cleaned of invisible, direction-changing and control characters and terminal escapes,
-   and very long fields are cut with a marker (posts at 8000 characters, comments at 6000).
+   and very long fields are cut with a marker (posts at 8000 characters, a Habr article at 60 000, comments at
+   6000).
 5. Every answer says which route was tried and how it went (`meta.sources`), and marks data that came with
    failures as `meta.partial`. An answer over the size limit is saved to a file the agent reads; stdout stays
    one small, valid JSON line.
@@ -210,6 +224,7 @@ The agent never runs the reading code directly. It calls `read.py`, **the gate**
 | `reddit read` (by link or post ID), `reddit list` (a subreddit's latest posts) | Arctic Shift, a public Reddit archive |
 | `bluesky read`, `bluesky feed` | Bluesky's public API (public.api.bsky.app), without signing in |
 | `telegram read`, `telegram search` | public channels' web preview on t.me |
+| `habr read`, `habr list` | an article's public page on habr.com; Habr's RSS feeds |
 | `appstore search`, `appstore read` | Apple's iTunes Search and review feeds |
 | `linkedin read` (one public post) | the post's public page |
 | `youtube search`, `youtube comments` | your own `yt-dlp`, if installed |
@@ -228,6 +243,8 @@ read.py bluesky read https://bsky.app/profile/<handle>/post/<id> --replies 20
 read.py bluesky feed @<handle> --limit 20
 read.py telegram read @<channel> --limit 30
 read.py telegram search <channel> "visa run"
+read.py habr read https://habr.com/ru/articles/<id>/ --limit 10 --replies 2
+read.py habr list hub:python --limit 10
 read.py appstore read 324715238 --country th --sort helpful --limit 20
 read.py linkedin read https://www.linkedin.com/posts/<post-slug>
 read.py youtube search "local llm" --limit 5

@@ -71,7 +71,7 @@
   <rect x="300" y="125" width="220" height="130" rx="6" fill="#0f172a"/>
   <rect x="300" y="125" width="220" height="130" rx="6" fill="rgba(8,51,68,0.4)" stroke="#22d3ee" stroke-width="1.5"/>
   <text x="410" y="146" fill="white" font-size="11" font-weight="600" text-anchor="middle">read.py — the gate</text>
-  <text x="410" y="162" fill="#94a3b8" font-size="9" text-anchor="middle">own table of 16 actions</text>
+  <text x="410" y="162" fill="#94a3b8" font-size="9" text-anchor="middle">own table of 18 actions</text>
   <text x="410" y="176" fill="#94a3b8" font-size="9" text-anchor="middle">argv rebuilt, values after --</text>
   <text x="410" y="190" fill="#94a3b8" font-size="9" text-anchor="middle">pause per source on refusal</text>
   <text x="410" y="204" fill="#94a3b8" font-size="9" text-anchor="middle">large answer → file</text>
@@ -83,8 +83,8 @@
   <rect x="300" y="290" width="220" height="90" rx="6" fill="rgba(6,78,59,0.4)" stroke="#34d399" stroke-width="1.5"/>
   <text x="410" y="312" fill="white" font-size="11" font-weight="600" text-anchor="middle">entry.py — reader process</text>
   <text x="410" y="330" fill="#94a3b8" font-size="9" text-anchor="middle">python -I · no stdin · time limit</text>
-  <text x="410" y="344" fill="#94a3b8" font-size="9" text-anchor="middle">registers the same 16 actions</text>
-  <text x="410" y="358" fill="#94a3b8" font-size="8" text-anchor="middle">adapters: x, reddit, bluesky, telegram, youtube</text>
+  <text x="410" y="344" fill="#94a3b8" font-size="9" text-anchor="middle">registers the same 18 actions</text>
+  <text x="410" y="358" fill="#94a3b8" font-size="7" text-anchor="middle">adapters: x, reddit, bluesky, telegram, youtube, habr</text>
   <text x="410" y="372" fill="#94a3b8" font-size="9" text-anchor="middle">one JSON envelope back</text>
 
   <!-- vendor -->
@@ -116,45 +116,50 @@
   </g>
 
   <!-- services -->
-  <rect x="830" y="125" width="360" height="44" rx="6" fill="#0f172a"/>
-  <rect x="830" y="125" width="360" height="44" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1.2"/>
-  <text x="845" y="143" fill="white" font-size="10" font-weight="600">Hacker News · search, read</text>
-  <text x="845" y="158" fill="#94a3b8" font-size="8">hn.algolia.com, news.ycombinator.com</text>
+  <rect x="830" y="125" width="360" height="42" rx="6" fill="#0f172a"/>
+  <rect x="830" y="125" width="360" height="42" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1.2"/>
+  <text x="845" y="142" fill="white" font-size="10" font-weight="600">Hacker News · search, read</text>
+  <text x="845" y="156" fill="#94a3b8" font-size="8">hn.algolia.com, news.ycombinator.com</text>
 
-  <rect x="830" y="183" width="360" height="44" rx="6" fill="#0f172a"/>
-  <rect x="830" y="183" width="360" height="44" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1.2"/>
-  <text x="845" y="201" fill="white" font-size="10" font-weight="600">X · read, thread, replies</text>
-  <text x="845" y="216" fill="#94a3b8" font-size="8">api.fxtwitter.com (+ cdn.syndication.twimg.com, api.vxtwitter.com)</text>
+  <rect x="830" y="175" width="360" height="42" rx="6" fill="#0f172a"/>
+  <rect x="830" y="175" width="360" height="42" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1.2"/>
+  <text x="845" y="192" fill="white" font-size="10" font-weight="600">X · read, thread, replies</text>
+  <text x="845" y="206" fill="#94a3b8" font-size="8">api.fxtwitter.com (+ cdn.syndication.twimg.com, api.vxtwitter.com)</text>
 
-  <rect x="830" y="241" width="360" height="44" rx="6" fill="#0f172a"/>
-  <rect x="830" y="241" width="360" height="44" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1.2"/>
-  <text x="845" y="259" fill="white" font-size="10" font-weight="600">Reddit · thread by link, subreddit list</text>
-  <text x="845" y="274" fill="#94a3b8" font-size="8">arctic-shift.photon-reddit.com (archive copy)</text>
+  <rect x="830" y="225" width="360" height="42" rx="6" fill="#0f172a"/>
+  <rect x="830" y="225" width="360" height="42" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1.2"/>
+  <text x="845" y="242" fill="white" font-size="10" font-weight="600">Reddit · thread by link, subreddit list</text>
+  <text x="845" y="256" fill="#94a3b8" font-size="8">arctic-shift.photon-reddit.com (archive copy)</text>
 
-  <rect x="830" y="299" width="360" height="44" rx="6" fill="#0f172a"/>
-  <rect x="830" y="299" width="360" height="44" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1.2"/>
-  <text x="845" y="317" fill="white" font-size="10" font-weight="600">App Store · search, reviews</text>
-  <text x="845" y="332" fill="#94a3b8" font-size="8">itunes.apple.com</text>
+  <rect x="830" y="275" width="360" height="42" rx="6" fill="#0f172a"/>
+  <rect x="830" y="275" width="360" height="42" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1.2"/>
+  <text x="845" y="292" fill="white" font-size="10" font-weight="600">App Store · search, reviews</text>
+  <text x="845" y="306" fill="#94a3b8" font-size="8">itunes.apple.com</text>
 
-  <rect x="830" y="357" width="360" height="44" rx="6" fill="#0f172a"/>
-  <rect x="830" y="357" width="360" height="44" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1.2"/>
-  <text x="845" y="375" fill="white" font-size="10" font-weight="600">LinkedIn · one public post</text>
-  <text x="845" y="390" fill="#94a3b8" font-size="8">www.linkedin.com (one page, no cookies)</text>
+  <rect x="830" y="325" width="360" height="42" rx="6" fill="#0f172a"/>
+  <rect x="830" y="325" width="360" height="42" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1.2"/>
+  <text x="845" y="342" fill="white" font-size="10" font-weight="600">LinkedIn · one public post</text>
+  <text x="845" y="356" fill="#94a3b8" font-size="8">www.linkedin.com (one page, no cookies)</text>
 
-  <rect x="830" y="415" width="360" height="44" rx="6" fill="#0f172a"/>
-  <rect x="830" y="415" width="360" height="44" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1.2"/>
-  <text x="845" y="433" fill="white" font-size="10" font-weight="600">YouTube · search, comments</text>
-  <text x="845" y="448" fill="#94a3b8" font-size="8">your own yt-dlp → www.youtube.com; www.youtube.com/oembed</text>
+  <rect x="830" y="375" width="360" height="42" rx="6" fill="#0f172a"/>
+  <rect x="830" y="375" width="360" height="42" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1.2"/>
+  <text x="845" y="392" fill="white" font-size="10" font-weight="600">YouTube · search, comments</text>
+  <text x="845" y="406" fill="#94a3b8" font-size="8">your own yt-dlp → www.youtube.com; www.youtube.com/oembed</text>
 
-  <rect x="830" y="473" width="360" height="44" rx="6" fill="#0f172a"/>
-  <rect x="830" y="473" width="360" height="44" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1.2"/>
-  <text x="845" y="491" fill="white" font-size="10" font-weight="600">Bluesky · post with replies, author feed</text>
-  <text x="845" y="506" fill="#94a3b8" font-size="8">public.api.bsky.app (public API, not signed in)</text>
+  <rect x="830" y="425" width="360" height="42" rx="6" fill="#0f172a"/>
+  <rect x="830" y="425" width="360" height="42" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1.2"/>
+  <text x="845" y="442" fill="white" font-size="10" font-weight="600">Bluesky · post with replies, author feed</text>
+  <text x="845" y="456" fill="#94a3b8" font-size="8">public.api.bsky.app (public API, not signed in)</text>
 
-  <rect x="830" y="531" width="360" height="44" rx="6" fill="#0f172a"/>
-  <rect x="830" y="531" width="360" height="44" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1.2"/>
-  <text x="845" y="549" fill="white" font-size="10" font-weight="600">Telegram · public channels, search, one post</text>
-  <text x="845" y="564" fill="#94a3b8" font-size="8">t.me (channels' public web preview)</text>
+  <rect x="830" y="475" width="360" height="42" rx="6" fill="#0f172a"/>
+  <rect x="830" y="475" width="360" height="42" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1.2"/>
+  <text x="845" y="492" fill="white" font-size="10" font-weight="600">Habr · article with comments, feeds</text>
+  <text x="845" y="506" fill="#94a3b8" font-size="8">habr.com (article pages, RSS feeds)</text>
+
+  <rect x="830" y="525" width="360" height="42" rx="6" fill="#0f172a"/>
+  <rect x="830" y="525" width="360" height="42" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1.2"/>
+  <text x="845" y="542" fill="white" font-size="10" font-weight="600">Telegram · public channels, search, one post</text>
+  <text x="845" y="556" fill="#94a3b8" font-size="8">t.me (channels' public web preview)</text>
 
   <!-- not shipped -->
   <rect x="20" y="590" width="500" height="110" rx="8" fill="#0f172a"/>

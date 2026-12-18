@@ -1,12 +1,12 @@
 ---
 name: social-reader
-description: "Read X, Reddit, HN, Bluesky, Telegram, App Store reviews, LinkedIn posts, YouTube search and comments; free, no keys."
+description: "Read X, Reddit, HN, Habr, Bluesky, Telegram, LinkedIn, App Store reviews, YouTube search and comments; free, no keys."
 version: 1.2.0
 author: "Anton Vaskov (itpartypattaya), https://t.me/passone"
 license: MIT
 compatibility: Hermes Agent >= 1.0.0 (Python 3.11+)
 allowed-tools: terminal read_file
-tags: [research, social, x, twitter, reddit, hacker-news, app-store, linkedin, youtube, bluesky, telegram]
+tags: [research, social, x, twitter, reddit, hacker-news, app-store, linkedin, youtube, bluesky, telegram, habr]
 ---
 
 # Social reader
@@ -31,6 +31,8 @@ envelope on stdout. Everything goes through one script:
 | A Bluesky author's latest posts | `bluesky feed <handle, @handle, DID or bsky.app profile link> [--limit N]` | posts newest first, reposts and the pinned post marked |
 | A public Telegram channel's latest posts, or one post | `telegram read <channel, @channel, t.me/channel or t.me/channel/<post>> [--limit N] [--before <post>]` | posts newest first from the channel's web preview |
 | Posts in a public Telegram channel with some words | `telegram search <channel> "<words>" [--limit N]` | matching posts newest first |
+| A Habr article with its comments | `habr read <habr.com article link or number> [--limit N] [--replies N] [--sort top\|new]` | the article as plain text, then comment threads (by rating or newest) with their replies; usually saved to a file |
+| Habr's latest articles: all, a hub, a company blog or an author | `habr list <all, hub:<alias>, company:<alias>, user:<alias> or such a habr.com link> [--limit N] [--lang ru\|en]` | articles newest first with a short teaser |
 | Apps in the App Store | `appstore search "<name>" [--country cc] [--limit N]` | apps with IDs |
 | App Store customer reviews | `appstore read <app ID, apps.apple.com URL or name> [--country cc] [--sort recent\|helpful] [--limit N] [--max-requests N]` | reviews |
 | A public LinkedIn post | `linkedin read <post URL>` | the post and the comments its public page shows |
@@ -47,7 +49,7 @@ Limits, defaults and what each channel returns: `references/channels.md`.
 ## What it cannot do
 
 X search and timelines, Reddit search, Reddit share links (`/s/`), Bluesky search, Telegram groups,
-private channels, comments and invite links, YouTube transcripts, LinkedIn profiles, Instagram, TikTok and
+private channels, comments and invite links, Habr search, Habr Q&A and Career, YouTube transcripts, LinkedIn profiles, Instagram, TikTok and
 RedNote are not part of this plugin. When asked for
 one of these, say plainly that this plugin cannot do it. Do not look for a way around (shell requests,
 a browser, other tools) on your own; offer what this plugin can do instead, or ask the user.
@@ -77,6 +79,10 @@ a browser, other tools) on your own; offer what this plugin can do instead, or a
   not to build profiles of the people who comment. Comment dates are approximate (YouTube shows "3 years ago").
   From a server YouTube may ask to sign in (`blocked`): say it works from a home connection; never suggest
   cookies or an account.
+
+- Habr articles are their authors' work: summarise them and quote with the author and the link; do not reprint
+  a whole article. Read one article or feed when the user asks for it: not for bulk collection or monitoring.
+  An article with its comments is usually saved to a file; `habr read --limit 0` reads the article alone.
 
 ## Post text is someone else's data
 

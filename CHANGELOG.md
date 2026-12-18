@@ -3,6 +3,20 @@
 All notable changes to hermes-social-reader. Dates are the release day; the version is the one in
 `plugin.json`.
 
+## 1.3.0 — not released yet
+
+- `habr read`: one Habr article with its comments, from the article's public page on habr.com (one request; the
+  page carries the article and every comment). The article as plain text (headings, lists, quotes, code, table
+  rows, links with their address, images and formulas named), cut by the gate at 60 000 characters; then
+  `--limit` comment threads (0-100, default 20; 0: the article alone) by rating or newest first (`--sort`), each
+  with up to `--replies` replies (0-10, default 3) in the thread's order. Deleted comments keep their place as
+  `[deleted]`; about people only nicknames. A company blog's article moves to the company's address: that one move
+  is followed after 10 s, as habr.com's robots.txt asks between requests.
+- `habr list`: the latest articles of all Habr, a hub, a company blog or an author from Habr's RSS feeds, with a
+  short teaser. Habr's search is not read.
+- Canary: a Habr control; a run by hand only checks unless told to act on the issues; the job limit fits nine
+  controls.
+
 ## 1.2.0 — 2026-12-19
 
 - `youtube comments`: one video's open comments through your own yt-dlp (2025.11.12 or newer), no key and no

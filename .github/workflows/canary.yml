@@ -12,6 +12,11 @@ on:
   schedule:
     - cron: "23 3 * * 1"
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Check only: print what would happen to the issues, open or close none"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -25,9 +30,9 @@ concurrency:
 jobs:
   canary:
     runs-on: ubuntu-24.04
-    # Worst case, every control timing out twice: 2 x (3 x 180 + 360 + 30) s + a 300 s pause = 36 min
+    # Worst case, every control timing out twice: 2 x (6 x 180 + 2 x 360 + 30) s + a 300 s pause = 66 min
     # (timeouts in tools/canary.py; tests/test_canary.py checks this sum fits with 3 min for setup and gh).
-    timeout-minutes: 65
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,4 +43,6 @@ jobs:
       - name: Live controls
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python tools/canary.py
+          # A run by hand checks only unless dry_run is unticked; the weekly run acts on the issues.
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: python tools/canary.py $DRY_RUN

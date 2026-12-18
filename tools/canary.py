@@ -46,8 +46,8 @@ REDDIT_TIMEOUT = 360
 FETCH_TIMEOUT = 30
 # Each attempt gets a fresh HERMES_HOME with these settings: the whole answer on stdout, never in a file.
 GATE_SETTINGS = {"inline_limit_bytes": 10_000_000}
-# Worst case, every control timing out twice: 2 × (5 × 180 + 2 × 360 + 30) + 300 s pause = 3600 s = 60 min;
-# canary.yml gives the job 65 minutes (tests/test_canary.py checks the sum, with setup, against it).
+# Worst case, every control timing out twice: 2 × (6 × 180 + 2 × 360 + 30) + 300 s pause = 3960 s = 66 min,
+# plus about 3 min for setup and gh; canary.yml gives the job 75 minutes (tests/test_canary.py checks the sum).
 
 
 @dataclass(frozen=True)
@@ -77,6 +77,8 @@ BLUESKY_POST = "3l6oveex3ii2l"   # the official account's pinned welcome post
 BLUESKY_ID = f"at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.post/{BLUESKY_POST}"
 TELEGRAM_POST = "telegram/460"   # the official channel's post on 13 years of Telegram features (2026-08-26)
 REDDIT_LIST = "python"           # steady and mid-size; AskReddit-size lists time out more often
+HABR_ARTICLE = "1120336"         # a company blog's article with comments (2026-12-18), small enough to read fast
+HABR_URL = f"https://habr.com/ru/companies/yandex/articles/{HABR_ARTICLE}/"
 
 CONTROLS = (
     Control("hn", HN_ITEM, argv=("hn", "read", HN_ITEM, "--comments", "0")),
@@ -91,6 +93,9 @@ CONTROLS = (
                                          "--replies", "0")),
     Control("telegram", TELEGRAM_POST, argv=("telegram", "read", f"https://t.me/{TELEGRAM_POST}"),
             expect_text="13 years of Telegram features"),
+    # The article and at least one comment: both come from the article's public page.
+    Control("habr", HABR_ARTICLE, argv=("habr", "read", HABR_URL, "--limit", "1", "--replies", "0"),
+            expect_text="Cache", min_items=2),
     # Fresh posts, so no fixed one: posts of this subreddit, from the archive (the gate retries its timeout).
     Control("reddit_list", "", argv=("reddit", "list", REDDIT_LIST, "--limit", "5"), id_prefix="t3_",
             url_part=f"/r/{REDDIT_LIST}/", expect_backend="arctic-shift", timeout=REDDIT_TIMEOUT),
