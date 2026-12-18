@@ -99,11 +99,12 @@ Read this when a result looks incomplete or a command is refused. Commands start
   Dates are approximate (from "3 weeks ago"). No transcripts in this plugin.
 - `youtube comments <video link or ID>`: watch, youtu.be, Shorts, live and embed links, or the 11-character ID.
   `--limit` 1–50 top-level comments (default 20), `--replies` 0–5 replies under each (default 3), `--sort top|new`
-  (default `top`, YouTube's order); never more than 100 comments in all. Needs `yt-dlp` 2025.11.12 or newer.
+  (default `top`, YouTube's order); never more than 100 comments in all, replies included: past that, replies
+  stop at the cap and later comments come with fewer (`meta.notes` says so). Needs `yt-dlp` 2025.11.12 or newer.
   - The first item is the video (`raw.kind: video`): title, channel, upload day, views, and the first 500
     characters of its description. Then the comments in YouTube's order (`raw.kind: comment`), each followed by
     its replies (`raw.kind: reply`, `raw.parent_id`, `raw.depth`: a reply to a reply is one level deeper).
-  - About each commenter only the name YouTube displays. `published_at` is a day worked out from "3 years ago"
+  - About each commenter only the @handle YouTube shows (no channel ID, link or picture). `published_at` is a day worked out from "3 years ago"
     (`raw.time_text` keeps YouTube's words); likes are rounded by YouTube ("1.2K"). `raw.pinned`,
     `raw.by_uploader`, `raw.hearted`, `raw.edited` mark what the page marks. YouTube does not say how many
     comments a video has in all.

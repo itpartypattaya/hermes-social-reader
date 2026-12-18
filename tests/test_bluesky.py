@@ -722,3 +722,40 @@ def test_an_owner_hiding_on_a_later_page_still_refuses_the_whole_feed(capsys):
     code, result = run(["bluesky", "feed", "--limit", "5", "--", "hidden.example.com"], capsys, api)
     assert len(api.urls) == 2
     assert code == 1 and result["error"]["code"] == "not_found" and not result["items"]
+
+
+# --- code review 19.12.2026 (Antigravity Neon, Fable 5.2) -------------------------------------------------
+
+def test_an_owner_hiding_on_the_first_page_is_refused_after_one_request(capsys):
+    # F) the refusal is certain after page 1: no more pages are read.
+    hidden = owners_feed(own_post=True, open_repost=False)
+    api = Pages({None: (200, {**hidden, "cursor": "c1"}), "c1": (200, page(["p1"], "c2")), "c2": (200, page(["p2"]))})
+    code, result = run(["bluesky", "feed", "--limit", "5", "--", "hidden.example.com"], capsys, api)
+    assert code == 1 and result["error"]["code"] == "not_found" and len(api.urls) == 1
+
+
+def test_a_page_without_a_readable_post_stops_with_a_note(capsys):
+    pages = {None: (200, page(["p1"], "c1")), "c1": (200, {"feed": [{"post": None}, {}], "cursor": "c2"}),
+             "c2": (200, page(["p2"]))}
+    code, result, api = paged_feed(capsys, pages, "--limit", "5")
+    assert code == 0 and ids(result) == ["p1"] and len(api.urls) == 2
+    assert any("Stopped" in n for n in result["meta"]["notes"])
+
+
+def test_a_rate_limit_on_a_later_page_keeps_the_posts_marks_them_partial_and_pauses(tmp_path):
+    class PagedReader:
+        calls = 0
+
+        def __call__(self, argv, env, timeout):
+            self.calls += 1
+            api = Pages({None: (200, page(["p1", "p2"], "c1")), "c1": (429, {"error": "RateLimitExceeded"})})
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = entry.main(argv, entry.Context(environ={}, transport=api, sleep=no_sleep))
+            return code, out.getvalue().encode()
+
+    result, code = gate_run(["bluesky", "feed", "--limit", "5", "bsky.app"], tmp_path, PagedReader())
+    assert [i["id"].rsplit("/", 1)[1] for i in result["items"]] == ["p1", "p2"]
+    assert result["error"]["code"] == "rate_limited" and result["meta"]["partial"] is True
+    state = json.loads((tmp_path / "cache" / gate.NAME / "state.json").read_text(encoding="utf-8"))
+    assert set(state["stops"]) == {"bluesky"}

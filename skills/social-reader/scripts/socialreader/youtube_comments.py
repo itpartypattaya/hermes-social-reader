@@ -103,30 +103,40 @@ def _has(text, phrases) -> bool:
     return any(phrase in low for phrase in phrases)
 
 
-def _classify(result) -> tuple[str, str]:
-    """Code and message for a run that exited non-zero; the age check comes before the block phrases, which share
+def _judge(text) -> tuple[str, str] | None:
+    """What YouTube's words in `text` mean, or None. The age check comes before the block phrases, which share
     "sign in to confirm"."""
+    if _has(text, _RATE_LIMIT):
+        return "rate_limited", "YouTube rate limit (HTTP 429); stopped without retrying"
+    if _has(text, _AGE_CHECK):
+        return "upstream_error", "age-restricted video: YouTube asks to sign in"
+    if _has(text, _GONE):
+        return "not_found", "YouTube has no such video to show (removed, private or never published)"
+    if _has(text, _BLOCK):
+        return "blocked", BLOCKED
+    return None
+
+
+def _classify(result) -> tuple[str, str]:
+    """Code and message for a run that exited non-zero, read from its ERROR lines: on a server every run also
+    warns that the player asked to sign in, which says nothing about why this run failed."""
     err = result.stderr
     if "no such option" in err.lower() and "--no-js-runtimes" in err:
         return "config", f"this yt-dlp is too old to read comments: update yt-dlp to {MIN_YTDLP} or newer"
-    if _has(err, _RATE_LIMIT):
-        return "rate_limited", "YouTube rate limit (HTTP 429); stopped without retrying"
-    if _has(err, _AGE_CHECK):
-        return "upstream_error", "age-restricted video: YouTube asks to sign in"
-    if _has(err, _BLOCK):
-        return "blocked", BLOCKED
-    if _has(err, _GONE):
-        return "not_found", "YouTube has no such video to show (removed, private or never published)"
+    errors = [line for line in err.splitlines() if line.startswith("ERROR:")]
+    judged = _judge("\n".join(errors) if errors else err)
+    if judged:
+        return judged
     message = f"yt-dlp exited with code {result.code}"
-    tail = _tail(err)
+    tail = _tail(errors[-1] if errors else err)
     return "upstream_error", f"{message}: {tail}" if tail else message
 
 
 def _tail(stderr) -> str:
-    """The end of stderr without addresses, and without it at all when it gives advice about cookies."""
+    """The last line of `stderr` without addresses, its end only; nothing when it gives advice about cookies."""
     lines = [line for line in stderr.splitlines() if line.strip()]
-    tail = _URL.sub("<url>", lines[-1] if lines else "").strip()[-ERROR_TAIL:]
-    return "" if "cookie" in tail.lower() else tail
+    last = _URL.sub("<url>", lines[-1] if lines else "").strip()
+    return "" if "cookie" in last.lower() else last[-ERROR_TAIL:]
 
 
 def _warnings(stderr) -> list[str]:
@@ -141,19 +151,17 @@ def _info(result, video_id) -> dict:
         info = None
     if not isinstance(info, dict):
         raise _Failed("upstream_error", "yt-dlp printed something that is not one JSON object")
-    warned = " ".join(_warnings(result.stderr))
-    if _has(warned, _GONE):  # with --ignore-no-formats-error a missing video still exits 0
-        raise _Failed("not_found", "YouTube has no such video to show (removed, private or never published)")
     returned = info.get("id")
     if returned != video_id:
         if isinstance(returned, str) and parse_video(returned) == returned:
             raise _Failed("url_mismatch", f"asked for video {video_id}, yt-dlp returned {returned}",
                           rejected=[{"url": WATCH + returned, "reason": "url_mismatch"}])
         raise _Failed("url_mismatch", f"asked for video {video_id}, yt-dlp returned an answer without a video ID")
-    if not isinstance(info.get("channel"), str) or not info["channel"]:  # a placeholder, not a video page
-        if _has(result.stderr, _BLOCK):
-            raise _Failed("blocked", BLOCKED)
-        raise _Failed("upstream_error", "YouTube returned no details for this video; try again later")
+    if not isinstance(info.get("channel"), str) or not info["channel"]:
+        # A placeholder, not a video page: with --ignore-no-formats-error a missing, refused or age-restricted video
+        # still exits 0. Its warnings say which.
+        raise _Failed(*(_judge("\n".join(_warnings(result.stderr)))
+                        or ("upstream_error", "YouTube returned no details for this video; try again later")))
     return info
 
 
@@ -178,9 +186,14 @@ def _items(info, video_id, limit, replies, stderr, notes) -> tuple[list[dict], s
                   "comment is followed by its replies (raw.parent_id).", DATES, NO_TOTAL]
         if skipped:
             notes.append(f"Skipped {skipped} unreadable comments (a repeat, a reply without its comment, or no text).")
-    about = [w for w in _warnings(stderr) if "comment" in w.lower() and "comments are turned off" not in w.lower()]
+        if limit * (1 + replies) > MAX_TOTAL:
+            notes.append(f"At most {MAX_TOTAL} comments in all, replies included: replies are shown only until that "
+                         "cap, so later comments may come with fewer replies than asked.")
+    warned = [" ".join(_URL.sub("<url>", w).split()) for w in _warnings(stderr)]
+    about = [w for w in warned if "comment" in w.lower() and "comments are turned off" not in w.lower()]
     if about:
-        notes.append("yt-dlp warned about the comments: " + " ".join(_URL.sub("<url>", about[0]).split())[:ERROR_TAIL])
+        notes.append("yt-dlp warned about the comments (details left out)." if "cookie" in about[0].lower()
+                     else "yt-dlp warned about the comments: " + about[0][:ERROR_TAIL])
         truncated = truncated or "comments_warning"
     return items, truncated
 
@@ -191,7 +204,8 @@ def _video(info, video_id, notes) -> dict:
         notes.append(f"The video's description is cut to its first {DESCRIPTION_CHARS} characters.")
     views = info.get("view_count")
     return env.item(id=video_id, url=WATCH + video_id, title=_text(info.get("title")), author=info["channel"],
-                    published_at=_day(info.get("upload_date")), text=description[:DESCRIPTION_CHARS] or None,
+                    published_at=_day(info.get("upload_date")) or _from_timestamp(info.get("timestamp")),
+                    text=description[:DESCRIPTION_CHARS] or None,
                     source=CHANNEL, engagement={"views": views} if _count(views) else None, raw={"kind": "video"})
 
 
@@ -220,7 +234,7 @@ def _comments(raw, video_id, limit, replies) -> tuple[list[dict], int]:
                 continue
             under[root] = under.get(root, 0) + 1
             placed[cid] = (root, depth + 1)
-        elif parent in placed:  # under a comment the cap left out
+        elif isinstance(parent, str) and parent in placed:  # under a comment the cap left out
             placed[cid] = (None, 0)
             continue
         else:  # a reply whose comment is not in the answer at all
@@ -249,7 +263,7 @@ def _text(value):
 
 
 def _count(value) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool)
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
 
 
 def _from_timestamp(value):

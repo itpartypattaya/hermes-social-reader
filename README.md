@@ -59,7 +59,8 @@ command itself.
 - **Only part of the comments, sometimes.** LinkedIn's public page shows only some comments. X can stop
   returning replies or a thread early; the agent says when that happened.
 - **YouTube: search and comments, no transcripts.** Search gives a list of videos; for one video the agent
-  reads up to 100 comments with their replies and the start of the video's description. Dates are approximate
+  reads up to 100 comments in all, replies included, and the start of the video's description. About each
+  commenter it gets the @handle YouTube shows, with no channel ID, link or picture. Dates are approximate
   ("3 weeks ago"), likes are rounded by YouTube ("1.2K"), and YouTube does not say how many comments there are in
   all. From a server or a data centre YouTube may ask to sign in before showing comments: the agent then says so
   and does not try again for a while, while search goes on. From a home connection it works. Both need the free
@@ -104,7 +105,8 @@ python3 ~/.hermes/plugins/hermes-social-reader/skills/social-reader/scripts/read
 requests from you, wait". When a source refuses like this, the plugin pauses that source, for six hours by
 default, so the agent does not keep knocking. Other sources keep working, and the agent tells you when the
 pause ends. On X, a FxTwitter rate limit pauses every X action, even if a fallback route still read the post
-that time; other FxTwitter errors pause nothing. The pause ends by itself. To lift it early, ask your agent to
+that time; other FxTwitter errors pause nothing. When YouTube asks a server to sign in before showing comments,
+only `youtube comments` pauses; YouTube search keeps working. The pause ends by itself. To lift it early, ask your agent to
 reset it (it never does so on its own), or run the command above with `doctor --reset`. A reset clears only
 the plugin's pause: the service may still refuse.
 
@@ -189,7 +191,7 @@ The agent never runs the reading code directly. It calls `read.py`, **the gate**
 2. The reader runs in a separate Python process in isolated mode, from the plugin's own folder, with a short
    list of environment variables (no proxy variables, no keys or tokens), no standard input and a time limit.
 3. Refusals (rate limit, block, LinkedIn's sign-in wall) pause that source, for six hours by default; other
-   sources keep working. `read.py doctor --reset` lifts the pauses; the skill tells the agent to run it only
+   sources keep working. A block of `youtube comments` pauses only that action, not YouTube search. `read.py doctor --reset` lifts the pauses; the skill tells the agent to run it only
    when the user asks.
 4. Text from posts is cleaned of invisible, direction-changing and control characters and terminal escapes,
    and very long fields are cut with a marker (posts at 8000 characters, comments at 6000).

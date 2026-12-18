@@ -6,9 +6,10 @@ All notable changes to hermes-social-reader. Dates are the release day; the vers
 ## Unreleased
 
 - `youtube comments`: one video's open comments through your own yt-dlp (2025.11.12 or newer), no key and no
-  cookies. The video first (the start of its description), then up to 100 comments with their replies, threads
-  kept (a reply to a reply goes one level deeper). Commenters' display names only; dates are days worked out
-  from "3 years ago". Where YouTube asks a server's address to sign in, only this action pauses; search goes on.
+  cookies. The video first (the start of its description), then up to 100 comments in all, replies included,
+  threads kept (a reply to a reply goes one level deeper). About a commenter only the @handle YouTube shows (no
+  channel ID, link or picture); dates are days worked out from "3 years ago". Where YouTube asks a server's
+  address to sign in, only this action pauses; search goes on.
 - `bluesky feed` returns `--limit` posts when the author has them. Bluesky builds an author's threads page by
   page, so a small page came back short (3 asked, 2 returned) or without a thread of the author's own replies.
   The reader now asks for pages of at least 30 posts and reads on by the cursor, up to 3 requests; an error on a

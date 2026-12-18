@@ -398,15 +398,16 @@ def test_an_unknown_error_that_suggests_cookies_is_reported_without_that_advice(
 class GateReader:
     """The gate's reader, run in this process with a fake yt-dlp (the gate's own code runs unchanged)."""
 
-    def __init__(self, *answers):
+    def __init__(self, *answers, environ=None):
         self.runner = Runner(*answers)
         self.calls = 0
+        self.environ = environ or {}
 
     def __call__(self, argv, env, timeout):
         self.calls += 1
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            code = entry.main(argv, entry.Context(environ={}, transport=refuse_network, runner=self.runner,
+            code = entry.main(argv, entry.Context(environ=self.environ, transport=refuse_network, runner=self.runner,
                                                   sleep=no_sleep))
         return code, out.getvalue().encode()
 
@@ -433,8 +434,18 @@ def test_the_gate_refuses_a_non_number_or_an_unknown_sort_without_running(flags,
     assert code == 2 and result["error"]["code"] == "usage" and reader.calls == 0
 
 
+def fake_yt_dlp(folder):
+    """A PATH folder where `shutil.which("yt-dlp")` finds something (search checks before it runs)."""
+    folder.mkdir()
+    for name in ("yt-dlp", "yt-dlp.exe"):
+        (folder / name).write_bytes(b"")
+        (folder / name).chmod(0o755)
+    return {"PATH": str(folder)}
+
+
 def test_a_bot_check_pauses_comments_only_and_search_still_runs(tmp_path):
-    reader = GateReader(answer(err="server_botcheck_error", code=1), (0, "", ""))
+    reader = GateReader(answer(err="server_botcheck_error", code=1), (0, "", ""),
+                        environ=fake_yt_dlp(tmp_path / "bin"))
     first, _ = gate_run(["youtube", "comments", RICK], tmp_path, reader)
     assert first["error"]["code"] == "blocked" and "cookie" not in json.dumps(first).lower()
     assert set(state(tmp_path)["stops"]) == {"youtube comments"}
@@ -443,7 +454,9 @@ def test_a_bot_check_pauses_comments_only_and_search_still_runs(tmp_path):
     assert paused["meta"]["sources"] == {"yt-dlp": {"status": "skipped", "ms": None, "error_code": "blocked",
                                                     "tries": 0}}
     search, code = gate_run(["youtube", "search", "python"], tmp_path, reader)
-    assert reader.calls == 2 and (search["error"] or {}).get("code") != "blocked"  # the gate let it go out
+    # I) the search reached yt-dlp and came back without an error (no results from the fake: exit 66)
+    assert reader.calls == 2 and len(reader.runner.calls) == 2 and search["error"] is None and code == 66
+    assert "ytsearch" in reader.runner.calls[1]["argv"][-1]
 
 
 def test_a_rate_limit_on_comments_pauses_search_too(tmp_path):
@@ -491,3 +504,98 @@ def test_doctor_shows_a_comments_pause_and_reset_lifts_it(tmp_path):
     reader = GateReader(answer())
     result, code = gate_run(["youtube", "comments", RICK], tmp_path, reader, now=now)
     assert code == 0 and reader.calls == 1
+
+
+# --- code review 19.12.2026 (Fable 5.2, Antigravity Neon) -------------------------------------------------
+
+BOT_WARNINGS = stderr("server_botcheck")  # on a server every run carries the player's bot-check warning
+
+
+@pytest.mark.parametrize("error, expected", [
+    ("ERROR: [youtube] x: Unable to download API page: HTTP Error 500: Internal Server Error\n", "upstream_error"),
+    ("ERROR: [youtube] x: Private video. Sign in if you've been granted access to this video\n", "not_found"),
+    ("ERROR: [youtube] x: Unable to download webpage: <urlopen error [Errno 104] Connection reset by peer>\n",
+     "upstream_error"),
+])
+def test_a_server_error_is_judged_by_its_error_line_not_by_the_players_warning(error, expected, capsys):
+    # A) the warning says "not a bot" on every server run; only the ERROR line says what went wrong.
+    _, result = comments(capsys, reply=(1, "", BOT_WARNINGS + error))
+    assert result["error"]["code"] == expected
+
+
+def test_the_message_tail_comes_from_the_last_error_line(capsys):
+    err = "ERROR: [youtube] x: first problem\nWARNING: [youtube] something after it\n"
+    _, result = comments(capsys, reply=(1, "", err))
+    assert "first problem" in result["error"]["message"] and "something after" not in result["error"]["message"]
+
+
+@pytest.mark.parametrize("warning, expected", [
+    ("WARNING: [youtube] Sign in to confirm your age. This video may be inappropriate for some users.\n",
+     "upstream_error"),
+    ("WARNING: [youtube] HTTP Error 429: Too Many Requests\n", "rate_limited"),
+    ("WARNING: [youtube] This video is unavailable\n", "not_found"),
+    ("WARNING: [youtube] Sign in to confirm you’re not a bot.\n", "blocked"),
+    ("", "upstream_error"),
+])
+def test_a_placeholder_is_judged_in_the_same_order_as_an_error(warning, expected, capsys):
+    # B) an age-restricted placeholder is not a block: no pause for it.
+    placeholder = fixture("gone", id=RICK)
+    _, result = comments(capsys, reply=(0, json.dumps(placeholder), stderr("normal") + warning))
+    assert result["error"]["code"] == expected
+
+
+def test_an_unavailable_warning_does_not_throw_away_a_real_answer(capsys):
+    # C) the channel and the comments came: the answer stands.
+    err = stderr("normal") + "WARNING: [youtube] Video unavailable. This content is not available on this app\n"
+    code, result = comments(capsys, reply=(0, json.dumps(fixture("normal")), err))
+    assert code == 0 and result["error"] is None and len(result["items"]) > 1
+
+
+def test_a_link_to_an_issue_comment_is_not_a_warning_about_comments(tmp_path):
+    # D) "#issuecomment" in an address is not about the video's comments.
+    err = stderr("normal") + "WARNING: [youtube] see https://github.com/yt-dlp/yt-dlp/issues/1#issuecomment-123\n"
+    result, _ = gate_run(["youtube", "comments", RICK], tmp_path, GateReader((0, json.dumps(fixture("normal")), err)))
+    assert result["meta"]["partial"] is False
+
+
+def test_a_comment_warning_that_mentions_cookies_is_reported_without_its_text(tmp_path):
+    err = stderr("normal") + "WARNING: [youtube] Comment pages need a login: use --cookies-from-browser\n"
+    result, _ = gate_run(["youtube", "comments", RICK], tmp_path, GateReader((0, json.dumps(fixture("normal")), err)))
+    assert result["meta"]["partial"] is True and "cookie" not in json.dumps(result).lower()
+
+
+def test_cookie_advice_cut_in_the_middle_does_not_slip_into_the_message(capsys):
+    line = "ERROR: [youtube] x: Use --cookies-from-browser " + "z" * 181 + "\n"  # the last 200 start at "okies"
+    _, result = comments(capsys, reply=(1, "", line))
+    assert "okies" not in result["error"]["message"] and "from-browser" not in result["error"]["message"]
+
+
+@pytest.mark.parametrize("parent", [["root"], {"id": "x"}, 7, None])
+def test_a_comment_with_an_odd_parent_is_skipped_not_the_whole_answer(parent, capsys):
+    # E) an unhashable parent must not raise: the other comments stay.
+    data = fixture("normal")
+    data["comments"] = data["comments"][:2] + [{**data["comments"][2], "id": "odd", "parent": parent}]
+    code, result = comments(capsys, reply=(0, json.dumps(data), stderr("normal")))
+    assert code == 0 and [i["id"] for i in result["items"][1:]] == [c["id"] for c in data["comments"][:2]]
+
+
+def test_asking_past_one_hundred_says_replies_stop_at_the_cap(capsys):
+    # H) 50 comments x (1 + 5) asks for 300: YouTube's replies run out on the first comments.
+    _, result = comments(capsys, "--limit", "50", "--replies", "5", reply=answer("big"))
+    assert len(result["items"]) - 1 == 100
+    assert any("100" in n and "replies" in n for n in result["meta"]["notes"])
+    _, result = comments(capsys)
+    assert not any("100-comment" in n for n in result["meta"]["notes"])
+
+
+def test_a_hearted_comment_is_marked(capsys):
+    data = fixture("normal")
+    data["comments"][0]["is_favorited"] = True
+    _, result = comments(capsys, reply=(0, json.dumps(data), stderr("normal")))
+    assert result["items"][1]["raw"]["hearted"] is True and result["items"][2]["raw"]["hearted"] is False
+
+
+def test_the_video_day_falls_back_to_the_timestamp_and_negative_counts_are_dropped(capsys):
+    data = fixture("normal", upload_date=None, timestamp=1256428800, view_count=-5)  # 2009-10-25
+    _, result = comments(capsys, reply=(0, json.dumps(data), stderr("normal")))
+    assert result["items"][0]["published_at"] == "2009-10-25" and result["items"][0]["engagement"] is None

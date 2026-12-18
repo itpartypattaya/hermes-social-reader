@@ -418,7 +418,11 @@ def run_feed(args, ctx) -> dict:
         read = len(seen)
         page_hidden, page_own, page_skipped = _feed(feed, actor, args.limit, items, seen)
         hidden, own_hidden, skipped = hidden + page_hidden, own_hidden + page_own, skipped + page_skipped
+        if own_hidden:  # the whole feed is refused: no point reading on
+            break
         cursor = data.get("cursor") if isinstance(data.get("cursor"), str) else None
+        if cursor and len(seen) == read and len(items) < args.limit:  # a page with nothing new to read
+            notes.append(f"Stopped at page {client.requests_made} ({len(items)} posts): it brought no new posts.")
         if not cursor or len(seen) == read:  # the end of the feed, or a page of posts already read
             cursor = None
             break
