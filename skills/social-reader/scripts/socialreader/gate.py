@@ -124,7 +124,8 @@ ACTIONS = {
     ("bluesky", "read"): ((("post", None),), (("--replies", {"type": int}),)),
     ("bluesky", "feed"): ((("author", None),), (("--limit", {"type": int}),)),
     ("telegram", "read"): ((("target", None),), (("--limit", {"type": int}), ("--before", {"type": int}))),
-    ("telegram", "search"): ((("channel", None), ("words", None)), (("--limit", {"type": int}),)),
+    # not "channel": that name is the source's own place in the parsed arguments
+    ("telegram", "search"): ((("in_channel", None), ("words", None)), (("--limit", {"type": int}),)),
 }
 
 

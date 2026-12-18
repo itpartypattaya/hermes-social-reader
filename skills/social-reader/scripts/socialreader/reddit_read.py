@@ -29,7 +29,7 @@ _SHORT_URL = re.compile(r"^https?://redd\.it/([a-z0-9]+)/?(?:[?#].*)?$", re.IGNO
 _SHARE_URL = re.compile(r"^https?://(?:(?:www|old|new|np|m|sh)\.)?reddit\.com(/(?:r|u|user)/[^/]+/s/[A-Za-z0-9]+)",
                         re.IGNORECASE)
 _BARE_ID = re.compile(r"^(?:t3_)?([a-z0-9]{4,12})$", re.IGNORECASE | re.ASCII)
-_SUBREDDIT_URL = re.compile(r"^https?://(?:(?:www|old|new|np|m)\.)?reddit\.com/r/([^/?#]+)(?:[/?#].*)?$",
+_SUBREDDIT_URL = re.compile(r"^https?://(?:(?:www|old|new|np|m|sh)\.)?reddit\.com/r/([^/?#]+)(?:[/?#].*)?$",
                             re.IGNORECASE)
 _SUBREDDIT_NAME = re.compile(r"^/?r/([^/]+)/?$", re.IGNORECASE)
 
@@ -216,9 +216,15 @@ def run_list(args, ctx) -> dict:
     if not rows:
         notes.append("The archive has no posts for this subreddit in this period. The subreddit may be private, may "
                      "not exist, or may not be archived; the archive's answer does not say which.")
-    elif len(items) < args.limit:
+    elif len(items) < args.limit and (removed or skipped):
         notes.append(f"Returned {len(items)} of {args.limit} posts asked for: the rest of the archive's page of "
-                     f"{LIST_PAGE} was removed or unreadable.")
+                     f"{len(rows)} was removed or unreadable.")
+    elif len(items) < args.limit:
+        notes.append(f"Returned {len(items)} of {args.limit} posts asked for: the archive has only {len(rows)} posts "
+                     "here for this period.")
+    if len(rows) >= LIST_PAGE and args.since is not None:
+        notes.append(f"Only the archive's {LIST_PAGE} newest posts were read: older posts of the period from "
+                     f"--since {args.since} on were not.")
     return env.envelope(CHANNEL, "list", input_, reddit_archive.BACKEND, items,
                         meta={"attempts": [env.attempt(reddit_archive.BACKEND, "ok", client.requests_made,
                                                        env.elapsed_ms(started))], "notes": notes})

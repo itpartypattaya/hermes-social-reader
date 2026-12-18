@@ -94,7 +94,7 @@ def test_channels_and_posts_as_people_write_them(value, expected):
 @pytest.mark.parametrize("value", [
     "", "@", "t.me/+AbCdEf123", "https://t.me/+AbCdEf123", "https://t.me/joinchat/AbCdEf123",
     "https://t.me/c/1234567890/5", "https://t.me/telegram/460/extra", "https://t.me/telegram/abc",
-    "https://example.com/telegram", "https://t.me.example.com/telegram", "tele", "1telegram", "tele gram",
+    "https://example.com/telegram", "https://t.me.example.com/telegram", "tel", "1telegram", "tele gram",
     "telegram_", "a" * 33, "https://t.me/s/", "https://t.me/telegram/0",
 ])
 def test_anything_else_is_refused(value):
@@ -213,7 +213,7 @@ def test_post_forms_from_a_public_channel(capsys):
     assert "Sample text 1, line one.\nLine two with a link (https://example.com/page-1) and " \
            "https://example.org/long/path/1 🙂\nBold & done." in links
     assert by["sample_channel/53"]["text"] == "[photo]"
-    assert by["sample_channel/55"]["text"].count("[photo]") >= 1
+    assert by["sample_channel/55"]["text"].count("[photo]") == 2  # an album of two photos
     reply = by["sample_channel/61"]
     assert reply["raw"]["reply_to"] == "https://t.me/sample_channel/57"
     assert "Sample quoted text" not in reply["text"] and "[media" not in reply["text"]
@@ -280,6 +280,22 @@ def test_search_sends_the_words_encoded_and_returns_newest_first(capsys):
     assert "%D1%81" in parts.query and parse_qs(parts.query)["q"] == ["сторис stories"]
     assert ids(result) == ["telegram/423", "telegram/420", "telegram/419", "telegram/416", "telegram/412"]
     assert result["action"] == "search"
+
+
+def test_search_in_a_channel_of_another_name_stays_a_telegram_search(capsys):
+    # The channel's name must not take the place of the source's name ("telegram") anywhere: in the reader's
+    # envelope, or in the gate (its pause and channels_off checks, its rebuilt argument list).
+    site = Site(lambda url: (200, html("search.html")))
+    code, result = run(["telegram", "search", "--", "sample_channel", "stories"], capsys, site)
+    assert result["channel"] == "telegram" and result["action"] == "search"
+    assert urlsplit(site.urls[0]).path == "/s/sample_channel" and result["input"]["channel"] == "sample_channel"
+
+
+def test_the_gate_runs_a_search_in_a_channel_of_another_name(tmp_path):
+    reader = InProcess(lambda url: (200, html("search.html")))
+    result, code = gate_run(["telegram", "search", "durov_russia", "stories"], tmp_path, reader)
+    assert reader.calls == 1 and code == 0 and result["channel"] == "telegram"
+    assert result["input"]["channel"] == "durov_russia"
 
 
 def test_an_empty_search_is_nothing_found(capsys):
@@ -392,3 +408,110 @@ def test_telegram_is_a_known_channel_for_channels_off(tmp_path):
     result, code = gate_run(["telegram", "read", "telegram"], tmp_path, InProcess())
     assert code == 2 and result["error"]["code"] == "config"
     assert not any("unknown channel" in n for n in result["meta"]["notes"])
+
+
+# --- fixes after the code review of 1.1 ---------------------------------------------------------------------
+
+def one_post(inner, post="sample_channel/5"):
+    return (f'<section class="tgme_channel_history js-message_history"><div class="tgme_widget_message_wrap">'
+            f'<div class="tgme_widget_message js-widget_message" data-post="{post}">{inner}'
+            f'<div class="tgme_widget_message_footer"><span class="tgme_widget_message_views">1.2K</span>'
+            f'<a class="tgme_widget_message_date" href="https://t.me/{post}"><time datetime="2026-01-01T00:00:00+00:00">'
+            f'</time></a></div></div></div></section>')
+
+
+def parse(markup):
+    page = telegram_read.Page()
+    page.feed(markup)
+    page.close()
+    return [telegram_read._item(p, "sample_channel") for p in page.posts]
+
+
+def test_a_stray_closing_tag_does_not_cut_the_post():
+    items = parse(one_post('<div class="tgme_widget_message_text js-message_text">one</span> two</div>'))
+    assert items[0]["text"] == "one two" and items[0]["engagement"]["views"] == 1200
+    assert items[0]["published_at"] == "2026-01-01T00:00:00Z"
+
+
+def test_an_unclosed_link_keeps_its_text_and_address():
+    # No other link after it in the post: nothing else may close it by accident.
+    items = parse('<section class="tgme_channel_history"><div class="tgme_widget_message js-widget_message" '
+                  'data-post="sample_channel/5"><div class="tgme_widget_message_text js-message_text">see '
+                  '<a href="https://example.com/a">this</div><span class="tgme_widget_message_views">7</span>'
+                  '</div></section>')
+    assert items[0]["text"] == "see this (https://example.com/a)" and items[0]["engagement"]["views"] == 7
+
+
+def test_a_link_opened_inside_another_keeps_both():
+    items = parse(one_post('<div class="tgme_widget_message_text js-message_text"><a href="https://example.com/a">'
+                           'first <a href="https://example.com/b">second</a> end</div>'))
+    text = items[0]["text"]
+    assert "first (https://example.com/a)" in text and "second (https://example.com/b)" in text
+
+
+def test_a_post_left_open_is_kept_when_the_next_one_starts():
+    markup = ('<section class="tgme_channel_history"><div class="tgme_widget_message js-widget_message" '
+              'data-post="sample_channel/1"><div class="tgme_widget_message_text">first</div>'
+              '<div class="tgme_widget_message js-widget_message" data-post="sample_channel/2">'
+              '<div class="tgme_widget_message_text">second</div></div></section>')
+    assert [i["id"] for i in parse(markup)] == ["sample_channel/1", "sample_channel/2"]
+
+
+def test_every_file_of_a_group_is_named():
+    doc = ('<a class="tgme_widget_message_document_wrap" href="#"><div class="tgme_widget_message_document">'
+           '<div class="tgme_widget_message_document_title">{}</div></div></a>')
+    items = parse(one_post(doc.format("one.pdf") + doc.format("two.mp3")))
+    assert "[file: one.pdf]" in items[0]["text"] and "[file: two.mp3]" in items[0]["text"]
+
+
+def test_a_blank_card_title_falls_back_to_the_site_name():
+    card = ('<a class="tgme_widget_message_link_preview" href="https://example.com/x">'
+            '<div class="link_preview_site_name">Example</div><div class="link_preview_title">  </div></a>')
+    assert "[link card] Example: https://example.com/x" in parse(one_post(card))[0]["text"]
+
+
+def test_an_absurd_view_count_is_no_number():
+    assert telegram_read.views("9" * 400) is None
+
+
+@pytest.mark.parametrize("value", ["https://t.me/S/telegram", "t.me/S/telegram/460"])
+def test_the_preview_path_in_capitals_is_read(value):
+    assert telegram_read.parse_target(value)[0] == "telegram"
+
+
+def test_four_letter_names_are_channels():
+    assert telegram_read.parse_target("@abcd") == ("abcd", None)
+
+
+def test_a_search_that_runs_out_of_pages_does_not_offer_before(capsys):
+    _, result = run(["telegram", "search", "--limit", "100", "--", "telegram", "x"], capsys, Site(endless))
+    assert len(result["items"]) == 75 and not any("--before" in n for n in result["meta"]["notes"])
+    assert any("5 pages" in n for n in result["meta"]["notes"])
+
+
+def ends_on_page_five(url):
+    status, body = endless(url)
+    if "before=9940" in url:  # the fifth page holds the channel's first post: no older page
+        body = body.replace(b'data-before="9925"', b"")
+    return status, body
+
+
+def test_a_channel_that_ends_on_the_fifth_page_gets_no_hint_for_older_posts(capsys):
+    _, result = run(["telegram", "read", "--limit", "100", "--", "telegram"], capsys, Site(ends_on_page_five))
+    assert len(result["items"]) == 75 and not any("--before" in n for n in result["meta"]["notes"])
+
+
+def test_a_page_pointing_to_itself_or_newer_stops_the_reading(capsys):
+    def answer(url):
+        return 200, html("feed.html").replace(b'data-before="441"', b'data-before="500"')
+    site = Site(answer)
+    _, result = run(["telegram", "read", "--limit", "50", "--", "telegram"], capsys, site)
+    assert len(site.urls) == 1 and len(result["items"]) == 20
+
+
+@pytest.mark.parametrize("status, code_", [(400, "upstream_error"), (414, "upstream_error"), (451, "upstream_error"),
+                                           (401, "auth_failed"), (403, "blocked")])
+def test_an_error_page_pauses_only_when_telegram_refuses_us(status, code_, capsys):
+    code, result = run(["telegram", "search", "--", "telegram", "x" * 50], capsys,
+                       Site(lambda url: (status, b"<html><body>Error</body></html>")))
+    assert result["error"]["code"] == code_

@@ -79,6 +79,7 @@ def listing(capsys, *extra, body=None, status=200, sub="python"):
     (" learnpython ", "learnpython"), ("https://www.reddit.com/r/Python/", "Python"),
     ("https://old.reddit.com/r/python/comments/abc123/a_title/", "python"),
     ("https://reddit.com/r/python", "python"), ("https://www.reddit.com/r/python/top/?t=week", "python"),
+    ("https://sh.reddit.com/r/python/", "python"),
 ])
 def test_subreddits_as_people_write_them(value, expected):
     assert reddit_read.parse_subreddit(value) == expected
@@ -246,3 +247,27 @@ def test_the_gate_passes_limit_and_since_to_the_reader(tmp_path):
     result, code = gate_run(["reddit", "list", "python", "--limit", "3", "--since", "2026-12-01"], tmp_path,
                             reader, [])
     assert code == 0 and len(result["items"]) == 3 and result["input"]["since"] == "2026-12-01"
+
+
+# --- fixes after the code review of 1.1 ---------------------------------------------------------------------
+
+def readable(n):
+    return [row for row in page()["data"] if row.get("id") in {i.removeprefix("t3_") for i in READABLE}][:n]
+
+
+def test_a_short_page_with_nothing_removed_says_the_archive_had_only_that_many(capsys):
+    _, result, _ = listing(capsys, body={"data": readable(3)})
+    notes = " ".join(result["meta"]["notes"])
+    assert "3 of 25" in notes and "archive has only 3 posts" in notes and "removed" not in notes
+
+
+def test_the_note_counts_the_page_the_archive_really_sent(capsys):
+    _, result, _ = listing(capsys, "--limit", "10")
+    notes = " ".join(result["meta"]["notes"])
+    assert "page of 20" in notes and "page of 100" not in notes
+
+
+def test_a_full_page_with_since_says_older_posts_of_the_period_were_not_read(capsys):
+    rows = [dict(readable(1)[0], id=f"1aa{n:04d}") for n in range(100)]
+    _, result, _ = listing(capsys, "--since", "2026-12-01", body={"data": rows})
+    assert any("older posts" in n and "--since" in n for n in result["meta"]["notes"])

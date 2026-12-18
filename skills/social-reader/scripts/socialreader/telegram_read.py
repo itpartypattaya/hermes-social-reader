@@ -23,10 +23,10 @@ PAGES = 5
 PAGE_PAUSE = 1.0  # seconds between pages of one call
 NOT_SHOWN = "[media the web preview does not show]"
 
-_NAME = re.compile(r"[a-z][a-z0-9_]{3,30}[a-z0-9]", re.ASCII)  # Telegram usernames: 5-32 characters
+_NAME = re.compile(r"[a-z][a-z0-9_]{2,30}[a-z0-9]", re.ASCII)  # usernames: 5-32 characters, collectible ones 4
 _LINK = re.compile(r"^(?:https?://)?(?:t\.me|telegram\.me)/(.*)$", re.IGNORECASE)
 _PLAIN = re.compile(r"^@?([^/\s]+)(?:/(\d+))?$")
-_VIEWS = re.compile(r"(\d+(?:\.\d+)?)([KMB]?)", re.ASCII)
+_VIEWS = re.compile(r"(\d{1,15}(?:\.\d{1,6})?)([KMB]?)", re.ASCII)
 _VOID = {"br", "img", "input", "meta", "link", "hr", "source", "wbr", "area", "base", "col", "embed", "param", "track"}
 _SKIP = {"script", "style"}
 # The "not supported" block inside these is the browser's fallback for a medium already named, not a hidden one.
@@ -46,7 +46,8 @@ def register(subparsers, read=None, search=None) -> None:
     p.add_argument("--before", type=int, help="start below this post number; channels only")
     p.set_defaults(run=read or run_read, action="read")
     p = actions.add_parser("search", help="a channel's posts with these words")
-    p.add_argument("channel", help="channel, @channel or t.me/channel")
+    # dest "in_channel": "channel" is where the parser keeps the source's name ("telegram")
+    p.add_argument("in_channel", metavar="channel", help="channel, @channel or t.me/channel")
     p.add_argument("words")
     p.add_argument("--limit", type=int, help=f"posts, 1-{MAX_LIMIT} (default {DEFAULT_LIMIT})")
     p.set_defaults(run=search or run_search, action="search")
@@ -71,7 +72,7 @@ def parse_target(value: str) -> tuple[str, int | None] | None:
     if link:
         path = link.group(1).split("?", 1)[0].split("#", 1)[0].rstrip("/")
         parts = path.split("/")
-        if parts[:1] == ["s"]:
+        if parts and parts[0].lower() == "s":
             parts = parts[1:]
         if not 1 <= len(parts) <= 2:
             return None
@@ -108,7 +109,7 @@ class _Post:
         self.text, self.anchor = [], None
         self.channel_title = self.author = self.date = self.views = None
         self.forwarded, self.forwarded_from, self.forwarded_url, self.reply_to = False, None, None, None
-        self.media, self.document = [], None
+        self.media, self.documents = [], []  # documents: one title per file
         self.card = None  # [href, title, site]
         self.poll, self.option = None, None
 
@@ -120,7 +121,7 @@ class Page(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.stack = []  # (tag, classes, attributes)
         self.posts, self.post, self.post_depth = [], None, None
-        self.history = self.no_results = False
+        self.history = False
         self.error = None
         self.older = None  # the post number an older page starts below, when the page links one
 
@@ -134,13 +135,13 @@ class Page(HTMLParser):
             self.stack.append((tag, classes, a))
         if "tgme_channel_history" in classes:
             self.history = True
-        if "tme_no_messages_found" in classes:
-            self.no_results = True
         if "tme_messages_more" in classes and a.get("data-before", "").isdecimal():
             self.older = int(a["data-before"])
         if "tgme_widget_message_error" in classes:
             self.error = ""
         if a.get("data-post") and "tgme_widget_message" in classes:
+            if self.post is not None:  # the previous post was never closed: keep what it has
+                self._finish_post()
             number = a["data-post"].rsplit("/", 1)[-1]
             self.post = _Post(int(number) if number.isdecimal() else None, "service_message" in classes)
             self.post_depth = len(self.stack)
@@ -156,6 +157,7 @@ class Page(HTMLParser):
         if in_text and tag == "br":
             (post.anchor or post.text).append("\n")
         elif in_text and tag == "a":
+            self._flush_anchor()  # a link opened inside an unclosed one
             post.anchor = [a.get("href", "")]
         elif tag == "time" and self._inside("tgme_widget_message_date") and a.get("datetime"):
             post.date = a["datetime"]
@@ -178,7 +180,7 @@ class Page(HTMLParser):
         elif "tgme_widget_message_location_wrap" in classes:
             post.media.append("[location]")
         elif "tgme_widget_message_document_wrap" in classes:
-            post.document = ""
+            post.documents.append("")
         elif "message_media_not_supported" in classes and not any(map(self._inside, _FALLBACK_HOSTS)):
             post.media.append(NOT_SHOWN)
         elif "tgme_widget_message_poll" in classes:
@@ -187,22 +189,30 @@ class Page(HTMLParser):
             post.option = {"text": "", "percent": ""}
             post.poll["options"].append(post.option)
 
-    def handle_endtag(self, tag):
-        if tag in _VOID:
-            return
-        while self.stack:
-            open_tag, classes, _ = self.stack.pop()
-            if self.post is not None and len(self.stack) < self.post_depth:
-                self.posts.append(self.post)
-                self.post = None
-            if open_tag == tag:
-                break
-            # a tag left open inside: close it too (the loop goes on to the matching one)
+    def _flush_anchor(self):
         post = self.post
-        if post is not None and tag == "a" and post.anchor is not None and not self._inside("tgme_widget_message_reply"):
+        if post is not None and post.anchor is not None:
             href, shown = post.anchor[0], "".join(post.anchor[1:])
             post.anchor = None
             post.text.append(_link(shown, href))
+
+    def _finish_post(self):
+        self._flush_anchor()
+        self.posts.append(self.post)
+        self.post = None
+
+    def handle_endtag(self, tag):
+        if tag in _VOID or all(open_tag != tag for open_tag, _, _ in self.stack):
+            return  # a stray closing tag: nothing of ours to close
+        while self.stack:
+            open_tag, _, _ = self.stack.pop()
+            if open_tag == "a":
+                self._flush_anchor()
+            if self.post is not None and len(self.stack) < self.post_depth:
+                self._finish_post()
+            if open_tag == tag:
+                break
+            # a tag left open inside: close it too (the loop goes on to the matching one)
 
     def handle_data(self, data):
         if self.stack and self.stack[-1][0] in _SKIP:
@@ -222,8 +232,8 @@ class Page(HTMLParser):
             post.views = (post.views or "") + data
         elif self._inside("tgme_widget_message_forwarded_from_name"):
             post.forwarded_from = (post.forwarded_from or "") + data
-        elif self._inside("tgme_widget_message_document_title") and post.document is not None:
-            post.document += data
+        elif self._inside("tgme_widget_message_document_title") and post.documents:
+            post.documents[-1] += data
         elif post.card is not None and self._inside("link_preview_title"):
             post.card[1] += data
         elif post.card is not None and self._inside("link_preview_site_name"):
@@ -240,8 +250,7 @@ class Page(HTMLParser):
     def close(self):
         super().close()
         if self.post is not None:  # a page cut off inside a post
-            self.posts.append(self.post)
-            self.post = None
+            self._finish_post()
 
 
 def _link(shown: str, href: str) -> str:
@@ -249,12 +258,14 @@ def _link(shown: str, href: str) -> str:
     shown = shown.replace("\xa0", " ")
     if not href.startswith(("https://", "http://")):
         return shown  # a hashtag search on the page itself, or a tg: link
+    core = shown.strip()
+    before, after = shown[:len(shown) - len(shown.lstrip())], shown[len(shown.rstrip()):]
     bare = href.split("://", 1)[1]
-    if shown.strip() in (href, bare, bare.rstrip("/")):
-        return href
-    if shown.startswith("@") and href.lower().rstrip("/") == f"https://t.me/{shown[1:].lower()}":
+    if core in (href, bare, bare.rstrip("/")):
+        return before + href + after
+    if core.startswith("@") and href.lower().rstrip("/") == f"https://t.me/{core[1:].lower()}":
         return shown
-    return f"{shown} ({href})"
+    return f"{before}{core} ({href}){after}"
 
 
 def _clean(text: str) -> str:
@@ -272,8 +283,7 @@ def _item(post: _Post, channel: str) -> dict:
         name = (post.forwarded_from or "").strip()
         parts.append(f"[forwarded from {name}]" if name else "[forwarded]")
     parts += post.media
-    if post.document is not None:
-        title = post.document.strip()
+    for title in (d.strip() for d in post.documents):
         parts.append(f"[file: {title}]" if title else "[file]")
     body = _clean("".join(post.text))
     if body:
@@ -288,7 +298,7 @@ def _item(post: _Post, channel: str) -> dict:
         raw["poll"] = {"question": post.poll["question"].strip(), "options": options,
                        "voters": views(post.poll["voters"]) if post.poll["voters"] else None}
     if post.card and post.card[0].startswith(("https://", "http://")):
-        title = (post.card[1] or post.card[2]).strip()
+        title = post.card[1].strip() or post.card[2].strip()
         parts.append(f"[link card] {title}: {post.card[0]}" if title else f"[link card] {post.card[0]}")
     if post.forwarded:
         raw["forwarded"] = True
@@ -298,8 +308,8 @@ def _item(post: _Post, channel: str) -> dict:
             raw["forwarded_from_url"] = post.forwarded_url
     if post.reply_to:
         raw["reply_to"] = post.reply_to
-    if post.media or post.document is not None:
-        raw["media"] = [*post.media, *(["[file]"] if post.document is not None else [])]
+    if post.media or post.documents:
+        raw["media"] = [*post.media, *(["[file]"] * len(post.documents))]
     return env.item(id=f"{channel}/{post.id}", url=f"{BASE}/{channel}/{post.id}",
                     author=(post.author or "").strip() or channel, published_at=_iso(post.date), title=None,
                     text="\n\n".join(parts) or None, source=CHANNEL,
@@ -317,9 +327,11 @@ def _fetch(client, url) -> Page:
         wait = headers.get("Retry-After") if hasattr(headers, "get") else None
         after = f" (retry after {wait} s)" if isinstance(wait, str) and wait.isdecimal() else ""
         raise http.RateLimited(f"Telegram rate limit (HTTP 429){after}; stopped without retrying")
-    if status != 200:
-        if status < 500:
-            http.raise_refusal(status, body, "Telegram")
+    if status == 401:
+        raise http.AuthError("Telegram asked to sign in (HTTP 401)")
+    if status == 403:
+        raise http.Blocked("Telegram refused access (HTTP 403)")
+    if status != 200:  # t.me answers with HTML pages: an error page is a failed answer, not a refusal
         raise http.HttpError(f"Telegram returned HTTP {status}")
     page = Page()
     page.feed(body.decode("utf-8", "replace"))
@@ -339,7 +351,7 @@ def _envelope(action, input_, items, client, started, notes, error=None):
 def _list(client, channel, limit, before, query, notes):
     """(posts newest first, error or None) from up to PAGES pages of t.me/s/<channel>, going to older pages.
     A failure after the first page keeps what was read and is returned with it."""
-    items, seen, pages = [], set(), 0
+    items, seen, pages, more = [], set(), 0, False
     while len(items) < limit and pages < PAGES:
         params = {**({"q": query} if query else {}), **({"before": before} if before else {})}
         try:
@@ -359,11 +371,14 @@ def _list(client, channel, limit, before, query, notes):
             seen.add(post.id)
             if len(items) < limit:
                 items.append(_item(post, channel))
-        if page.older is None:  # the page links no older one: the channel's first post is in
+        older = page.older
+        more = older is not None and older >= 1 and older <= min(p.id for p in posts)
+        if not more:  # no older page (the channel's first post is in), or a link that would not go back
             break
-        before = page.older
-    if pages == PAGES and len(items) < limit:
-        notes.append(f"Stopped after {PAGES} pages ({len(items)} posts); ask with --before {min(seen)} for older ones.")
+        before = older
+    if pages == PAGES and more and len(items) < limit:
+        hint = "" if query else f"; ask with --before {before} for older ones"
+        notes.append(f"Stopped after {PAGES} pages ({len(items)} posts){hint}.")
     return items, None
 
 
@@ -410,13 +425,13 @@ def run_read(args, ctx) -> dict:
 
 
 def run_search(args, ctx) -> dict:
-    refusal = _refusal(args.channel)
+    refusal = _refusal(args.in_channel)
     if refusal:
         return env.usage(CHANNEL, "search", refusal)
-    target = parse_target(args.channel)
+    target = parse_target(args.in_channel)
     if target is None or target[1] is not None:
         return env.usage(CHANNEL, "search", f"search takes a channel (name, @name or t.me link), got "
-                         f"{args.channel.strip()!r}")
+                         f"{args.in_channel.strip()!r}")
     words = " ".join(args.words.split())
     if not words:
         return env.usage(CHANNEL, "search", "give the words to search for")

@@ -297,7 +297,7 @@ def test_a_short_link_in_the_text_is_replaced_by_its_full_address(capsys):
     video = item(result, "3n2opitxdyc2j")
     assert "https://bsky.app/settings/beta-features" in video["text"] and "bet..." not in video["text"]
     card = item(result, "3n4nsllwo622v")
-    assert "https://atmochi.pet" in card["text"]
+    assert "obsessed with https://atmochi.pet, a little friend" in card["text"]  # in the text, not the card
 
 
 def test_embeds_are_described_in_the_text(capsys):
@@ -524,3 +524,58 @@ def test_bluesky_is_a_known_channel_for_channels_off(tmp_path):
     result, code = gate_run(["bluesky", "feed", "bsky.app"], home, InProcess())
     assert code == 2 and result["error"]["code"] == "config"
     assert not any("unknown channel" in n for n in result["meta"]["notes"])
+
+
+# --- fixes after the code review of 1.1 ---------------------------------------------------------------------
+
+def test_reposts_by_an_author_hiding_from_logged_out_readers_are_left_out(capsys):
+    data = fixture("feed.json")
+    label = {"src": OFFICIAL, "uri": f"at://{OFFICIAL}/app.bsky.actor.profile/self", "val": "!no-unauthenticated",
+             "cts": "2026-12-16T18:24:50Z"}
+    for row in data["feed"]:
+        if row.get("reason", {}).get("by"):
+            row["reason"]["by"]["labels"] = [label]
+    _, result = feed(capsys, body=data)
+    assert not any("repost_by" in i["raw"] for i in result["items"])
+    only_reposts = {"feed": [e for e in data["feed"] if e.get("reason", {}).get("by")]}
+    code, result = feed(capsys, body=only_reposts)
+    assert code == 1 and result["error"]["code"] == "not_found" and "not signed in" in result["error"]["message"]
+
+
+@pytest.mark.parametrize("shown, uri, expected", [
+    ("https://example.com/very/long/pa...", "https://example.com/very/long/path", "https://example.com/very/long/path"),
+    ("atmochi.pet", "https://atmochi.pet/", "https://atmochi.pet/"),
+    ("...", "https://example.com/x", "... (https://example.com/x)"),
+    ("here", "https://example.com/x", "here (https://example.com/x)"),
+])
+def test_link_text_becomes_the_full_address_only_when_it_is_that_address(shown, uri, expected):
+    assert bluesky_read._link(shown, uri) == expected
+
+
+def test_a_lone_surrogate_in_a_post_does_not_break_the_read(capsys):
+    data = fixture("thread.json")
+    data["thread"]["post"]["record"]["text"] = "broken \ud83d emoji"  # JSON allows it: "\\ud83d" alone
+    code, result, _ = read_thread(capsys, body=data)
+    assert code == 0 and result["ok"] and "broken" in result["items"][0]["text"], result["error"]
+
+
+@pytest.mark.parametrize("status", [301, 302])
+def test_a_redirect_page_is_a_failed_answer_not_a_block(status, capsys):
+    api = Api(status, b"<html><head><title>302 Found</title></head></html>")
+    code, result = run(["bluesky", "read", "--", f"at://bsky.app/app.bsky.feed.post/{ROOT}"], capsys, api)
+    assert code == 1 and result["error"]["code"] == "upstream_error"
+
+
+def test_a_hidden_pinned_post_is_counted_once(capsys):
+    data = fixture("feed.json")
+    hidden = next(e for e in data["feed"] if e["post"]["uri"].endswith("3n3mvo764cs2u"))
+    _, result = feed(capsys, body={"feed": [hidden, {"post": hidden["post"]}]}, author="bsky.app")
+    assert any("Skipped 1 post " in n for n in result["meta"]["notes"])
+
+
+def test_a_quote_of_a_record_that_is_not_a_post_has_no_empty_link(capsys):
+    data = fixture("feed.json")
+    row = next(e for e in data["feed"] if e["post"]["uri"].endswith("3n4uxvt5rns2s"))
+    row["post"]["embed"]["record"]["uri"] = f"at://{OFFICIAL}/app.bsky.feed.generator/whats-hot"
+    _, result = feed(capsys, body={"feed": [row]})
+    assert "(None)" not in result["items"][0]["text"]

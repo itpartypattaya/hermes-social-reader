@@ -118,7 +118,7 @@ def _get(client, method, params) -> dict:
             raise http.HttpError(f"Bluesky refused this plugin's request (HTTP {status} {name}): {message}")
         raise http.NotFound(f"Bluesky: {name}" + (f": {message}" if message else ""))
     if status != 200:
-        if status < 500:
+        if status < 500 and not 300 <= status < 400:  # a redirect page is a failed answer, not a block
             http.raise_refusal(status, body, "Bluesky")
         raise http.HttpError(f"Bluesky returned HTTP {status} for {method}")
     try:
@@ -173,9 +173,10 @@ def _link(shown: str, uri: str) -> str:
     """The text a link facet covers, as its full address: the app shows a long link shortened ("site/pa...")."""
     bare = uri.split("://", 1)[-1]
     stripped = shown.strip()
-    if stripped in (uri, bare):
+    if stripped in (uri, uri.rstrip("/"), bare, bare.rstrip("/")):
         return uri
-    if stripped.endswith(("...", "…")) and bare.startswith(stripped.rstrip(".…")):
+    prefix = stripped.rstrip(".…")
+    if stripped.endswith(("...", "…")) and prefix and (uri.startswith(prefix) or bare.startswith(prefix)):
         return uri
     return f"{shown} ({uri})"
 
@@ -184,7 +185,7 @@ def _text(record) -> str:
     text = record.get("text") if isinstance(record, dict) else None
     if not isinstance(text, str):
         return ""
-    data = text.encode("utf-8")
+    data = text.encode("utf-8", "replace")  # a lone surrogate (valid in JSON) becomes "?"
     links = []
     facets = record.get("facets")
     for facet in facets if isinstance(facets, list) else []:
@@ -250,7 +251,8 @@ def _quote(record) -> tuple[list[str], dict | None]:
     if len(text) > QUOTE_CHARS:
         text = text[:QUOTE_CHARS] + "…"
     url = web_url(record["uri"], record["author"])
-    shown = f"[quote] @{author}: {text} ({url})" if text else f"[quote] @{author} ({url})"
+    link = f" ({url})" if url else ""
+    shown = f"[quote] @{author}: {text}{link}" if text else f"[quote] @{author}{link}"
     return [shown], {"id": record["uri"], "author": author, "text": text or None}
 
 
@@ -425,13 +427,16 @@ def _feed(feed, actor, limit):
             continue
         if post["uri"] in seen:
             continue
-        if _hidden(post):
-            hidden += 1
-            own_hidden += actor in (post["author"]["did"], post["author"].get("handle"))
-            continue
-        extra = {}
+        seen.add(post["uri"])
         reason = entry.get("reason") if isinstance(entry.get("reason"), dict) else {}
         kind = str(reason.get("$type", ""))
+        by = reason.get("by") if kind.endswith("#reasonRepost") and isinstance(reason.get("by"), dict) else None
+        if _hidden(post) or (by is not None and _hidden({"author": by})):
+            hidden += 1
+            shown_by = by if by is not None and _hidden({"author": by}) else post["author"]
+            own_hidden += actor in (shown_by.get("did"), shown_by.get("handle"))
+            continue
+        extra = {}
         if kind.endswith("#reasonRepost"):
             extra["repost_by"] = _name(reason.get("by"))
         elif kind.endswith("#reasonPin"):
@@ -443,7 +448,6 @@ def _feed(feed, actor, limit):
         if reply_to:
             extra["reply_to"] = reply_to
         items.append(_item(post, "post", **extra))
-        seen.add(post["uri"])
         if len(items) == limit:
             break
     return items, hidden, own_hidden, skipped
