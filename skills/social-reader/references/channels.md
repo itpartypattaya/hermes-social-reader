@@ -12,13 +12,17 @@ Read this when a result looks incomplete or a command is refused. Commands start
 
 ## x — X through FxTwitter
 
-- `x read <post> [<post> ...]`: one item per post, in order. Long articles, polls and media links are in
+- `x read <post> [<post> ...]`: one item per post, in order. When FxTwitter fails for a post, X's embed
+  endpoint and then vxtwitter are tried (`item.source` says which answered; vxtwitter carries no article bodies
+  or poll results, a note says so). A post that does not exist is not retried elsewhere. Long articles, polls and media links are in
   `text` and `raw`. A post that cannot be read is listed in `meta.failed`; the others still come back.
 - `x thread <post>`: the author's own thread around the post. `meta.notes` says when FxTwitter may have
   cut it short, and names the post it replies to.
 - `x replies <post>`: `--rank likes|recency`, `--limit` (default 100). FxTwitter can stop early; the note
   then gives the count the post shows.
 - No search and no timelines in this plugin.
+- Pauses: FxTwitter's rate limit (429) pauses every X action. FxTwitter answers other refusals as service
+  errors, which pause nothing.
 
 ## reddit — one thread from the Arctic Shift archive
 
@@ -49,5 +53,6 @@ Read this when a result looks incomplete or a command is refused. Commands start
 ## Pauses and files
 
 - `rate_limited`, `blocked` and LinkedIn's `auth_failed` pause that source (6 h by default). The refusal says
-  until when. Do not retry in a loop; tell the user. `read.py doctor --reset` lifts pauses.
+  until when. Do not retry in a loop; tell the user. `read.py doctor --reset` lifts pauses: only when the user
+  asks for it.
 - A large answer is saved to `meta.output_file` (`meta.items_in_file` items); read it with `read_file`.

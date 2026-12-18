@@ -74,11 +74,14 @@ jobs:
           python-version: "3.13"
       - name: Install ruff (pinned)
         run: python -m pip install ruff==0.15.16
-      # Our code only: vendor/ and tests/upstream/test_*.py are upstream files kept byte-for-byte.
+      # Our code only: vendor/ and tests/upstream/test_*.py are upstream files kept byte-for-byte, except the two
+      # vendor files written for this plugin (x/__init__.py and x/x_helpers.py), which are linted too.
       - name: ruff
         run: >-
           ruff check --select E,F,BLE --ignore E501
           skills/social-reader/scripts tools tests/test_*.py tests/conftest.py tests/upstream/conftest.py
+          skills/social-reader/vendor/rsrc/channels/x/__init__.py
+          skills/social-reader/vendor/rsrc/channels/x/x_helpers.py
 
   # The install-time scanner and admission checks that the Hermes plugin catalog and `hermes plugins install` run.
   validate:
@@ -122,10 +125,11 @@ jobs:
               sys.exit(1)
           EOF
       # Private core names can change in any release: the skill imports none of them.
+      # The module list is CORE_IMPORT in tests/test_vendor.py; keep the two equal.
       - name: no imports of Hermes core in skills/
         working-directory: plugin
         run: |
-          if grep -rEn --include='*.py' '^\s*(from|import)\s+(hermes_cli|agent|gateway|tools|hermes_constants)\b' skills; then
+          if grep -rEn --include='*.py' '^\s*(from|import)\s+(hermes_cli|hermes_constants|agent|gateway|tools|run_agent|model_tools|cron|plugins)\b' skills; then
             echo "::error::skills/ imports Hermes core modules (lines above)"
             exit 1
           fi

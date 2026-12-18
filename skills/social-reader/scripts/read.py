@@ -6,6 +6,7 @@
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True  # nothing written into the plugin's folders
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from socialreader.gate import main  # noqa: E402

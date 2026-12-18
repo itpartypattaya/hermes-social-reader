@@ -1,19 +1,27 @@
 """`x read`, `x thread`, `x replies` through FxTwitter, without the cookie and browser backends.
 
 The run functions are research-sources' (src/rsrc/channels/x/__init__.py at 9faa9c4,
-Copyright (c) 2026 Samuel Zhang, MIT), with only the parts these three actions use.
+Copyright (c) 2026 Samuel Zhang, MIT), with only the parts these three actions use. Added here: `x read`
+falls back to vxtwitter (single posts only; it has no thread or replies route) when FxTwitter and X's
+embed endpoint both fail for a post or FxTwitter rate-limits, never when the post does not exist.
 """
 
 import argparse
+import datetime as dt
+import json
 import time
 
 from rsrc import envelope as env
 from rsrc.channels.x import fx
+from rsrc.channels.x.x_helpers import USER_AGENT
 from rsrc.http import CapReached, Client, HttpError
 
 CHANNEL = "x"
 FX_BACKEND = "fxtwitter"
 ENGAGEMENT = ("likes", "reposts", "replies", "quotes", "views")
+VX_BACKEND = "vxtwitter"
+VX_API = "https://api.vxtwitter.com/i/status/{id}"
+FALLBACK_CODES = ("network_error", "upstream_error", "rate_limited")
 
 
 def positive_int(value):
@@ -46,8 +54,10 @@ def run_read(args, ctx) -> dict:
     items, attempts, rejected, failed = [], [], [], []
     failures = []  # (code, message) in input order, for the all-failed error
     meta = {"attempts": attempts, "rejected": rejected, "failed": failed}
+    vx_client = Client(min_interval=1, transport=ctx.transport, sleep=ctx.sleep)
     for arg in args.posts:
         started, before = time.monotonic(), client.requests_made + syndication.requests_made
+        stop = None
         try:
             record = fx.read(client, arg, syndication_client=syndication)
         except (HttpError, CapReached) as e:  # RateLimited (429) or the request cap: stop now
@@ -57,16 +67,27 @@ def run_read(args, ctx) -> dict:
             if code == "truncated":
                 meta["truncated"] = "request_cap"
                 break
-            return env.envelope(CHANNEL, "read", input, FX_BACKEND, items, meta=meta,
-                                error=env.error(code, str(e)))
-        requests = client.requests_made + syndication.requests_made - before
+            stop = env.error(code, str(e))
+            record = {"id": arg, "code": code, "error": str(e)}
+        else:
+            requests = client.requests_made + syndication.requests_made - before
+            if "error" in record:
+                attempts.append(env.attempt(FX_BACKEND, record["code"], requests, env.elapsed_ms(started)))
+            else:
+                attempts.append(env.attempt(record["source"], "ok", requests, env.elapsed_ms(started)))
+        if "error" in record and record["code"] in FALLBACK_CODES and fx.parse_id(arg):
+            fallback, reason = vx_read(vx_client, fx.parse_id(arg), attempts)
+            if fallback:
+                record, stop = fallback, None
+            else:
+                record = {**record, "error": f"{record['error']}; vxtwitter: {reason}"}
+        if stop:
+            return env.envelope(CHANNEL, "read", input, FX_BACKEND, items, meta=meta, error=stop)
         if "error" in record:
             code = record["code"]
-            attempts.append(env.attempt(FX_BACKEND, code, requests, env.elapsed_ms(started)))
             failed.append({"input": arg, "code": code, "message": record["error"]})
             failures.append((code, f"{arg}: {record['error']}"))
             continue
-        attempts.append(env.attempt(record["source"], "ok", requests, env.elapsed_ms(started)))
         if str(record["id"]) != fx.parse_id(arg):
             rejected.append({"url": record["url"], "reason": "url_mismatch"})
             failures.append(("url_mismatch", f"{arg}: returned post {record['id']} is not the requested post"))
@@ -79,6 +100,8 @@ def run_read(args, ctx) -> dict:
             meta.setdefault("notes", []).append(
                 f"{record['id']}: X's embed endpoint sent only the start of the {' and the '.join(cut)} "
                 "(a long post); FxTwitter was unavailable. Rerun later for the full text.")
+        for note in record.get("notes", ()):
+            meta.setdefault("notes", []).append(f"{record['id']}: {note}")
     error = None
     if not items and failures and meta.get("truncated") is None:
         error = env.error(*failures[0])
@@ -188,3 +211,65 @@ def error_code(e: Exception) -> str:
 
 def _attempt(backend, outcome, client, started) -> dict:
     return env.attempt(backend, outcome, client.requests_made, env.elapsed_ms(started))
+
+
+# --- vxtwitter fallback ----------------------------------------------------------------------
+
+def vx_read(client, post_id, attempts):
+    """(record, None) from vxtwitter for one post, or (None, reason). Appends one attempt."""
+    started, before = time.monotonic(), client.requests_made
+    try:
+        status, body = client.request("GET", VX_API.format(id=post_id), {"User-Agent": USER_AGENT})
+    except (HttpError, CapReached) as e:
+        attempts.append(env.attempt(VX_BACKEND, error_code(e), client.requests_made - before, env.elapsed_ms(started)))
+        return None, str(e)
+    reason, code = None, "upstream_error"
+    data = None
+    if status == 429:
+        reason, code = "HTTP 429", "rate_limited"
+    elif status != 200:
+        reason = f"HTTP {status}"
+    else:
+        try:
+            data = json.loads(body)
+        except ValueError:
+            reason = "non-JSON response"
+    if data is not None and not (isinstance(data, dict) and str(data.get("tweetID")) == post_id):
+        data, reason, code = None, "did not return the requested post", "url_mismatch"
+    if data is None:
+        attempts.append(env.attempt(VX_BACKEND, code, client.requests_made - before, env.elapsed_ms(started)))
+        return None, reason
+    attempts.append(env.attempt(VX_BACKEND, "ok", client.requests_made - before, env.elapsed_ms(started)))
+    return vx_record(data), None
+
+
+def _count(value):
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def vx_record(data: dict, *, nested=False) -> dict:
+    """A record in the shape `to_item` and `run_read` use, from vxtwitter's flat answer."""
+    handle = data.get("user_screen_name") or "i"
+    post_id = str(data.get("tweetID"))
+    epoch = data.get("date_epoch")
+    created = (dt.datetime.fromtimestamp(epoch, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+               if isinstance(epoch, (int, float)) and not isinstance(epoch, bool) else None)
+    media = [{"type": m.get("type"), "url": m.get("url")} for m in data.get("media_extended") or []
+             if isinstance(m, dict) and isinstance(m.get("url"), str)]
+    notes = []
+    if data.get("article"):
+        notes.append("an X article: vxtwitter does not carry article bodies")
+    if data.get("pollData"):
+        notes.append("a poll: vxtwitter does not carry poll results here")
+    quoted = data.get("qrt")
+    return {
+        "id": post_id, "url": f"https://x.com/{handle}/status/{post_id}", "author": data.get("user_screen_name"),
+        "name": data.get("user_name"), "created_at": created,
+        "text": data.get("text") if isinstance(data.get("text"), str) else None, "source": VX_BACKEND,
+        "likes": _count(data.get("likes")), "reposts": _count(data.get("retweets")),
+        "replies": _count(data.get("replies")), "quotes": None, "views": None,
+        "article": None, "poll": None, "text_truncated": False, "media": media,
+        "reply_to_id": data.get("replyingToID"), "reply_to": data.get("replyingTo"),
+        "quoted": vx_record(quoted, nested=True) if isinstance(quoted, dict) and not nested else None,
+        "notes": notes,
+    }

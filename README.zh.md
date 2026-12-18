@@ -15,7 +15,7 @@ X 的帖子、长串（thread）和回复，按链接读取 Reddit 帖子，Hack
 | 向代理提问 | 动作 | 来源（无需账号） |
 |---|---|---|
 | “这个月 HN 上怎么评价 X？” | `hn search`、`hn read` | 通过 Algolia 访问 Hacker News |
-| “读一下这条 X 帖子和它的回复” | `x read`、`x thread`、`x replies` | FxTwitter、X 的嵌入接口 |
+| “读一下这条 X 帖子和它的回复” | `x read`、`x thread`、`x replies` | FxTwitter；单条帖子另有 X 嵌入接口和 vxtwitter 作为备用 |
 | “总结这个 Reddit 帖子” | `reddit read`（按链接或帖子 ID） | Arctic Shift，公开的 Reddit 存档 |
 | “泰国区 App Store 上这个应用的评价” | `appstore search`、`appstore read` | Apple 的 iTunes 搜索和评价订阅 |
 | “这条 LinkedIn 帖子说了什么？” | `linkedin read`（单条公开帖子） | 帖子的公开页面 |
@@ -32,11 +32,14 @@ Instagram、TikTok、小红书（RedNote）。技能会让代理直接说明做�
 
 1. 参数会与插件自己的动作表（十个动作及其参数）逐一核对，其他任何内容都会在发出请求之前被拒绝。参数列表由闸门
    重新组装，因此以 `-` 开头的搜索词不会变成命令参数。
-2. 读取器在独立的 Python 进程中以隔离模式运行，只获得很短的环境变量列表（不含代理设置、密钥或令牌），没有标准输入，
-   并有时间上限。
+2. 读取器在独立的 Python 进程中以隔离模式运行，工作目录是插件自己的文件夹，只获得很短的环境变量列表（不含代理变量、
+   密钥或令牌），没有标准输入，并有时间上限。
 3. 当某个来源拒绝访问（限流、封锁、LinkedIn 登录墙）时，该来源会暂停六小时，避免代理反复请求；其他来源照常工作。
-   `read.py doctor --reset` 可以解除暂停。
-4. 超过 20 KB 的结果会保存到文件，由代理读取；标准输出始终是一个小而有效的信封。
+   暂停会自动结束；也可以用 `read.py doctor --reset` 提前解除（技能要求代理不要自行这样做）。
+4. 帖子文本会清除不可见字符、改变文字方向的字符、控制字符和终端转义序列；过长的字段会被截断并标注（帖子 8000 字符，
+   评论 6000 字符）。
+5. 每个结果都会说明尝试了哪条途径以及结果如何（`meta.sources`），并用 `meta.partial` 标记伴随失败返回的数据。超过
+   20 KB 的结果会保存到文件，由代理读取；标准输出始终是一行小而有效的 JSON。
 
 ![架构](docs/architecture.png)
 
@@ -97,14 +100,20 @@ read.py youtube search "local llm" --limit 5
 ## 披露
 
 - **网络。** 只有你提供的帖子、长串、故事或应用的链接/ID（以及 HN、App Store、YouTube 搜索的关键词）会离开你的机器，
-  且只发往以下主机：hn.algolia.com、news.ycombinator.com（投票页面）、api.fxtwitter.com、cdn.syndication.twimg.com、
-  arctic-shift.photon-reddit.com、itunes.apple.com、www.linkedin.com，以及通过你自己的 `yt-dlp` 访问的
-  www.youtube.com。请求的 User-Agent 标明本插件。代理相关的环境变量不会传递；操作系统中设置的代理仍可能生效。
+  且只发往以下主机：hn.algolia.com、news.ycombinator.com（投票页面）、api.fxtwitter.com、cdn.syndication.twimg.com 和
+  api.vxtwitter.com（单条 X 帖子的备用途径）、arctic-shift.photon-reddit.com、itunes.apple.com、www.linkedin.com，
+  以及 www.youtube.com（搜索本身通过你自己的 `yt-dlp`；结果页缺少的频道名会用结果中的视频链接直接查询
+  www.youtube.com/oembed）。HN 和 App Store 的请求可能跟随这些服务返回的重定向。发往 FxTwitter、X 嵌入接口、vxtwitter、
+  Arctic Shift 和 LinkedIn 的请求在 User-Agent 中标明本插件；HN、App Store 和 oEmbed 请求使用 Python 默认的
+  User-Agent，`yt-dlp` 使用它自己的。代理相关的环境变量不会传递；操作系统中设置的代理仍可能生效。
 - **无账号。** 不使用 Cookie、登录、API 密钥或浏览器，没有任何付费项目。
-- **文件。** 插件只写入 `$HERMES_HOME/cache/hermes-social-reader/`（暂停状态，以及超过 20 KB 的结果，7 天后删除；
-  在 Linux 和 macOS 上仅所有者可读，在 Windows 上不额外限制权限），只读取上面的可选设置文件。
-- **进程。** 每次调用闸门启动一个 Python 进程；`youtube search` 会启动你的 `yt-dlp`。
-- **非官方途径。** FxTwitter、Arctic Shift、LinkedIn 帖子公开页面和 YouTube 搜索结果页都不是 X、Reddit、LinkedIn
+- **文件。** 插件只写入 `$HERMES_HOME/cache/hermes-social-reader/`：暂停状态，以及超过 20 KB 的结果（结果在 7 天后
+  由下一次调用删除）。在 Linux 和 macOS 上该文件夹及其文件仅所有者可访问；在 Windows 上沿用文件夹继承的权限。插件不会
+  向自己的文件夹写入字节码。它读取上面的可选设置文件，`doctor` 还会读取插件自己的文件。
+- **进程。** 每次调用闸门启动一个 Python 进程（Arctic Shift 超时重试一次时启动第二个）；`youtube search` 会启动操作
+  系统为它找到的第一个 `yt-dlp`（在 Windows 上会先查找 Python 所在文件夹，再查找 `PATH`；工作目录是插件文件夹）。
+  `tools/` 中仅供维护者使用的脚本（从本地克隆同步 vendor、通过 `gh` 运行的 CI 金丝雀检查）不会被技能调用。
+- **非官方途径。** FxTwitter、vxtwitter、Arctic Shift、LinkedIn 帖子公开页面和 YouTube 搜索结果页都不是 X、Reddit、LinkedIn
   或 YouTube 的官方 API，随时可能变化、变慢或停止服务，其使用条款对你适用。Reddit 数据是存档副本，可能落后于实时帖子。
 - **代码中存在但不可调用。** 引入的 YouTube 和 LinkedIn 文件中还包含字幕转写读取和个人主页读取（公开、无需登录的途径）。
   插件不注册它们，闸门会拒绝这些请求。

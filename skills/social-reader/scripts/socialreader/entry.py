@@ -150,10 +150,10 @@ def main(argv=None, ctx: Context | None = None) -> int:
     else:
         try:
             result = args.run(args, ctx)
+            views.render(result, args)
         except Exception as e:  # noqa: BLE001  type only: str(e) could carry request details
             result = env.envelope(args.channel, args.action, None, None,
                                   error=env.error("upstream_error", f"internal error: {type(e).__name__}"))
-        views.render(result, args)
     result["meta"]["returned"] = len(result["items"])
     print_envelope(result)
     return env.exit_code(result)

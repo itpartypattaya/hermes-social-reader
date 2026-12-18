@@ -64,7 +64,7 @@ Not copied, with the reason:
 
 | Upstream test | Why |
 |---|---|
-| `test_reddit_archive.py`, `test_reddit.py`, `test_reddit_chrome.py` | import `ego` / `channels.reddit` (browser code); `tests/test_gate.py` and `tests/test_entry.py` cover this plugin's Reddit read |
+| `test_reddit_archive.py`, `test_reddit.py`, `test_reddit_chrome.py` | import `ego` / `channels.reddit` (browser code). This plugin's own Reddit code is tested in `tests/test_adapters.py`: link parsing (`parse_post`), the share-link and `--comments` refusals, and `reddit_archive.read` through the reader process against a faked network (a post, a comment link, HTTP 429 and 422). Upstream's archive edge cases (removed and deleted placeholders, galleries, orphan replies, malformed trees) are not re-tested here. `tests/test_gate.py` covers the gate's retry of an Arctic Shift 422 timeout; `tests/test_entry.py` the User-Agent |
 | `test_x.py`, `test_x_auth.py`, `test_x_graphql.py`, `test_x_query_ids.py`, `test_x_browser*.py`, `test_x_chrome.py`, `test_x_timeline.py`, `test_x_windows.py` | the logged-in X search, timelines and browser backends |
 | `test_linkedin.py` | imports `channels.check`; profile tests |
 | `test_cli.py`, `test_contract.py`, `test_check.py`, `test_checks.py`, `test_portability.py` | the upstream CLI with every channel, `check`, browsers |

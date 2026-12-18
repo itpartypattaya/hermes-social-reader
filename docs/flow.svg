@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1190">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200">
   <style>
     text { font-family: 'JetBrains Mono', 'SF Mono', 'Cascadia Code', Consolas, monospace; }
   </style>
@@ -108,20 +108,21 @@
   <rect x="210" y="562" width="340" height="54" rx="6" fill="#0f172a"/>
   <rect x="210" y="562" width="340" height="54" rx="6" fill="rgba(6,78,59,0.4)" stroke="#34d399" stroke-width="1.5"/>
   <text x="380" y="584" fill="white" font-size="11" font-weight="600" text-anchor="middle">Vendored channel code asks the source</text>
-  <text x="380" y="601" fill="#94a3b8" font-size="9" text-anchor="middle">one public route per channel · no accounts or keys</text>
+  <text x="380" y="601" fill="#94a3b8" font-size="9" text-anchor="middle">public routes only (X posts: 2 fallbacks) · no accounts</text>
 
   <!-- hosts note -->
-  <rect x="14" y="520" width="174" height="150" rx="6" fill="#0f172a"/>
-  <rect x="14" y="520" width="174" height="150" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1"/>
+  <rect x="14" y="520" width="174" height="164" rx="6" fill="#0f172a"/>
+  <rect x="14" y="520" width="174" height="164" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1"/>
   <text x="24" y="538" fill="white" font-size="9" font-weight="600">Public services</text>
   <text x="24" y="555" fill="#94a3b8" font-size="8">hn.algolia.com</text>
   <text x="24" y="569" fill="#94a3b8" font-size="8">news.ycombinator.com</text>
   <text x="24" y="583" fill="#94a3b8" font-size="8">api.fxtwitter.com</text>
   <text x="24" y="597" fill="#94a3b8" font-size="8">cdn.syndication.twimg.com</text>
-  <text x="24" y="611" fill="#94a3b8" font-size="8">arctic-shift.photon-reddit.com</text>
-  <text x="24" y="625" fill="#94a3b8" font-size="8">itunes.apple.com</text>
-  <text x="24" y="639" fill="#94a3b8" font-size="8">www.linkedin.com</text>
-  <text x="24" y="653" fill="#94a3b8" font-size="8">www.youtube.com (yt-dlp)</text>
+  <text x="24" y="611" fill="#94a3b8" font-size="8">api.vxtwitter.com</text>
+  <text x="24" y="625" fill="#94a3b8" font-size="8">arctic-shift.photon-reddit.com</text>
+  <text x="24" y="639" fill="#94a3b8" font-size="8">itunes.apple.com</text>
+  <text x="24" y="653" fill="#94a3b8" font-size="8">www.linkedin.com</text>
+  <text x="24" y="667" fill="#94a3b8" font-size="8">www.youtube.com (yt-dlp)</text>
 
   <!-- D3 -->
   <g transform="translate(380, 680)">
@@ -162,22 +163,23 @@
   <text x="735" y="957" fill="#94a3b8" font-size="8" text-anchor="middle">stdout: short envelope + meta.output_file</text>
 
   <!-- end -->
-  <rect x="190" y="1040" width="380" height="54" rx="25" fill="#0f172a"/>
-  <rect x="190" y="1040" width="380" height="54" rx="25" fill="rgba(59,130,246,0.3)" stroke="#60a5fa" stroke-width="1.5"/>
+  <rect x="170" y="1040" width="420" height="66" rx="25" fill="#0f172a"/>
+  <rect x="170" y="1040" width="420" height="66" rx="25" fill="rgba(59,130,246,0.3)" stroke="#60a5fa" stroke-width="1.5"/>
   <text x="380" y="1062" fill="white" font-size="11" font-weight="600" text-anchor="middle">One JSON envelope on stdout</text>
   <text x="380" y="1079" fill="#94a3b8" font-size="9" text-anchor="middle">exit 0 results · 66 nothing found · 2 usage · 1 source failed</text>
+  <text x="380" y="1094" fill="#94a3b8" font-size="9" text-anchor="middle">text cleaned · meta.sources per route · meta.partial</text>
 
   <!-- 7. legend -->
-  <rect x="30" y="1120" width="10" height="10" fill="rgba(8,51,68,0.4)" stroke="#22d3ee"/>
-  <text x="46" y="1129" fill="#94a3b8" font-size="8">gate (read.py)</text>
-  <rect x="160" y="1120" width="10" height="10" fill="rgba(6,78,59,0.4)" stroke="#34d399"/>
-  <text x="176" y="1129" fill="#94a3b8" font-size="8">reader process</text>
-  <rect x="290" y="1120" width="10" height="10" fill="rgba(76,29,149,0.4)" stroke="#a78bfa"/>
-  <text x="306" y="1129" fill="#94a3b8" font-size="8">written to $HERMES_HOME/cache/hermes-social-reader/</text>
-  <rect x="30" y="1142" width="10" height="10" fill="rgba(136,19,55,0.4)" stroke="#fb7185"/>
-  <text x="46" y="1151" fill="#94a3b8" font-size="8">refusal without a request</text>
-  <rect x="230" y="1142" width="10" height="10" fill="rgba(120,53,15,0.3)" stroke="#fbbf24"/>
-  <text x="246" y="1151" fill="#94a3b8" font-size="8">decision / retry</text>
+  <rect x="30" y="1132" width="10" height="10" fill="rgba(8,51,68,0.4)" stroke="#22d3ee"/>
+  <text x="46" y="1141" fill="#94a3b8" font-size="8">gate (read.py)</text>
+  <rect x="160" y="1132" width="10" height="10" fill="rgba(6,78,59,0.4)" stroke="#34d399"/>
+  <text x="176" y="1141" fill="#94a3b8" font-size="8">reader process</text>
+  <rect x="290" y="1132" width="10" height="10" fill="rgba(76,29,149,0.4)" stroke="#a78bfa"/>
+  <text x="306" y="1141" fill="#94a3b8" font-size="8">written to $HERMES_HOME/cache/hermes-social-reader/</text>
+  <rect x="30" y="1154" width="10" height="10" fill="rgba(136,19,55,0.4)" stroke="#fb7185"/>
+  <text x="46" y="1163" fill="#94a3b8" font-size="8">refusal without a request</text>
+  <rect x="230" y="1154" width="10" height="10" fill="rgba(120,53,15,0.3)" stroke="#fbbf24"/>
+  <text x="246" y="1163" fill="#94a3b8" font-size="8">decision / retry</text>
 
   <!-- 8. title -->
   <text x="30" y="36" fill="white" font-size="16" font-weight="700">hermes-social-reader: one call</text>

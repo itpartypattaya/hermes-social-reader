@@ -29,6 +29,15 @@ import vendor_rsrc  # noqa: E402
 
 
 def published_files():
+    """The files git would publish (tracked or not ignored), so a force-added cache or bytecode file is seen;
+    outside a git checkout, every file but the private notes."""
+    if (ROOT / ".git").exists():
+        listed = subprocess.run(["git", "-C", str(ROOT), "ls-files", "--cached", "--others", "--exclude-standard"],
+                                capture_output=True, text=True, stdin=subprocess.DEVNULL, check=True).stdout
+        for line in sorted(set(listed.splitlines())):
+            if (ROOT / line).is_file():
+                yield Path(line)
+        return
     for path in ROOT.rglob("*"):
         rel = path.relative_to(ROOT)
         if path.is_file() and not (set(rel.parts) & PRIVATE):

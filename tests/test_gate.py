@@ -153,7 +153,9 @@ def test_the_real_reader_is_started_isolated_without_stdin(monkeypatch):
 
     monkeypatch.setattr(gate.subprocess, "run", fake_run)
     gate.run_reader(["hn", "search", "--", "q"], {"PATH": "/bin"}, 30)
-    assert seen["cmd"][:3] == [sys.executable, "-I", str(gate.ENTRY)]
+    cmd = seen["cmd"]
+    assert cmd[0] == sys.executable and "-I" in cmd[1:cmd.index(str(gate.ENTRY))]
+    assert cmd[cmd.index(str(gate.ENTRY)) + 1:] == ["hn", "search", "--", "q"]
     assert seen["stdin"] is subprocess.DEVNULL
     assert seen["env"] == {"PATH": "/bin"} and seen["timeout"] == 30
 
