@@ -17,6 +17,7 @@ Every comment carries a hidden copy of its author and text (a template for answe
 the comment it answers: both are skipped.
 """
 
+import argparse
 import re
 import time
 from html.parser import HTMLParser
@@ -24,6 +25,8 @@ from urllib.parse import parse_qs, urlencode
 
 from rsrc import envelope as env
 from rsrc import http
+
+from socialreader import telegram_service as service
 
 CHANNEL = "telegram"
 BACKEND = "t.me-preview"
@@ -51,6 +54,10 @@ _FALLBACK_HOSTS = ("media_not_supported_cont", "tgme_widget_message_video_player
                    "tgme_widget_message_voice_player", "tgme_widget_message_sticker_wrap")
 INVITE = ("Telegram invite links (t.me/+..., t.me/joinchat/...) open private chats, which this plugin does not "
           "read; give a public channel's name")
+_MEMBERS = re.compile(r"\d[\d\s]*\s+members?\b", re.ASCII)  # a group's line on its t.me page: "18 161 members, ..."
+NO_GROUP = ("Telegram has no public channel with an open web preview and no public group under this name (it may not "
+            "exist, be private, be a user or a bot, or be a channel with its preview turned off)")
+GROUPS_OFF = ("; public groups are read only when `telegram_groups` is on in this plugin's settings, and it is off")
 PRIVATE = "links to private channels (t.me/c/...) cannot be read without an account; give a public channel's name"
 
 
@@ -61,17 +68,27 @@ def register(subparsers, read=None, search=None, comments=None) -> None:
     p.add_argument("target", help="channel, @channel, t.me/channel or t.me/channel/<post>")
     p.add_argument("--limit", type=int, help=f"posts, 1-{MAX_LIMIT} (default {DEFAULT_LIMIT}); channels only")
     p.add_argument("--before", type=int, help="start below this post number; channels only")
+    _internal(p, groups=True)
     p.set_defaults(run=read or run_read, action="read")
     p = actions.add_parser("search", help="a channel's posts with these words")
     # dest "in_channel": "channel" is where the parser keeps the source's name ("telegram")
     p.add_argument("in_channel", metavar="channel", help="channel, @channel or t.me/channel")
     p.add_argument("words")
     p.add_argument("--limit", type=int, help=f"posts, 1-{MAX_LIMIT} (default {DEFAULT_LIMIT})")
+    _internal(p)
     p.set_defaults(run=search or run_search, action="search")
     p = actions.add_parser("comments", help="a channel's post with its comments")
     p.add_argument("target", help="t.me/channel/<post>, or a link to one comment (...?comment=<number>)")
     p.add_argument("--limit", type=int, help=f"comments, 1-{MAX_LIMIT} (default {DEFAULT_LIMIT})")
     p.set_defaults(run=comments or run_comments, action="comments")
+
+
+def _internal(parser, groups=False):
+    """Flags only the gate gives, from the user's settings and its pauses; the agent cannot (they are not in its table)."""
+    parser.add_argument("--service", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--service-paused", help=argparse.SUPPRESS)
+    if groups:
+        parser.add_argument("--groups", action="store_true", help=argparse.SUPPRESS)
 
 
 # --- input ------------------------------------------------------------------------------------------------
@@ -135,6 +152,7 @@ def views(value: str) -> int | None:
 class _Post:
     def __init__(self, post_id, service):
         self.id, self.service = post_id, service
+        self.channel = None  # the channel the page names for a post ("name/123"), lower case
         self.text, self.anchor = [], None
         self.channel_title = self.author = self.date = self.views = None
         self.forwarded, self.forwarded_from, self.forwarded_url, self.reply_to = False, None, None, None
@@ -165,6 +183,7 @@ class Page(HTMLParser):
         self.older = None  # the post number an older page starts below, when the page links one
         self.description = self.about = None  # the page's link-preview text; the "channel/post" it is a page of
         self.nothing = self.comments = None  # the discussion widget: its phrase instead of comments; their number
+        self.extra = None  # a t.me profile page: "N members", "N subscribers", "N monthly users"
 
     def _inside(self, name) -> bool:
         return any(name in classes for _, classes, _ in self.stack)
@@ -186,12 +205,15 @@ class Page(HTMLParser):
             self.about = a["data-telegram-post"]
         if "tme_no_messages_found" in classes:
             self.nothing = ""
+        if "tgme_page_extra" in classes:
+            self.extra = ""
         number = a.get("data-post") or a.get("data-post-id")  # a post, or a comment in the discussion widget
         if number and "tgme_widget_message" in classes:
             if self.post is not None:  # the previous post was never closed: keep what it has
                 self._finish_post()
-            number = number.rsplit("/", 1)[-1]
+            owner, _, number = number.rpartition("/")
             self.post = _Post(int(number) if number.isdecimal() else None, "service_message" in classes)
+            self.post.channel = owner.lower() or None
             self.post.is_comment = not a.get("data-post")
             self.post_depth = len(self.stack)
             return
@@ -278,6 +300,8 @@ class Page(HTMLParser):
             self.error += data
         if self.nothing is not None and self._inside("tme_no_messages_found"):
             self.nothing += data
+        if self.extra is not None and self._inside("tgme_page_extra"):
+            self.extra += data
         post = self.post
         if (post is None or self._inside("tgme_widget_message_reply")
                 or self._inside("tgme_widget_message_reply_template")):
@@ -339,14 +363,14 @@ def _iso(stamp):
     return stamp.replace("+00:00", "Z") if isinstance(stamp, str) and stamp else None
 
 
-def _item(post: _Post, channel: str, preview: str | None = None) -> dict:
-    """`preview`: the link-preview text of a hidden post."""
+def _item(post: _Post, channel: str, instead: list | None = None) -> dict:
+    """`instead`: what stands for a hidden post's content (a mark and a text from elsewhere)."""
     parts, media = [], [] if post.hidden else post.media
     if post.forwarded:
         name = (post.forwarded_from or "").strip()
         parts.append(f"[forwarded from {name}]" if name else "[forwarded]")
     if post.hidden:
-        parts += [FROM_PREVIEW, preview] if preview else [HIDDEN]
+        parts += instead or [HIDDEN]
     parts += media
     for title in (d.strip() for d in post.documents):
         parts.append(f"[file: {title}]" if title else "[file]")
@@ -422,12 +446,12 @@ def _fetch(client, url) -> Page:
 LAYOUT = "Telegram's page layout changed: no post list where it should be; this plugin needs an update"
 
 
-def _envelope(action, input_, items, client, started, notes, error=None, hidden=False):
-    """`hidden`: some posts were not shown, so the gate marks the answer partial."""
+def _envelope(action, input_, items, client, started, notes, error=None, hidden=False, more=()):
+    """`hidden`: some posts were not shown, so the gate marks the answer partial. `more`: the service's attempt."""
     outcome = error["code"] if error else "ok"
     return env.envelope(CHANNEL, action, input_, BACKEND, items, error=error, meta={
-        "attempts": [env.attempt(BACKEND, outcome, client.requests_made, env.elapsed_ms(started))], "notes": notes,
-        "truncated": "post_text" if hidden else None})
+        "attempts": [env.attempt(BACKEND, outcome, client.requests_made, env.elapsed_ms(started)), *more],
+        "notes": notes, "truncated": "post_text" if hidden else None})
 
 
 def _embedded(client, channel, post_id) -> _Post:
@@ -453,8 +477,9 @@ def _link_preview(client, channel, post_id) -> str | None:
 
 
 def _list(client, channel, limit, before, query, notes):
-    """(posts newest first, whether some were not shown, error or None) from up to PAGES pages of t.me/s/<channel>,
-    going to older pages. A failure after the first page keeps what was read and is returned with it."""
+    """(posts newest first, [(place, post)] of those the preview does not show, error or None) from up to PAGES pages
+    of t.me/s/<channel>, going to older pages. A failure after the first page keeps what was read and is returned with
+    it."""
     items, hidden, error = [], [], None
     seen, pages, more = set(), 0, False
     while len(items) < limit and pages < PAGES:
@@ -476,9 +501,9 @@ def _list(client, channel, limit, before, query, notes):
         for post in sorted(posts, key=lambda p: p.id, reverse=True):
             seen.add(post.id)
             if len(items) < limit:
-                items.append(_item(post, channel))
                 if post.hidden:
-                    hidden.append(str(post.id))
+                    hidden.append((len(items), post))
+                items.append(_item(post, channel))
         older = page.older
         more = older is not None and older >= 1 and older <= min(p.id for p in posts)
         if not more:  # no older page (the channel's first post is in), or a link that would not go back
@@ -487,10 +512,68 @@ def _list(client, channel, limit, before, query, notes):
     if pages == PAGES and more and len(items) < limit:
         hint = "" if query else f"; ask with --before {before} for older ones"
         notes.append(f"Stopped after {PAGES} pages ({len(items)} posts){hint}.")
-    if hidden:
-        notes.append(f"{len(hidden)} of {len(items)} posts were not read: Telegram's web preview does not show them "
-                     f"({', '.join(hidden)}). Read one by its link to get the start of its text.")
-    return items, bool(hidden), error
+    return items, hidden, error
+
+
+def _from_service(ctx, args, channel, posts, notes, more) -> tuple[dict, int | None]:
+    """({post number: (text, whether whole)}, the lowest number asked) from one request to tg.i-c-a.su for hidden posts.
+    Nothing when the service is off, paused or of no help: the reason goes to `notes`, the attempt to `more`. A name t.me
+    did not show as this very channel's is never sent: the service bans a wrong name from the first time."""
+    numbers = [p.id for p in posts]
+    if not numbers or not args.service or any(p.channel != channel for p in posts):
+        return {}, None
+    if service.bot_name(channel):
+        notes.append(service.BOT_NAME + ".")
+        return {}, None
+    if args.service_paused:
+        notes.append(f"{service.BACKEND} was not asked: it is paused until {args.service_paused} after it refused.")
+        return {}, None
+    top = max(numbers)
+    limit = min(service.MAX_LIMIT, top - min(numbers) + 1)
+    client, started, found = service.client(ctx), time.monotonic(), {}
+    try:
+        data = service.fetch(client, channel, limit, top)
+    except http.HttpError as exc:
+        more.append(service.attempt(exc.code, client, env.elapsed_ms(started), getattr(exc, "pause", None)))
+        notes.append(f"{service.BACKEND} did not help: {exc}.")
+        return {}, None
+    more.append(service.attempt("ok", client, env.elapsed_ms(started)))
+    chat = service.chat(data, channel)
+    if chat is not None and chat.get("noforwards"):
+        notes.append(f"{service.BACKEND} was not used: the owner of this channel forbids copying its posts.")
+    elif chat is not None and chat.get("broadcast"):
+        for message in service.own_messages(data, chat):
+            if message["id"] in numbers and message.get("_") == "message" and not message.get("noforwards"):
+                text, whole = service.rich_text(message.get("rich_message"))
+                if text:
+                    found[message["id"]] = (text, whole)
+    return found, top - limit + 1
+
+
+def _fill(items, hidden, found, reach, channel, notes) -> bool:
+    """Put the service's texts in place of hidden posts and say so; True when something stays unread or incomplete."""
+    taken, part, unread = [], [], []
+    for place, post in hidden:
+        if post.id not in found:
+            unread.append(post.id)
+            continue
+        text, whole = found[post.id]
+        items[place] = _item(post, channel, [service.FROM if whole else service.FROM_PART, text])
+        items[place]["raw"]["text_from"] = service.BACKEND
+        taken.append(str(post.id))
+        if not whole:
+            part.append(str(post.id))
+    if taken:
+        notes.append(f"The text of {len(taken)} post(s) ({', '.join(taken)}) comes from {service.BACKEND}, a "
+                     "third-party service, because Telegram's web preview does not show them; it may lag behind or "
+                     "differ from Telegram." + (f" Not complete there either: {', '.join(part)}." if part else ""))
+    if unread:
+        far = [str(n) for n in unread if reach is not None and n < reach]
+        notes.append(f"{len(unread)} of {len(items)} posts were not read: Telegram's web preview does not show them "
+                     f"({', '.join(map(str, unread))}). Read one by its link to get the start of its text." + (
+                         f" {', '.join(far)}: beyond the {service.MAX_LIMIT} post numbers one request to "
+                         f"{service.BACKEND} covers." if far else ""))
+    return bool(unread or part)
 
 
 def _check_limit(action, limit):
@@ -521,26 +604,126 @@ def run_read(args, ctx) -> dict:
     started = time.monotonic()
     client = http.Client(min_interval=PAGE_PAUSE, max_requests=PAGES, transport=ctx.transport, sleep=ctx.sleep)
     notes = ["Read from the channel's public web preview on t.me."]
+    more = []
     try:
         if post_id is not None:
             post = _embedded(client, channel, post_id)
         else:
             items, hidden, error = _list(client, channel, args.limit or DEFAULT_LIMIT, args.before, None, notes)
+            found, reach = _from_service(ctx, args, channel, [p for _, p in hidden], notes, more)
+            unread = _fill(items, hidden, found, reach, channel, notes)
             notes.append("Posts are newest first.")
-            return _envelope("read", input_, items, client, started, notes, error, hidden)
+            return _envelope("read", input_, items, client, started, notes, error, unread, more)
+    except http.NotFound as exc:
+        if post_id is None and not args.groups:
+            return _envelope("read", input_, [], client, started, notes, env.error(exc.code, str(exc) + GROUPS_OFF))
+        if post_id is None:
+            return _group(ctx, client, args, channel, input_, started)
+        return _envelope("read", input_, [], client, started, notes, env.error(exc.code, str(exc)))
     except http.HttpError as exc:
         return _envelope("read", input_, [], client, started, notes, env.error(exc.code, str(exc)))
-    preview = error = None
-    if post.hidden:
+    if post.person is not None:  # a message of a group: its page has the person who wrote it
+        notes[0] = "Read from the message's public page on t.me."
+    if not post.hidden:
+        return _envelope("read", input_, [_item(post, channel)], client, started, notes)
+    return _one_hidden(ctx, client, args, channel, post, input_, started, notes)
+
+
+def _one_hidden(ctx, client, args, channel, post, input_, started, notes):
+    """A post the preview does not show: its text from tg.i-c-a.su when the channel's web preview is open (so that
+    neither a group nor a closed preview goes there), else the start of it from its link preview."""
+    error, more, open_preview = None, [], True
+    if args.service and not args.service_paused:
         try:
-            preview = _link_preview(client, channel, post_id)
+            open_preview = _fetch(client, f"{BASE}/s/{channel}").history
+        except http.NotFound:
+            open_preview = False
+            notes.append(f"{service.BACKEND} was not asked: {channel} is not a channel with an open web preview.")
+        except http.HttpError as exc:
+            error, open_preview = env.error(exc.code, str(exc)), None
+    found = _from_service(ctx, args, channel, [post], notes, more)[0] if open_preview else {}
+    if post.id in found:
+        text, whole = found[post.id]
+        item = _item(post, channel, [service.FROM if whole else service.FROM_PART, text])
+        item["raw"]["text_from"] = service.BACKEND
+        notes.append(f"The text of this post comes from {service.BACKEND}, a third-party service: Telegram's web "
+                     "preview does not show it. It may lag behind or differ from Telegram."
+                     + ("" if whole else " The service has only part of it: do not present it as the whole post."))
+        return _envelope("read", input_, [item], client, started, notes, error, not whole, more)
+    preview = None
+    if error is None:
+        try:
+            preview = _link_preview(client, channel, post.id)
         except http.HttpError as exc:
             error = env.error(exc.code, str(exc))
-        notes.append("Telegram's web preview does not show this post. The text comes from its link preview: it may "
-                     "stop early, links and formatting are lost, hidden text is replaced with dots. Do not present "
-                     "it as the whole post." if preview else
-                     "Telegram's web preview does not show this post: it was not read.")
-    return _envelope("read", input_, [_item(post, channel, preview)], client, started, notes, error, post.hidden)
+    notes.append("Telegram's web preview does not show this post. The text comes from its link preview: it may "
+                 "stop early, links and formatting are lost, hidden text is replaced with dots. Do not present "
+                 "it as the whole post." if preview else
+                 "Telegram's web preview does not show this post: it was not read.")
+    return _envelope("read", input_, [_item(post, channel, [FROM_PREVIEW, preview] if preview else None)], client,
+                     started, notes, error, True, more)
+
+
+def _group(ctx, client, args, channel, input_, started):
+    """A name t.me has no preview for: read through tg.i-c-a.su only when its t.me page shows a group."""
+    notes = ["Checked on the group's t.me page that the name is a public group."]
+    try:
+        profile = _fetch(client, f"{BASE}/{channel}")
+        if not _MEMBERS.match((profile.extra or "").replace("\xa0", " ").strip()):
+            raise http.NotFound(NO_GROUP)
+    except http.HttpError as exc:
+        return _envelope("read", input_, [], client, started, [], env.error(exc.code, str(exc)))
+    attempts = [env.attempt(BACKEND, "ok", client.requests_made, env.elapsed_ms(started))]
+    if service.bot_name(channel):
+        return _envelope("read", input_, [], client, started, notes, env.error(
+            "not_found", f"this public group cannot be read: {service.BOT_NAME}"))
+
+    def answer(items=(), error=None, part=False):
+        return env.envelope(CHANNEL, "read", input_, service.BACKEND, items, error=error,
+                            meta={"attempts": attempts, "notes": notes, "truncated": "post_text" if part else None})
+
+    if args.service_paused:
+        return answer(error=env.error("rate_limited", f"{service.BACKEND}, which reads groups, is paused until "
+                                      f"{args.service_paused} after it refused; tell the user and do not retry: the "
+                                      "pause ends by itself"))
+    if args.before == 1:
+        notes.append("There is nothing below message 1.")
+        return answer()
+    svc, begun = service.client(ctx), time.monotonic()
+    try:
+        data = service.fetch(svc, channel, args.limit or DEFAULT_LIMIT, args.before - 1 if args.before else None)
+        group = service.chat(data, channel)
+        if group is None or group.get("broadcast") or not (group.get("megagroup") or group.get("gigagroup")):
+            raise http.HttpError(f"{service.BACKEND} answered about another chat")
+        if group.get("noforwards"):
+            raise http.Blocked("the owner of this group forbids copying its messages, so it is not read")
+    except http.HttpError as exc:
+        attempts.append(service.attempt(exc.code, svc, env.elapsed_ms(begun), getattr(exc, "pause", None)))
+        return answer(error=env.error(exc.code, str(exc)))
+    attempts.append(service.attempt("ok", svc, env.elapsed_ms(begun)))
+    notes.append(f"Read from {service.BACKEND}, a third-party service (Telegram has no web preview for groups): it "
+                 "may lag behind or differ from Telegram.")
+    items, other, protected, part, known = [], 0, 0, [], service.people(data)
+    for message in sorted(service.own_messages(data, group), key=lambda m: m["id"], reverse=True):
+        if args.before and message["id"] >= args.before:
+            continue
+        if message.get("_") != "message":
+            other += 1
+        elif message.get("noforwards"):
+            protected += 1
+        elif len(items) < (args.limit or DEFAULT_LIMIT):
+            item, whole = service.message_item(message, group, channel, known)
+            items.append(item)
+            if not whole:
+                part.append(str(message["id"]))
+    left = [f"{other} service message(s) (joins, pins and the like)" if other else "",
+            f"{protected} message(s) whose sender forbids copying" if protected else ""]
+    if any(left):
+        notes.append("Left out: " + "; ".join(x for x in left if x) + ".")
+    if part:
+        notes.append(f"Not complete at {service.BACKEND}: {', '.join(part)}; do not present them as whole.")
+    notes.append("Messages are newest first.")
+    return answer(items, part=bool(part))
 
 
 def _discussion(client, channel, post_id, limit, comment, post_item, notes):
@@ -651,6 +834,9 @@ def run_search(args, ctx) -> dict:
         items, hidden, error = _list(client, channel, args.limit or DEFAULT_LIMIT, None, words, notes)
     except http.HttpError as exc:
         return _envelope("search", input_, [], client, started, notes, env.error(exc.code, str(exc)))
+    more = []
+    found, reach = _from_service(ctx, args, channel, [p for _, p in hidden], notes, more)
+    unread = _fill(items, hidden, found, reach, channel, notes)
     notes.append("Posts are newest first.")
-    return _envelope("search", input_, items, client, started, notes, error, hidden)
+    return _envelope("search", input_, items, client, started, notes, error, unread, more)
 

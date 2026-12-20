@@ -353,7 +353,10 @@ class InProcess:
         return code, out.getvalue().encode()
 
 
-def gate_run(argv, home, reader):
+def gate_run(argv, home, reader, settings=None):
+    if settings is not None:
+        home.mkdir(parents=True, exist_ok=True)
+        (home / f"{gate.NAME}.json").write_text(json.dumps(settings), encoding="utf-8")
     return gate.run_action(argv, {"HERMES_HOME": str(home)}, reader=reader, clock=lambda: 1_800_000_000.0,
                            sleep=lambda s: None)
 
@@ -526,6 +529,8 @@ def test_an_error_page_pauses_only_when_telegram_refuses_us(status, code_, capsy
 
 
 # --- posts the web preview does not show (1.3.2) --------------------------------------------------------------
+# With tg.i-c-a.su turned off (1.5 turns it on by default; tests/test_telegram_service.py covers it on).
+SERVICE_OFF = {"telegram_service": False}
 
 POST = "https://t.me/sample_channel/254"
 EMBED, PAGE = "/sample_channel/254?embed=1", "/sample_channel/254"
@@ -544,7 +549,7 @@ class Recorded:
 
 def test_a_hidden_post_gives_the_text_of_its_link_preview_and_says_so(tmp_path):
     site = Recorded(pages({EMBED: "embed_hidden.html", PAGE: "post_hidden.html"}))
-    result, code = gate_run(["telegram", "read", POST], tmp_path, InProcess(site))
+    result, code = gate_run(["telegram", "read", POST], tmp_path, InProcess(site), SERVICE_OFF)
     assert [urlsplit(u).netloc for u in site.urls] == ["t.me", "t.me"]
     assert [urlsplit(u).path for u in site.urls] == [PAGE, PAGE] and "embed" not in site.urls[1]
     assert code == 0 and result["ok"] and result["meta"]["partial"] is True
@@ -567,7 +572,7 @@ def test_a_hidden_post_gives_the_text_of_its_link_preview_and_says_so(tmp_path):
 ])
 def test_without_a_link_preview_the_post_is_marked_as_not_shown(second, tmp_path):
     site = Recorded(lambda url: (200, html("embed_hidden.html")) if "embed=1" in url else second())
-    result, code = gate_run(["telegram", "read", POST], tmp_path, InProcess(site))
+    result, code = gate_run(["telegram", "read", POST], tmp_path, InProcess(site), SERVICE_OFF)
     assert len(site.urls) == 2 and code == 0 and result["ok"] and result["error"] is None
     assert result["items"][0]["text"] == HIDDEN and result["meta"]["partial"] is True
     assert any("was not read" in n for n in result["meta"]["notes"])
@@ -598,7 +603,7 @@ def test_a_refused_link_preview_keeps_the_post_and_reports_the_failure(status, e
                                   ["telegram", "search", "sample_channel", "sample", "--limit", "5"]])
 def test_a_list_names_the_posts_it_could_not_read_and_fetches_nothing_more(argv, tmp_path):
     site = Recorded(lambda url: (200, html("feed_hidden.html")))
-    result, code = gate_run(argv, tmp_path, InProcess(site))
+    result, code = gate_run(argv, tmp_path, InProcess(site), SERVICE_OFF)
     assert len(site.urls) == 1 and code == 0 and result["meta"]["partial"] is True
     by = {i["id"].split("/")[1]: i["text"] for i in result["items"]}
     assert [n for n, text in by.items() if text == HIDDEN] == ["256", "254", "253"]

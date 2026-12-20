@@ -63,7 +63,7 @@ Read this when a result looks incomplete or a command is refused. Commands start
 - A missing or blocked post is `not_found` and pauses nothing. Bluesky's rate limit (`rate_limited`) and a
   refusal of the service (`blocked`) pause Bluesky. No search.
 
-## telegram — public channels from their web preview, and comments
+## telegram — public channels from their web preview, comments, and public groups
 
 - `telegram read <channel | @channel | t.me/channel | t.me/s/channel>`: the latest posts, newest first, from
   the channel's public web preview; `--limit` 1–100 (default 20) reads older pages as needed (at most 5 pages,
@@ -71,18 +71,35 @@ Read this when a result looks incomplete or a command is refused. Commands start
 - `telegram read <t.me/channel/<post> | channel/<post>>`: one post (no `--limit` or `--before`).
 - `telegram search <channel> "<words>"`: the channel's posts with those words (Telegram's own search of the
   channel), newest first; `--limit` as above.
-- Only public channels whose owners keep the web preview on. Groups, private channels and invite
-  links (`t.me/+...`, `joinchat`, `t.me/c/...`) are refused; a name Telegram answers with a redirect (no such
-  channel, a private one, a group, a user, or the preview turned off) is `not_found` and pauses nothing.
+- Public channels whose owners keep the web preview on, and public groups (below). Private channels and groups
+  and invite links (`t.me/+...`, `joinchat`, `t.me/c/...`) are refused; a name that is neither (no such name, a
+  user, a bot, a channel with the preview turned off) is `not_found` and pauses nothing.
 - Text keeps line breaks and full link addresses. Photos, videos, files and polls are named in the text
   (`[photo]`, `[video]`, `[file: ...]`, the poll's question and shares); media the preview cannot show are
   marked as such; nothing is downloaded. `raw.forwarded`, `raw.reply_to` and `engagement.views` as shown.
-- Posts Telegram opens only in its app ("rich messages") are not in the preview. One such post by its link: its
-  public page is read as well, and `text` is the start of the post (about 1000 characters) from its link preview,
-  under a `[text from the post's link preview, ...]` line, without links and formatting and with hidden text as
-  dots. Without a link preview, and always in a channel's posts and in a search, `text` is
-  `[post not shown: Telegram opens it only in its app]` and `meta.notes` lists those posts. `meta.partial` is true
-  and `meta.truncated` is `post_text` in all these cases: say what was not read, and never retell the start as the whole post.
+- Posts Telegram opens only in its app ("rich messages") are not in the preview. Their text is asked from
+  tg.i-c-a.su (TelegramRSS, a third-party service), one request per call covering up to 100 post numbers; for one
+  post by its link, only after the channel's web preview answered. A text from it stands under
+  `[text from tg.i-c-a.su: ...]` (`[text from tg.i-c-a.su, not complete: ...]` when the service has only part of
+  the post), `raw.text_from` is `tg.i-c-a.su`, and `meta.notes` names those posts. It is used only when the
+  service's answer is about this channel and this post.
+- When the service is off, paused or does not have the post: one post by its link gets the start of the post
+  (about 1000 characters) from its link preview, under a `[text from the post's link preview, ...]` line, without
+  links and formatting and with hidden text as dots; otherwise, and always in a channel's posts and a search when
+  the service did not help, `text` is `[post not shown: Telegram opens it only in its app]` and `meta.notes` lists
+  those posts. `meta.partial` is true and `meta.truncated` is `post_text` whenever a text is missing or not
+  complete: say what was not read, and never retell the start as the whole post.
+- `telegram read <group | @group | t.me/group>`: a public group's latest messages, newest first, through
+  tg.i-c-a.su; `--limit` 1–100 (default 20), `--before <message number>`. Telegram has no web preview for groups:
+  the name's public page on t.me must show a group (its "N members" line) before the service is asked.
+  `backend` is `tg.i-c-a.su`; `raw.kind: message`, `raw.reply_to_id` (the message it answers), `author` the
+  person's first name (or the channel or group a message was sent as; null for a deleted account),
+  `raw.author_username`; nothing else is added about people (the messages themselves may name others), and a
+  forward from a hidden sender is `[forwarded]` without a name. Service messages (joins, pins) and messages whose sender
+  forbids copying are left out and counted in a note; a group that forbids copying is `blocked`. A name ending in
+  `bot` is never sent to the service (it refuses such names as bots and counts that toward a ban): such a group is
+  `not_found`, and a channel of such a name gets no text for its hidden posts. One message of a
+  group by its link is read from t.me as a post. `telegram search` does not search groups.
 - `telegram comments <t.me/channel/<post> | channel/<post>>`: the post, then its latest comments from Telegram's
   discussion widget, oldest first; `--limit` 1–100 (default 20). Two requests. The widget never shows more than the
   100 latest, so older ones are reached only by their own link: `t.me/channel/<post>?comment=<number>` returns
@@ -96,6 +113,10 @@ Read this when a result looks incomplete or a command is refused. Commands start
   - If the widget fails, the post comes back with the error (`meta.partial`).
 - If a later page fails, the posts already read come back with the error (`meta.partial`). Telegram's rate
   limit pauses Telegram. A page without the post list is an error: the preview's layout changed.
+- tg.i-c-a.su is paused on its own (`telegram service` in `doctor`), never Telegram as a whole: after a rate limit
+  for what it asks and at least 10 minutes, after a ban or another refusal for what it asks plus 25 hours; a server
+  error or a timeout pauses nothing. While it is paused, hidden posts are read as without it and a group is
+  `rate_limited`. Settings `telegram_service` and `telegram_groups` (both on unless `false`) turn each use off.
 
 ## appstore — Apple App Store
 

@@ -41,6 +41,8 @@ DEFAULTS = {
     "keep_result_days": 7,       # saved answers older than this are deleted
     "timeout_seconds": 150,      # one reader run, all requests included
     "channels_off": [],          # channels this installation does not use
+    "telegram_service": True,    # the text of Telegram posts the web preview does not show, from tg.i-c-a.su
+    "telegram_groups": True,     # public Telegram groups, through tg.i-c-a.su
 }
 REDDIT_RETRY_SECONDS = 20
 CHANNELS = ("hn", "x", "reddit", "appstore", "linkedin", "youtube", "bluesky", "telegram", "habr")
@@ -58,6 +60,10 @@ COMMENTS_AFTER_FIRST = {("hn", "read"), ("reddit", "read"), ("linkedin", "read")
 # A pause that covers one action, not the whole source: YouTube asking a server's address to sign in stops comments,
 # while search from the same address still works (19.12.2026).
 ACTION_PAUSES = {("youtube", "comments", "blocked")}
+# tg.i-c-a.su, Telegram's second route: paused on its own (a refusal there must not stop the web preview), for as long
+# as the reader says (`pause_seconds` in its attempt), never longer than LONGEST_SERVICE_PAUSE.
+SERVICE_ROUTE, SERVICE_PAUSE = "tg.i-c-a.su", "telegram service"
+LONGEST_SERVICE_PAUSE = 30 * 86400 + 25 * 3600
 POST_LIMIT, COMMENT_LIMIT = 8000, 6000
 # The first item's limit where it is a whole article rather than a post.
 FIRST_LIMITS = {("habr", "read"): 60000}
@@ -274,7 +280,9 @@ class Store:
             if key not in data:
                 continue
             value = data[key]
-            if isinstance(default, list):
+            if isinstance(default, bool):
+                good = isinstance(value, bool)
+            elif isinstance(default, list):
                 good = isinstance(value, list) and all(isinstance(v, str) for v in value)
                 unknown = [v for v in value if v not in CHANNELS] if good else []
                 if unknown:
@@ -560,6 +568,8 @@ def run_action(argv, environ, *, reader=run_reader, sleep=time.sleep, clock=time
             _save_pause(store, key, None, notes)
 
     reader_argv = rebuild(args)
+    if channel == "telegram" and action in ("read", "search"):
+        reader_argv[2:2] = _service_flags(store, state, settings, action, now, notes)
     env = child_env(environ)
     code, out = reader(reader_argv, env, settings["timeout_seconds"])
     result, code = read_envelope(code, out, channel, action)
@@ -581,7 +591,8 @@ def run_action(argv, environ, *, reader=run_reader, sleep=time.sleep, clock=time
     if channel == "x" and any(isinstance(a, dict) and a.get("backend") == "fxtwitter" and a.get("outcome") ==
                               "rate_limited" for a in (result.get("meta") or {}).get("attempts") or []):
         stop_code = "rate_limited"  # FxTwitter's limit pauses X even when vxtwitter saved this read
-    if stop_reason(channel, action, stop_code):
+    _pause_service(store, result, clock(), notes)
+    if stop_reason(channel, action, stop_code) and result.get("backend") != SERVICE_ROUTE:
         until = clock() + settings["pause_hours"] * 3600
         key = pause_key(channel, action, stop_code)
         if _save_pause(store, key, {"until": until, "code": stop_code, "since": clock()}, notes):
@@ -618,6 +629,32 @@ def run_action(argv, environ, *, reader=run_reader, sleep=time.sleep, clock=time
         short["meta"]["attempts_in_file"] = len(short["meta"].get("attempts") or [])
         short["meta"]["attempts"] = []
     return short, code
+
+
+def _service_flags(store, state, settings, action, now, notes) -> list:
+    """The reader's flags for tg.i-c-a.su: from the settings, and the pause when one is on (an ended one is lifted)."""
+    flags = ["--service"] if settings["telegram_service"] else []
+    if action == "read" and settings["telegram_groups"]:
+        flags.append("--groups")
+    stop = state["stops"].get(SERVICE_PAUSE)
+    if stop and stop["until"] > now:
+        return [*flags, "--service-paused", _iso(stop["until"])] if flags else []
+    if stop:
+        _save_pause(store, SERVICE_PAUSE, None, notes)
+    return flags
+
+
+def _pause_service(store, result, now, notes) -> None:
+    """Pause tg.i-c-a.su when the reader's attempt there says for how long."""
+    seconds = [a["pause_seconds"] for a in (result.get("meta") or {}).get("attempts") or []
+               if isinstance(a, dict) and a.get("backend") == SERVICE_ROUTE and _number(a.get("pause_seconds"))
+               and a["pause_seconds"] > 0]
+    if not seconds:
+        return
+    until = now + min(max(seconds), LONGEST_SERVICE_PAUSE)
+    code = next(a.get("outcome") for a in result["meta"]["attempts"] if a.get("pause_seconds") in seconds)
+    if _save_pause(store, SERVICE_PAUSE, {"until": until, "code": code, "since": now}, notes):
+        notes.append(f"{SERVICE_PAUSE} (tg.i-c-a.su) paused until {_iso(until)} after {code}")
 
 
 def _save_pause(store, channel, stop, notes) -> bool:

@@ -6,7 +6,7 @@
 
 A plugin for [Hermes Agent](https://github.com/NousResearch/hermes-agent) that lets your agent read what people
 say in public: posts on X, Reddit threads and subreddits, Hacker News discussions, Habr articles with their
-comments, Bluesky posts, public Telegram channels and comments on their posts, App Store reviews, public LinkedIn posts, YouTube search results and comments on a YouTube video.
+comments, Bluesky posts, public Telegram channels, comments on their posts and public Telegram groups, App Store reviews, public LinkedIn posts, YouTube search results and comments on a YouTube video.
 
 You do not need an account, an API key or a paid data service for any of these sources, and the agent does not
 open a browser or sign in anywhere. You ask in plain words; the agent reads the posts, summarizes or quotes
@@ -19,7 +19,7 @@ them, and links to every post it quotes.
 | X (Twitter) | "Read this post and its replies: [link]" · "Read the author's own thread: [link]" | one or more posts (long X articles and polls included), the author's own thread, replies sorted by likes or by date |
 | Reddit | "What do people on Reddit say in this thread: [link]?" · "Read this comment and the replies to it: [link]" · "What has r/Pattaya been posting about lately?" | the post and its highest-scored comments; for a comment link, that comment and its replies; a subreddit's latest posts |
 | Bluesky | "Read this Bluesky post and its replies: [link]" · "What has [handle] posted on Bluesky lately?" | the post with its replies; an author's latest posts, reposts marked |
-| Telegram | "What has the [channel] Telegram channel posted this week?" · "Find posts about visas in [channel]" · "Read this post: [t.me link]" · "What do people say in the comments under it?" | a public channel's latest posts, posts with your words, one post, or a post with its comments |
+| Telegram | "What has the [channel] Telegram channel posted this week?" · "Find posts about visas in [channel]" · "Read this post: [t.me link]" · "What do people say in the comments under it?" · "What are people discussing in the [group] chat?" | a public channel's latest posts, posts with your words, one post, or a post with its comments; a public group's latest messages |
 | Habr | "Summarize this Habr article and what the comments argue about: [link]" · "What's new in the Python hub on Habr?" | the article as text with its top comment threads; the latest articles of all Habr, a hub, a company blog or an author |
 | Hacker News | "What did people on Hacker News say this month about running AI models on their own computer?" · "Summarize the comments on this Hacker News post: [link]" | matching posts with points and comment counts; one post with its comments |
 | App Store | "Read the latest reviews of [app name or App Store link] in the Thai App Store. What do users complain about most?" | user reviews, newest or most helpful, for the country you name; apps found by name |
@@ -50,9 +50,19 @@ command itself.
   busy subreddits you may get fewer posts than you asked for; the answer says how many were left out.
 - **Bluesky and Telegram, as someone who is not signed in.** Some Bluesky users ask not to be shown to people
   who are not signed in; the plugin respects that, so some replies (in busy threads, many) are left out, and
-  the answer says how many. Telegram: only public channels whose owners keep the web preview on; groups,
-  private channels and invite links do not work. A channel read goes back at most about 100 posts
-  per request.
+  the answer says how many. Telegram: public channels whose owners keep the web preview on, and public groups
+  (see below); private channels and groups and invite links do not work. A channel read goes back at most about
+  100 posts per request.
+- **Telegram through a third-party service, on by default.** Public groups, and the text of posts Telegram's web
+  preview does not show, come from tg.i-c-a.su: a free service run by one person
+  ([TelegramRSS](https://github.com/xtrime-ru/TelegramRSS), MIT) that reads public Telegram with its own account.
+  The plugin asks it only after t.me, one request per question, nothing in the background and no media. Its copy
+  can lag behind or differ from Telegram, and the answer says which texts came from it. If it refuses, the plugin
+  leaves it alone for a while (at least 10 minutes; after a block, more than a day) and goes on with t.me alone.
+  About the author of each message the plugin adds only the first name and the username (the messages themselves
+  may name other people); messages whose sender forbids copying, and groups that forbid it, are not read. Search inside a group is not supported. Names ending in
+  "bot" are never sent to the service (it takes them for bots and blocks the asker), so such groups are not read. Either part can
+  be turned off in the settings below (`telegram_service`, `telegram_groups`).
 - **Telegram comments: the latest 100 at most.** Under one post of a channel, when its comments are open on the web. The
   answer says how many there are in all. An older comment opens by its own link, together with those around it. About each
   commenter the agent gets the name and the username Telegram shows, nothing else.
@@ -64,10 +74,13 @@ command itself.
   (separate reads are not spaced out: ask for one article at a time).
   An article over 60 000 characters is cut. Habr's texts are for personal, non-commercial reading with the
   author's name and the link kept.
-- **Some Telegram posts, only their start.** Posts Telegram opens only in its app (its "rich messages") are not in
-  the web preview. For one such post by its link you get the start of the text, about 1000 characters, from the
-  post's link preview, without links and formatting; in a channel's latest posts and in a search the answer names
-  the posts that were not read. The answer is marked as partial either way.
+- **Some Telegram posts come from the service, or only their start.** Posts Telegram opens only in its app (its
+  "rich messages") are not in the web preview. Their text comes from tg.i-c-a.su (above), marked as such; one
+  request covers up to 100 post numbers, and the service sometimes has only part of a post, which is marked as not
+  complete. When the service is off, paused or does not have the post, one post read by its link gives the start of
+  the text, about 1000 characters, from the post's link preview, without links and formatting; in a channel's
+  latest posts and in a search the answer names the posts that were not read. The answer is marked as partial
+  whenever a text is missing or not complete.
 - **Very large Reddit threads come back with a sample of comments.** When the archive cannot load a huge
   discussion in time, you still get the post, but the comments are taken from the first 100 posted, and the
   highest-scored of those are shown (50 by default). Comments posted later are missing, so the answer is
@@ -83,7 +96,7 @@ command itself.
   program [yt-dlp](https://github.com/yt-dlp/yt-dlp) (2025.11.12 or newer for comments) installed on the machine
   where Hermes runs and on `PATH` (the list of folders where the system looks for programs); everything else works
   without it.
-- **Not supported at all:** LinkedIn profiles, Instagram, TikTok, RedNote (Xiaohongshu), Telegram groups, Habr search. When you ask for one
+- **Not supported at all:** LinkedIn profiles, Instagram, TikTok, RedNote (Xiaohongshu), search inside a Telegram group, Habr search. When you ask for one
   of these, the agent says plainly that this plugin cannot do it, instead of looking for a workaround.
 - **Very long texts are shortened.** A post or X article longer than 8000 characters (a Habr article longer than
   60 000, a comment longer than 6000) is cut, with a marker saying so; a very long article is not read whole.
@@ -138,7 +151,7 @@ out or get wrong simply keeps its default:
 
 ```json
 {"pause_hours": 6, "inline_limit_bytes": 20000, "keep_result_days": 7, "timeout_seconds": 150,
- "channels_off": []}
+ "channels_off": [], "telegram_service": true, "telegram_groups": true}
 ```
 
 - `pause_hours`: how long a source stays paused after it refused. A value above 720 (30 days) is ignored.
@@ -147,11 +160,14 @@ out or get wrong simply keeps its default:
 - `timeout_seconds`: the time limit for one read.
 - `channels_off`: sources this installation should not use. Valid names: `"hn"`, `"x"`, `"reddit"`,
   `"appstore"`, `"linkedin"`, `"youtube"`, `"bluesky"`, `"telegram"`, `"habr"`; for example `["linkedin", "youtube"]`.
+- `telegram_service`: `false` stops asking tg.i-c-a.su for the text of posts Telegram's web preview does not show.
+- `telegram_groups`: `false` stops reading public Telegram groups (they are read only through tg.i-c-a.su).
+  Only `true` or `false` count: any other value keeps the default, `true`.
 
 ## Disclosure: what the plugin sends, writes and runs
 
 - **Network.** What leaves your machine: the public link or ID you give (of a post, thread, HN story or app),
-  a subreddit's name, a Bluesky handle or DID, a Telegram channel's name, post and comment number, search words (for HN,
+  a subreddit's name, a Bluesky handle or DID, a Telegram channel's or group's name, post, message and comment number, search words (for HN,
   App Store, YouTube and Telegram search), the ID of a YouTube video whose comments you ask for, a Habr article's
   number and language or the alias of a Habr hub, company blog or author and the feed's language, and the options
   of the request, such as the App Store country, a date range or how many posts; to fill in YouTube channel
@@ -160,25 +176,28 @@ out or get wrong simply keeps its default:
   cdn.syndication.twimg.com (X's public embed endpoint; fallback when FxTwitter cannot find a post: `x read`,
   `x thread`, `x replies`), api.vxtwitter.com (fallback for single posts: `x read`),
   arctic-shift.photon-reddit.com, public.api.bsky.app (Bluesky's public API, read without signing in), t.me
-  (Telegram channels' public web preview, a post's public page and its comments widget), habr.com (articles' public pages and RSS feeds), itunes.apple.com,
+  (Telegram channels' public web preview, a post's public page and its comments widget, the public page of a name
+  that has no preview, to tell a group from other names), tg.i-c-a.su (TelegramRSS, a third-party service: a
+  channel's or group's name and post numbers, only for posts the web preview does not show and for public groups;
+  turned off with `telegram_service` and `telegram_groups`), habr.com (articles' public pages and RSS feeds), itunes.apple.com,
   www.linkedin.com and www.youtube.com (search and comments
   through your own `yt-dlp`: for comments it opens the video's page and asks YouTube's own web API on
   www.youtube.com for the video and its comment pages, and skips the video streams; channel names the results page left out are looked up directly at
   www.youtube.com/oembed, with the video links from the results). HN, App Store and YouTube oEmbed requests may follow
   the redirects those services answer with (a redirect is the service saying "ask at this other address
-  instead"); requests to X's hosts, Arctic Shift, Bluesky, Telegram and LinkedIn never follow one. Habr requests
+  instead"); requests to X's hosts, Arctic Shift, Bluesky, Telegram, tg.i-c-a.su and LinkedIn never follow one. Habr requests
   follow only Habr's move of an article to its company blog's address on habr.com, after waiting 10 seconds, as
   habr.com's robots.txt asks between requests.
 - **How the plugin introduces itself.** Every web request carries a User-Agent: a short line that tells the
   site which program is asking. Requests to FxTwitter, X's embed endpoint, vxtwitter, Arctic Shift, Bluesky,
-  Telegram, Habr and LinkedIn name this plugin in their User-Agent; HN, App Store and oEmbed requests carry Python's default
+  Telegram, tg.i-c-a.su, Habr and LinkedIn name this plugin in their User-Agent; HN, App Store and oEmbed requests carry Python's default
   User-Agent, and `yt-dlp` its own.
 - **Proxies.** Proxy environment variables are not passed on; a proxy set in the operating system may still
   apply.
 - **No accounts.** No cookies, logins, API keys or browser. Nothing is paid.
 - **Files.** The plugin writes only under `$HERMES_HOME/cache/hermes-social-reader/`: the pause state and
   read results over 20 KB (the default `inline_limit_bytes`), which can hold the names and words of the people
-  whose posts or comments were read. A saved result is deleted after 7 days (the
+  whose posts, comments or group messages were read. A saved result is deleted after 7 days (the
   default `keep_result_days`), by the next call that runs. On Linux and macOS the folder and its files are
   owner-only (folder 0700, files 0600); on Windows the folder's inherited permissions apply. It writes no
   Python bytecode (`.pyc` cache files) into its own folder. It reads the optional settings file above and, for
@@ -189,7 +208,7 @@ out or get wrong simply keeps its default:
   folder is the working folder). The maintainer-only scripts in `tools/` (vendor sync from a local clone, the
   CI canary that uses `gh`) are never run by the skill.
 - **Unofficial routes.** FxTwitter, vxtwitter, Arctic Shift, LinkedIn's public post page, Telegram channels'
-  web preview and comments widget, Habr's article pages (the plugin reads the data the page carries for the browser) and YouTube's
+  web preview and comments widget, tg.i-c-a.su (a private service run by one person, which may change or close), Habr's article pages (the plugin reads the data the page carries for the browser) and YouTube's
   pages read by `yt-dlp` (search results, a video's page and comments) are not official APIs of X, Reddit, LinkedIn, Telegram, Habr or YouTube. They can change, slow down or stop at any
   time, and their terms apply to you. The Reddit data is an archive copy and can lag behind the live thread.
 - **Present but unreachable.** The vendored files (copied in from the upstream project, see below) for YouTube
@@ -231,7 +250,7 @@ The agent never runs the reading code directly. It calls `read.py`, **the gate**
 | `x read`, `x thread`, `x replies` | FxTwitter; X's embed endpoint as a fallback; for `x read` also vxtwitter |
 | `reddit read` (by link or post ID), `reddit list` (a subreddit's latest posts) | Arctic Shift, a public Reddit archive |
 | `bluesky read`, `bluesky feed` | Bluesky's public API (public.api.bsky.app), without signing in |
-| `telegram read`, `telegram search` | public channels' web preview on t.me, and a post's public page when the preview does not show the post |
+| `telegram read`, `telegram search` | public channels' web preview on t.me; for posts the preview does not show, tg.i-c-a.su, then the post's public page; public groups through tg.i-c-a.su |
 | `telegram comments` | the post's public page and Telegram's discussion widget on t.me |
 | `habr read`, `habr list` | an article's public page on habr.com; Habr's RSS feeds |
 | `appstore search`, `appstore read` | Apple's iTunes Search and review feeds |
@@ -251,6 +270,7 @@ read.py reddit list r/<sub> --limit 25 --since 2026-12-01
 read.py bluesky read https://bsky.app/profile/<handle>/post/<id> --replies 20
 read.py bluesky feed @<handle> --limit 20
 read.py telegram read @<channel> --limit 30
+read.py telegram read @<group> --limit 50
 read.py telegram search <channel> "visa run"
 read.py telegram comments https://t.me/<channel>/<post> --limit 50
 read.py habr read https://habr.com/ru/articles/<id>/ --limit 10 --replies 2
@@ -295,5 +315,5 @@ MIT, see [LICENSE](LICENSE). The reading code is from
 [research-sources](https://github.com/SamuelZ12/research-sources) (MIT, © 2026 Samuel Zhang); two X helpers
 come from code ported from @steipete/bird v0.8.0 (MIT, © 2025 Peter
 Steinberger). Full texts in [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES). Thanks to
-[FxTwitter](https://github.com/FxEmbed/FxEmbed) and [Arctic Shift](https://github.com/ArthurHeitmann/arctic_shift)
-for keeping public data readable.
+[FxTwitter](https://github.com/FxEmbed/FxEmbed), [Arctic Shift](https://github.com/ArthurHeitmann/arctic_shift)
+and [TelegramRSS](https://github.com/xtrime-ru/TelegramRSS) (tg.i-c-a.su) for keeping public data readable.

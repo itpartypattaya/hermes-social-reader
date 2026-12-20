@@ -1,0 +1,641 @@
+{
+ "_": "messages.channelMessages",
+ "inexact": false,
+ "pts": 1129,
+ "count": 256,
+ "topics": [],
+ "sponsored_messages": [],
+ "messages": [
+  {
+   "_": "message",
+   "out": false,
+   "mentioned": false,
+   "media_unread": false,
+   "silent": false,
+   "post": true,
+   "from_scheduled": false,
+   "legacy": false,
+   "edit_hide": true,
+   "pinned": false,
+   "noforwards": false,
+   "invert_media": false,
+   "offline": false,
+   "video_processing_pending": false,
+   "paid_suggested_post_stars": false,
+   "paid_suggested_post_ton": false,
+   "id": 256,
+   "peer_id": -1001234567890,
+   "date": 1797715360,
+   "message": "",
+   "views": 356,
+   "forwards": 19,
+   "edit_date": 1790531638,
+   "rich_message": {
+    "_": "richMessage",
+    "rtl": false,
+    "part": false,
+    "photos": [],
+    "documents": [
+     {
+      "_": "document",
+      "id": 777,
+      "attributes": [
+       {
+        "_": "documentAttributeFilename",
+        "file_name": "plan.pdf"
+       }
+      ]
+     }
+    ],
+    "blocks": [
+     {
+      "_": "pageBlockHeading2",
+      "text": {
+       "_": "textConcat",
+       "texts": [
+        {
+         "_": "textPlain",
+         "text": "Sample heading of post 256 "
+        },
+        {
+         "_": "textCustomEmoji",
+         "document_id": 1,
+         "alt": "😍"
+        }
+       ]
+      }
+     },
+     {
+      "_": "pageBlockParagraph",
+      "text": {
+       "_": "textEmpty"
+      }
+     },
+     {
+      "_": "pageBlockParagraph",
+      "text": {
+       "_": "textPlain",
+       "text": "\n\nFirst paragraph of post 256 with a "
+      }
+     },
+     {
+      "_": "pageBlockParagraph",
+      "text": {
+       "_": "textConcat",
+       "texts": [
+        {
+         "_": "textPlain",
+         "text": "Read "
+        },
+        {
+         "_": "textUrl",
+         "text": {
+          "_": "textPlain",
+          "text": "the guide"
+         },
+         "url": "https://example.org/guide",
+         "webpage_id": 0
+        },
+        {
+         "_": "textPlain",
+         "text": ", "
+        },
+        {
+         "_": "textBold",
+         "text": {
+          "_": "textPlain",
+          "text": "bold words"
+         }
+        },
+        {
+         "_": "textPlain",
+         "text": " and "
+        },
+        {
+         "_": "textSpoiler",
+         "text": {
+          "_": "textItalic",
+          "text": {
+           "_": "textPlain",
+           "text": "a spoiler"
+          }
+         }
+        },
+        {
+         "_": "textPlain",
+         "text": ". Formula: "
+        },
+        {
+         "_": "textMath",
+         "source": "E=mc^2"
+        }
+       ]
+      }
+     },
+     {
+      "_": "pageBlockList",
+      "items": [
+       {
+        "_": "pageListItemText",
+        "checkbox": false,
+        "checked": false,
+        "text": {
+         "_": "textPlain",
+         "text": "first point"
+        }
+       },
+       {
+        "_": "pageListItemText",
+        "checkbox": true,
+        "checked": true,
+        "text": {
+         "_": "textPlain",
+         "text": "done point"
+        }
+       }
+      ]
+     },
+     {
+      "_": "pageBlockOrderedList",
+      "reversed": false,
+      "items": [
+       {
+        "_": "pageListOrderedItemText",
+        "checkbox": false,
+        "checked": false,
+        "num": "1",
+        "text": {
+         "_": "textPlain",
+         "text": "step one"
+        }
+       },
+       {
+        "_": "pageListOrderedItemBlocks",
+        "checkbox": false,
+        "checked": false,
+        "num": "2",
+        "blocks": [
+         {
+          "_": "pageBlockParagraph",
+          "text": {
+           "_": "textPlain",
+           "text": "step two"
+          }
+         },
+         {
+          "_": "pageBlockParagraph",
+          "text": {
+           "_": "textPlain",
+           "text": "and more"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "_": "pageBlockBlockquote",
+      "collapsed": false,
+      "text": {
+       "_": "textPlain",
+       "text": "A quoted line"
+      },
+      "caption": {
+       "_": "textEmpty"
+      }
+     },
+     {
+      "_": "pageBlockPhoto",
+      "spoiler": false,
+      "photo_id": 5,
+      "caption": {
+       "_": "pageCaption",
+       "text": {
+        "_": "textPlain",
+        "text": "Photo caption 256"
+       },
+       "credit": {
+        "_": "textEmpty"
+       }
+      }
+     },
+     {
+      "_": "pageBlockDocument",
+      "document_id": 777,
+      "caption": {
+       "_": "pageCaption",
+       "text": {
+        "_": "textEmpty"
+       },
+       "credit": {
+        "_": "textEmpty"
+       }
+      }
+     },
+     {
+      "_": "pageBlockDetails",
+      "open": false,
+      "title": {
+       "_": "textPlain",
+       "text": "More"
+      },
+      "blocks": [
+       {
+        "_": "pageBlockParagraph",
+        "text": {
+         "_": "textPlain",
+         "text": "Hidden details of 256"
+        }
+       }
+      ]
+     },
+     {
+      "_": "pageBlockDivider"
+     },
+     {
+      "_": "pageBlockParagraph",
+      "text": {
+       "_": "textPlain",
+       "text": "Last line of post 256."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "_": "message",
+   "out": false,
+   "mentioned": false,
+   "media_unread": false,
+   "silent": false,
+   "post": true,
+   "from_scheduled": false,
+   "legacy": false,
+   "edit_hide": true,
+   "pinned": false,
+   "noforwards": false,
+   "invert_media": false,
+   "offline": false,
+   "video_processing_pending": false,
+   "paid_suggested_post_stars": false,
+   "paid_suggested_post_ton": false,
+   "id": 255,
+   "peer_id": -1001234567890,
+   "date": 1797715300,
+   "message": "<b>Visible</b> post 255",
+   "views": 355,
+   "forwards": 19,
+   "edit_date": 1790531638
+  },
+  {
+   "_": "message",
+   "out": false,
+   "mentioned": false,
+   "media_unread": false,
+   "silent": false,
+   "post": true,
+   "from_scheduled": false,
+   "legacy": false,
+   "edit_hide": true,
+   "pinned": false,
+   "noforwards": false,
+   "invert_media": false,
+   "offline": false,
+   "video_processing_pending": false,
+   "paid_suggested_post_stars": false,
+   "paid_suggested_post_ton": false,
+   "id": 254,
+   "peer_id": -1001234567890,
+   "date": 1797715240,
+   "message": "",
+   "views": 354,
+   "forwards": 19,
+   "edit_date": 1790531638,
+   "rich_message": {
+    "_": "richMessage",
+    "rtl": false,
+    "part": false,
+    "photos": [],
+    "documents": [],
+    "blocks": [
+     {
+      "_": "pageBlockParagraph",
+      "text": {
+       "_": "textPlain",
+       "text": "Whole text of post 254."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "_": "message",
+   "out": false,
+   "mentioned": false,
+   "media_unread": false,
+   "silent": false,
+   "post": true,
+   "from_scheduled": false,
+   "legacy": false,
+   "edit_hide": true,
+   "pinned": false,
+   "noforwards": false,
+   "invert_media": false,
+   "offline": false,
+   "video_processing_pending": false,
+   "paid_suggested_post_stars": false,
+   "paid_suggested_post_ton": false,
+   "id": 253,
+   "peer_id": -1001234567890,
+   "date": 1797715180,
+   "message": "",
+   "views": 353,
+   "forwards": 19,
+   "edit_date": 1790531638,
+   "rich_message": {
+    "_": "richMessage",
+    "rtl": false,
+    "part": true,
+    "photos": [],
+    "documents": [],
+    "blocks": [
+     {
+      "_": "pageBlockParagraph",
+      "text": {
+       "_": "textPlain",
+       "text": "Beginning of post 253, the service has only part of it."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "_": "message",
+   "out": false,
+   "mentioned": false,
+   "media_unread": false,
+   "silent": false,
+   "post": true,
+   "from_scheduled": false,
+   "legacy": false,
+   "edit_hide": true,
+   "pinned": false,
+   "noforwards": false,
+   "invert_media": false,
+   "offline": false,
+   "video_processing_pending": false,
+   "paid_suggested_post_stars": false,
+   "paid_suggested_post_ton": false,
+   "id": 252,
+   "peer_id": -1001234567890,
+   "date": 1797715120,
+   "message": "Visible post 252",
+   "views": 352,
+   "forwards": 19,
+   "edit_date": 1790531638
+  },
+  {
+   "_": "message",
+   "out": false,
+   "mentioned": false,
+   "media_unread": false,
+   "silent": false,
+   "post": true,
+   "from_scheduled": false,
+   "legacy": false,
+   "edit_hide": true,
+   "pinned": false,
+   "noforwards": false,
+   "invert_media": false,
+   "offline": false,
+   "video_processing_pending": false,
+   "paid_suggested_post_stars": false,
+   "paid_suggested_post_ton": false,
+   "id": 251,
+   "peer_id": -1001234567890,
+   "date": 1797715060,
+   "message": "Visible post 251",
+   "views": 351,
+   "forwards": 19,
+   "edit_date": 1790531638
+  },
+  {
+   "_": "message",
+   "out": false,
+   "mentioned": false,
+   "media_unread": false,
+   "silent": false,
+   "post": true,
+   "from_scheduled": false,
+   "legacy": false,
+   "edit_hide": true,
+   "pinned": false,
+   "noforwards": false,
+   "invert_media": false,
+   "offline": false,
+   "video_processing_pending": false,
+   "paid_suggested_post_stars": false,
+   "paid_suggested_post_ton": false,
+   "id": 250,
+   "peer_id": -1001234567890,
+   "date": 1797715000,
+   "message": "",
+   "views": 350,
+   "forwards": 19,
+   "edit_date": 1790531638
+  },
+  {
+   "_": "message",
+   "out": false,
+   "mentioned": false,
+   "media_unread": false,
+   "silent": false,
+   "post": true,
+   "from_scheduled": false,
+   "legacy": false,
+   "edit_hide": true,
+   "pinned": false,
+   "noforwards": false,
+   "invert_media": false,
+   "offline": false,
+   "video_processing_pending": false,
+   "paid_suggested_post_stars": false,
+   "paid_suggested_post_ton": false,
+   "id": 249,
+   "peer_id": -1001234567890,
+   "date": 1797714940,
+   "message": "Sample text of post 249.",
+   "views": 349,
+   "forwards": 19,
+   "edit_date": 1790531638
+  },
+  {
+   "_": "message",
+   "out": false,
+   "mentioned": false,
+   "media_unread": false,
+   "silent": false,
+   "post": true,
+   "from_scheduled": false,
+   "legacy": false,
+   "edit_hide": true,
+   "pinned": false,
+   "noforwards": false,
+   "invert_media": false,
+   "offline": false,
+   "video_processing_pending": false,
+   "paid_suggested_post_stars": false,
+   "paid_suggested_post_ton": false,
+   "id": 248,
+   "peer_id": -1001234567890,
+   "date": 1797714880,
+   "message": "post 248",
+   "views": 348,
+   "forwards": 19,
+   "edit_date": 1790531638
+  },
+  {
+   "_": "message",
+   "out": false,
+   "mentioned": false,
+   "media_unread": false,
+   "silent": false,
+   "post": true,
+   "from_scheduled": false,
+   "legacy": false,
+   "edit_hide": true,
+   "pinned": false,
+   "noforwards": false,
+   "invert_media": false,
+   "offline": false,
+   "video_processing_pending": false,
+   "paid_suggested_post_stars": false,
+   "paid_suggested_post_ton": false,
+   "id": 247,
+   "peer_id": -1001234567890,
+   "date": 1797714820,
+   "message": "post 247",
+   "views": 347,
+   "forwards": 19,
+   "edit_date": 1790531638
+  },
+  {
+   "_": "message",
+   "out": false,
+   "mentioned": false,
+   "media_unread": false,
+   "silent": false,
+   "post": true,
+   "from_scheduled": false,
+   "legacy": false,
+   "edit_hide": true,
+   "pinned": false,
+   "noforwards": false,
+   "invert_media": false,
+   "offline": false,
+   "video_processing_pending": false,
+   "paid_suggested_post_stars": false,
+   "paid_suggested_post_ton": false,
+   "id": 246,
+   "peer_id": -1001234567890,
+   "date": 1797714760,
+   "message": "Sample text of post 246.",
+   "views": 346,
+   "forwards": 19,
+   "edit_date": 1790531638
+  }
+ ],
+ "chats": [
+  {
+   "_": "channel",
+   "creator": false,
+   "left": true,
+   "broadcast": true,
+   "verified": false,
+   "megagroup": false,
+   "restricted": false,
+   "signatures": false,
+   "min": false,
+   "scam": false,
+   "has_link": true,
+   "has_geo": false,
+   "slowmode_enabled": false,
+   "call_active": false,
+   "call_not_empty": false,
+   "fake": false,
+   "gigagroup": false,
+   "noforwards": false,
+   "join_to_send": false,
+   "join_request": false,
+   "forum": false,
+   "stories_hidden": false,
+   "stories_hidden_min": true,
+   "stories_unavailable": true,
+   "signature_profiles": false,
+   "autotranslation": false,
+   "broadcast_messages_allowed": true,
+   "monoforum": false,
+   "forum_tabs": false,
+   "in_news": false,
+   "forum_sidebar": false,
+   "id": -1001234567890,
+   "title": "Sample Channel",
+   "username": "sample_channel",
+   "date": 1735903066,
+   "color": {
+    "_": "peerColor",
+    "color": 18,
+    "background_emoji_id": 5474385437403395055
+   },
+   "level": 4,
+   "linked_monoforum_id": -2072304517969,
+   "pinned_msg_id": 224
+  },
+  {
+   "_": "channel",
+   "creator": false,
+   "left": true,
+   "broadcast": true,
+   "verified": false,
+   "megagroup": false,
+   "restricted": false,
+   "signatures": false,
+   "min": false,
+   "scam": false,
+   "has_link": true,
+   "has_geo": false,
+   "slowmode_enabled": false,
+   "call_active": false,
+   "call_not_empty": false,
+   "fake": false,
+   "gigagroup": false,
+   "noforwards": false,
+   "join_to_send": false,
+   "join_request": false,
+   "forum": false,
+   "stories_hidden": false,
+   "stories_hidden_min": true,
+   "stories_unavailable": true,
+   "signature_profiles": false,
+   "autotranslation": false,
+   "broadcast_messages_allowed": true,
+   "monoforum": false,
+   "forum_tabs": false,
+   "in_news": false,
+   "forum_sidebar": false,
+   "id": -1001111111111,
+   "title": "Other Channel",
+   "username": "other_channel",
+   "date": 1735903066,
+   "color": {
+    "_": "peerColor",
+    "color": 18,
+    "background_emoji_id": 5474385437403395055
+   },
+   "level": 4,
+   "linked_monoforum_id": -2072304517969,
+   "pinned_msg_id": 224
+  }
+ ],
+ "users": []
+}

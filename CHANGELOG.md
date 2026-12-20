@@ -3,6 +3,21 @@
 All notable changes to hermes-social-reader. Dates are the release day; the version is the one in
 `plugin.json`.
 
+## 1.5.0 — 2026-12-21
+
+- Public Telegram groups: `telegram read <group>` returns a group's latest messages, newest first (`--limit` 1-100,
+  `--before`), through tg.i-c-a.su ([TelegramRSS](https://github.com/xtrime-ru/TelegramRSS), a third-party service),
+  because Telegram has no web preview for groups. The service is asked only when the name's public page on t.me
+  shows a group. About each author the plugin adds only a first name and a username; service messages and messages whose sender forbids
+  copying are left out and counted; a group that forbids copying is not read. Names ending in "bot" are never sent to
+  the service, which refuses them as bots and counts that toward a ban.
+- Posts Telegram opens only in its app: their text comes from tg.i-c-a.su, one request per call for up to 100 post
+  numbers, marked as such in the text, in `raw.text_from` and in a note; a text the service has only in part is
+  marked as not complete. When the service is off, paused or does not have the post, it is as in 1.3.2.
+- Two settings, `telegram_service` and `telegram_groups`, on by default; `false` turns each off.
+- A refusal of tg.i-c-a.su pauses it alone (`telegram service`), never Telegram's web preview: a rate limit for what
+  it asks and at least 10 minutes, a ban or another refusal for what it asks plus 25 hours.
+
 ## 1.4.0 — 2026-12-21
 
 - `telegram comments`: a channel's post and its comments from Telegram's own discussion widget on t.me, without an
