@@ -97,8 +97,12 @@ def _telegram_search(args, ctx):
     return telegram_read.run_search(args, _own_agent(ctx))
 
 
+def _telegram_comments(args, ctx):
+    return telegram_read.run_comments(args, _own_agent(ctx))
+
+
 def _register_telegram(subparsers):
-    telegram_read.register(subparsers, read=_telegram_read, search=_telegram_search)
+    telegram_read.register(subparsers, read=_telegram_read, search=_telegram_search, comments=_telegram_comments)
 
 
 def _habr_read(args, ctx):

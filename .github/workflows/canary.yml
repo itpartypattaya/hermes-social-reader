@@ -30,9 +30,9 @@ concurrency:
 jobs:
   canary:
     runs-on: ubuntu-24.04
-    # Worst case, every control timing out twice: 2 x (6 x 180 + 2 x 360 + 30) s + a 300 s pause = 66 min
+    # Worst case, every control timing out twice: 2 x (7 x 180 + 2 x 360 + 30) s + a 300 s pause = 72 min
     # (timeouts in tools/canary.py; tests/test_canary.py checks this sum fits with 3 min for setup and gh).
-    timeout-minutes: 75
+    timeout-minutes: 85
     steps:
       - uses: actions/checkout@v4
         with:

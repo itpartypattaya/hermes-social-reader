@@ -5,7 +5,7 @@
 [English](README.md) · [Русский](README.ru.md) · **中文**
 
 这是一个 [Hermes Agent](https://github.com/NousResearch/hermes-agent) 插件，让你的 Agent（智能体）能读取公开讨论：X 上的帖子、
-Reddit 帖子和子版块、Hacker News 上的讨论、Habr（俄语技术社区）文章及其评论、Bluesky 帖子、Telegram 公开频道、App Store 用户评价、LinkedIn 公开帖子，以及
+Reddit 帖子和子版块、Hacker News 上的讨论、Habr（俄语技术社区）文章及其评论、Bluesky 帖子、Telegram 公开频道及其帖子下的评论、App Store 用户评价、LinkedIn 公开帖子，以及
 YouTube 搜索结果，以及 YouTube 视频下的评论。
 
 读取这些来源都不需要另行注册账号、申请 API 密钥或购买数据服务，Agent 也不会打开浏览器或登录任何网站。你用日常语言提问，
@@ -19,7 +19,7 @@ Agent 去读这些帖子，加以概括或引用，并为引用的每条帖子�
 | Reddit | “这个 Reddit 帖子里大家怎么说：[链接]？” · “读一下这条评论和它下面的回复：[链接]” | 帖子和得分最高的评论；如果给的是评论链接，则返回这条评论及其回复 |
 | Reddit 子版块 | “r/Pattaya 最近在聊什么？” | 子版块的最新帖子 |
 | Bluesky | “读一下这条 Bluesky 帖子和回复：[链接]” · “[用户名] 最近在 Bluesky 发了什么？” | 帖子及其回复；作者的最新帖子，转发会标注 |
-| Telegram | “[频道] 这周发了什么？” · “在 [频道] 里找关于签证的帖子” · “读一下这条帖子：[t.me 链接]” | 公开频道的最新帖子、含有你给的词的帖子，或单条帖子 |
+| Telegram | “[频道] 这周发了什么？” · “在 [频道] 里找关于签证的帖子” · “读一下这条帖子：[t.me 链接]” · “大家在评论里说了什么？” | 公开频道的最新帖子、含有你给的词的帖子、单条帖子，或帖子及其评论 |
 | Habr | “总结这篇 Habr 文章以及评论里在争论什么：[链接]” · “Habr 上 Python 专栏最近有什么新文章？” | 文章正文及最受关注的评论串；整个 Habr、某个专栏（hub）、公司博客或作者的最新文章 |
 | Hacker News | “这个月 Hacker News 上大家怎么评价在自己电脑上运行 AI 模型？” · “总结一下这条 Hacker News 帖子下的讨论：[链接]” | 匹配的帖子及其得分和评论数；单条帖子及其评论 |
 | App Store | “看看泰国区 App Store 里用户给【应用名称或链接】的最新评价，大家最常抱怨什么？” | 你指定国家/地区的用户评价（最新或最有帮助）；按名称查找应用 |
@@ -43,8 +43,10 @@ Agent 去读这些帖子，加以概括或引用，并为引用的每条帖子�
   最新评论可能缺失，得分可能是旧的，被删除或移除的评论会标为已删除。结果会注明这份副本距今有多久。子版块的帖子列表大约落后
   Reddit 一天，存档标为已删除的帖子不会列出，因此在热门子版块里返回的帖子可能少于你要求的数量；结果会说明跳过了多少。
 - **Bluesky 和 Telegram 以未登录访客的身份读取。** 一些 Bluesky 用户要求不向未登录的人展示自己的内容；插件会遵守，因此部分回复
-  （在热门讨论里可能很多）不会出现，结果会说明有多少。Telegram：只支持所有者开启了网页预览的公开频道；群组、评论、私密频道和
+  （在热门讨论里可能很多）不会出现，结果会说明有多少。Telegram：只支持所有者开启了网页预览的公开频道；群组、私密频道和
   邀请链接都无法使用。每次请求最多读取频道最近约 100 条帖子。
+- **Telegram 评论最多读取最新 100 条。** 每次读取频道的一条帖子，前提是其评论在网页上公开。结果会说明评论总数。更早的评论可以通过它自己的
+  链接打开，并附带前后的评论。关于评论者，Agent 只得到 Telegram 显示的名字和用户名。
 - **Habr：文章、评论和订阅源，没有搜索。** Agent 从文章的公开页面读取单篇文章及你要的评论串（默认 20 个，按评分或最新排序，
   每个下面最多三条回复），并从 Habr 的 RSS 订阅源读取整个 Habr、某个专栏、公司博客或作者的最新文章。关于人只读取昵称。
   不读取 Habr 的搜索、问答（Q&A）和招聘（Career）。Habr 要求机器人在两次请求之间等待 10 秒：文章迁到公司博客地址时，插件
@@ -121,12 +123,12 @@ FxTwitter 限流会暂停所有 X 功能，即使这一次帖子已通过备用�
 ## 披露：插件发送、写入和运行了什么
 
 - **网络。** 离开你机器的内容包括：你提供的公开链接或 ID（帖子、推文串、HN 帖子或应用的）、子版块名称、Bluesky 用户名或
-  DID、Telegram 频道名和帖子编号，搜索词（用于 HN、App Store、YouTube 和 Telegram 搜索），你要读取评论的 YouTube 视频 ID，Habr 文章编号和语言，或 Habr 专栏、公司博客、作者的别名和订阅源语言，以及请求的选项，例如 App Store
+  DID、Telegram 频道名、帖子和评论编号，搜索词（用于 HN、App Store、YouTube 和 Telegram 搜索），你要读取评论的 YouTube 视频 ID，Habr 文章编号和语言，或 Habr 专栏、公司博客、作者的别名和订阅源语言，以及请求的选项，例如 App Store
   国家/地区、日期范围或帖子数量；为补全 YouTube 频道名称，还会发送搜索结果中的视频链接。
   这些内容只发往以下主机：hn.algolia.com、news.ycombinator.com（投票页面）、api.fxtwitter.com、cdn.syndication.twimg.com
   （X 的公开嵌入接口；FxTwitter 找不到帖子时的备用途径：`x read`、`x thread`、`x replies`）、api.vxtwitter.com
   （单条帖子的备用途径：`x read`）、arctic-shift.photon-reddit.com、public.api.bsky.app（Bluesky 公开 API，无需登录）、
-  t.me（Telegram 频道的公开网页预览和帖子的公开页面）、habr.com（文章公开页面和 RSS 订阅源）、itunes.apple.com、www.linkedin.com，以及 www.youtube.com
+  t.me（Telegram 频道的公开网页预览、帖子的公开页面及其评论小组件）、habr.com（文章公开页面和 RSS 订阅源）、itunes.apple.com、www.linkedin.com，以及 www.youtube.com
   （搜索和评论通过你自己的 `yt-dlp`：读取评论时它打开视频页面，并向 www.youtube.com 上 YouTube 自己的网页 API 请求视频信息和评论页，
   不下载视频流；结果页缺少的频道名会用结果中的视频链接直接查询 www.youtube.com/oembed）。HN、App Store 和
   YouTube oEmbed 的请求可能跟随这些服务返回的重定向（重定向就是服务回答“请改到另一个地址去问”）；发往 X 各主机、Arctic Shift、
@@ -144,7 +146,7 @@ FxTwitter 限流会暂停所有 X 功能，即使这一次帖子已通过备用�
 - **进程。** 每次调用，入口脚本（Agent 调用的那个脚本，见下文）启动一个 Python 进程；Arctic Shift 超时后重试一次时，再启动
   第二个。`youtube search` 和 `youtube comments` 会启动操作系统为它找到的第一个 `yt-dlp`（在 Windows 上会先查找 Python 所在文件夹，再查找 `PATH`；
   工作目录是插件文件夹）。`tools/` 中仅供维护者使用的脚本（从本地克隆同步引入的代码、通过 `gh` 运行的 CI 自动检查）不会被技能调用。
-- **非官方途径。** FxTwitter、vxtwitter、Arctic Shift、LinkedIn 帖子公开页面、Telegram 频道网页预览、Habr 文章页面（插件读取页面为浏览器携带的数据）以及 `yt-dlp` 读取的 YouTube 页面（搜索结果、视频页面和评论）都
+- **非官方途径。** FxTwitter、vxtwitter、Arctic Shift、LinkedIn 帖子公开页面、Telegram 频道网页预览和评论小组件、Habr 文章页面（插件读取页面为浏览器携带的数据）以及 `yt-dlp` 读取的 YouTube 页面（搜索结果、视频页面和评论）都
   不是 X、Reddit、LinkedIn、Telegram、Habr 或 YouTube 的官方 API，随时可能变化、变慢或停止服务，其使用条款对你适用。Reddit 数据是存档副本，可能落后于实时帖子。
 - **代码中存在但不可调用。** 引入的（从上游项目复制而来，见下文）YouTube 和 LinkedIn 文件中还包含字幕转写读取和个人主页读取
   （公开、无需登录的途径）。插件不注册它们，入口脚本会拒绝这些请求。
@@ -158,7 +160,7 @@ FxTwitter 限流会暂停所有 X 功能，即使这一次帖子已通过备用�
 
 Agent 从不直接运行读取代码，而是调用 `read.py` ——**入口脚本**（代码中称为 gate），它会在运行前检查命令：
 
-1. 参数会与插件自己的动作表（十八个动作及其参数）逐一核对，其他任何内容都会在发出请求之前被拒绝。参数列表由入口脚本
+1. 参数会与插件自己的动作表（十九个动作及其参数）逐一核对，其他任何内容都会在发出请求之前被拒绝。参数列表由入口脚本
    重新组装，因此以 `-` 开头的搜索词不会变成命令参数。
 2. 读取模块在独立的 Python 进程中以隔离模式运行，工作目录是插件自己的文件夹，只获得很短的环境变量列表（不含代理变量、
    密钥或令牌），没有标准输入，并有时间上限。
@@ -181,6 +183,7 @@ Agent 从不直接运行读取代码，而是调用 `read.py` ——**入口脚�
 | `reddit read`（按链接或帖子 ID）、`reddit list`（子版块的最新帖子） | Arctic Shift，公开的 Reddit 存档 |
 | `bluesky read`、`bluesky feed` | Bluesky 公开 API（public.api.bsky.app），无需登录 |
 | `telegram read`、`telegram search` | t.me 上公开频道的网页预览；预览不显示某帖子时读取该帖子的公开页面 |
+| `telegram comments` | t.me 上帖子的公开页面和 Telegram 的评论小组件 |
 | `habr read`、`habr list` | habr.com 上文章的公开页面；Habr 的 RSS 订阅源 |
 | `appstore search`、`appstore read` | Apple 的 iTunes 搜索和公开评价数据源（feed） |
 | `linkedin read`（单条公开帖子） | 帖子的公开页面 |
@@ -199,6 +202,7 @@ read.py bluesky read https://bsky.app/profile/<handle>/post/<id> --replies 20
 read.py bluesky feed @<handle> --limit 20
 read.py telegram read @<channel> --limit 30
 read.py telegram search <channel> "visa run"
+read.py telegram comments https://t.me/<channel>/<post> --limit 50
 read.py habr read https://habr.com/ru/articles/<id>/ --limit 10 --replies 2
 read.py habr list hub:python --limit 10
 read.py appstore read 324715238 --country th --sort helpful --limit 20

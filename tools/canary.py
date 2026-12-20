@@ -65,7 +65,7 @@ class Control:
     id_prefix: str = ""
     url_part: str = ""
     expect_backend: str = ""
-    expect_comment: bool = False  # Habr: an item after the article must be a real comment from the page
+    expect_comment: str = ""  # an item after the first must be a real comment, its link with this part
 
 
 # The controls, each in one place: the argument list and what the answer must hold.
@@ -77,6 +77,7 @@ REDDIT_POST = "t3_z1c9z"         # the 2012 AMA; read.py takes the bare id, the 
 BLUESKY_POST = "3l6oveex3ii2l"   # the official account's pinned welcome post
 BLUESKY_ID = f"at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.post/{BLUESKY_POST}"
 TELEGRAM_POST = "telegram/460"   # the official channel's post on 13 years of Telegram features (2026-08-26)
+TELEGRAM_TALK = "tginfo/3500"    # an old post of a big channel with 150 comments; if it is deleted, take another
 REDDIT_LIST = "python"           # steady and mid-size; AskReddit-size lists time out more often
 HABR_ARTICLE = "1120336"         # a company blog's article with comments (2026-12-18), small enough to read fast
 HABR_URL = f"https://habr.com/ru/companies/yandex/articles/{HABR_ARTICLE}/"
@@ -94,9 +95,11 @@ CONTROLS = (
                                          "--replies", "0")),
     Control("telegram", TELEGRAM_POST, argv=("telegram", "read", f"https://t.me/{TELEGRAM_POST}"),
             expect_text="13 years of Telegram features"),
+    Control("telegram_comments", TELEGRAM_TALK, argv=("telegram", "comments", f"https://t.me/{TELEGRAM_TALK}",
+                                                      "--limit", "5"), min_items=2, expect_comment="?comment="),
     # The article and at least one comment: both come from the article's public page.
     Control("habr", HABR_ARTICLE, argv=("habr", "read", HABR_URL, "--limit", "1", "--replies", "0"),
-            expect_text="Cache", min_items=2, expect_comment=True),
+            expect_text="Cache", min_items=2, expect_comment="#comment_"),
     # Fresh posts, so no fixed one: posts of this subreddit, from the archive (the gate retries its timeout).
     Control("reddit_list", "", argv=("reddit", "list", REDDIT_LIST, "--limit", "5"), id_prefix="t3_",
             url_part=f"/r/{REDDIT_LIST}/", expect_backend="arctic-shift", timeout=REDDIT_TIMEOUT),
@@ -145,10 +148,12 @@ def judge(control, code, result) -> Attempt:
         routes = ", ".join(sorted({str(item.get("source")) for item in match}))
         return Attempt(False, f"item {control.expect_id} served by {routes}, not {control.expect_source}")
     if control.expect_comment and not any(
-            str(item.get("id")) != control.expect_id and (item.get("raw") or {}).get("kind") == "comment"
-            and isinstance(item.get("text"), str) and item["text"].strip() and "#comment_" in str(item.get("url"))
-            for item in items):
-        return Attempt(False, "no comment with its own id, text and #comment_ link after the article")
+            item.get("id") and str(item["id"]) != control.expect_id
+            and (item.get("raw") or {}).get("kind") == "comment"
+            and isinstance(item.get("text"), str) and item["text"].strip()
+            and control.expect_comment in str(item.get("url")) and control.expect_id in str(item.get("url"))
+            for item in items[1:]):
+        return Attempt(False, f"no comment with its own id, text and {control.expect_comment} link after the first item")
     return Attempt(True)
 
 

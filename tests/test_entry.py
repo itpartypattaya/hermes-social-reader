@@ -40,6 +40,7 @@ SAMPLES = {  # the gate's argv for each action, with every flag it allows
     ("bluesky", "feed"): ["bluesky", "feed", "--limit", "5", "--", "bsky.app"],
     ("telegram", "read"): ["telegram", "read", "--limit", "5", "--before", "441", "--", "telegram"],
     ("telegram", "search"): ["telegram", "search", "--limit", "5", "--", "telegram", "-stories"],
+    ("telegram", "comments"): ["telegram", "comments", "--limit", "5", "--", "https://t.me/telegram/460?comment=7"],
     ("habr", "read"): ["habr", "read", "--limit", "5", "--replies", "2", "--sort", "new", "--", "1120336"],
     ("habr", "list"): ["habr", "list", "--limit", "5", "--lang", "en", "--", "hub:python"],
 }

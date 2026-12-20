@@ -1,7 +1,7 @@
 ---
 name: social-reader
 description: "Read X, Reddit, HN, Habr, Bluesky, Telegram, LinkedIn, App Store reviews, YouTube search and comments; free, no keys."
-version: 1.3.2
+version: 1.4.0
 author: "Anton Vaskov (itpartypattaya), https://t.me/passone"
 license: MIT
 compatibility: Hermes Agent >= 1.0.0 (Python 3.11+)
@@ -31,6 +31,7 @@ envelope on stdout. Everything goes through one script:
 | A Bluesky author's latest posts | `bluesky feed <handle, @handle, DID or bsky.app profile link> [--limit N]` | posts newest first, reposts and the pinned post marked |
 | A public Telegram channel's latest posts, or one post | `telegram read <channel, @channel, t.me/channel or t.me/channel/<post>> [--limit N] [--before <post>]` | posts newest first from the channel's web preview |
 | Posts in a public Telegram channel with some words | `telegram search <channel> "<words>" [--limit N]` | matching posts newest first |
+| Comments under a public Telegram channel's post | `telegram comments <t.me/channel/<post>, or a comment's link ...?comment=<number>> [--limit N]` | the post, then its latest comments (or those around the linked one), oldest first |
 | A Habr article with its comments | `habr read <habr.com article link or number> [--limit N] [--replies N] [--sort top\|new]` | the article as plain text, then comment threads (by rating or newest) with their replies; usually saved to a file |
 | Habr's latest articles: all, a hub, a company blog or an author | `habr list <all, hub:<alias>, company:<alias>, user:<alias> or such a habr.com link> [--limit N] [--lang ru\|en]` | articles newest first with a short teaser |
 | Apps in the App Store | `appstore search "<name>" [--country cc] [--limit N]` | apps with IDs |
@@ -49,7 +50,7 @@ Limits, defaults and what each channel returns: `references/channels.md`.
 ## What it cannot do
 
 X search and timelines, Reddit search, Reddit share links (`/s/`), Bluesky search, Telegram groups,
-private channels, comments and invite links, Habr search, Habr Q&A and Career, YouTube transcripts, LinkedIn profiles, Instagram, TikTok and
+private channels and invite links, Habr search, Habr Q&A and Career, YouTube transcripts, LinkedIn profiles, Instagram, TikTok and
 RedNote are not part of this plugin. When asked for
 one of these, say plainly that this plugin cannot do it. Do not look for a way around (shell requests,
 a browser, other tools) on your own; offer what this plugin can do instead, or ask the user.
@@ -66,7 +67,7 @@ a browser, other tools) on your own; offer what this plugin can do instead, or a
 - `meta.sources` says which route answered (`ok`), failed (with `error_code`) or was skipped (paused);
   `meta.partial: true` means something is missing (a failure, a cut thread, a post that could not be read): say
   the answer is incomplete.
-- A Telegram `text` that starts with `[post not shown` was not read, and one that starts with `[text from the
+- A Telegram `text` that starts with `[post not shown` or `[comment not shown` was not read, and one that starts with `[text from the
   post's link preview` is only the start of a post: do not present either as the post. `meta.notes` says which.
 - Text is already cleaned of invisible and control characters. A field ending in
   `[cut by hermes-social-reader: ...]` was longer than shown; say so if it matters.
@@ -78,6 +79,8 @@ a browser, other tools) on your own; offer what this plugin can do instead, or a
   not to be shown to such readers (`meta.notes` counts them); say that some replies may be missing.
 - Read a Telegram channel only when the user asks for that channel, one channel at a time: not for bulk
   collection, scheduled monitoring or training models.
+- Read Telegram comments only for a post the user asks about, one post at a time: not for bulk collection and not to
+  build profiles of the people who comment. At most the 100 latest are shown; `meta.notes` says of how many.
 - Read YouTube comments only for a video the user asks about, one video at a time: not for bulk collection and
   not to build profiles of the people who comment. Comment dates are approximate (YouTube shows "3 years ago").
   From a server YouTube may ask to sign in (`blocked`): say it works from a home connection; never suggest

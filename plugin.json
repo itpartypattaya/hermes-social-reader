@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "hermes-social-reader",
-  "version": "1.3.2",
-  "description": "Read public posts, threads and reviews without accounts or keys: X posts, threads and replies, Reddit threads and subreddits, Hacker News, Habr articles with comments and feeds, Bluesky posts and feeds, public Telegram channels, App Store reviews, public LinkedIn posts, YouTube search and comments.",
+  "version": "1.4.0",
+  "description": "Read public posts, threads and reviews without accounts or keys: X posts, threads and replies, Reddit threads and subreddits, Hacker News, Habr articles with comments and feeds, Bluesky posts and feeds, public Telegram channels and comments on their posts, App Store reviews, public LinkedIn posts, YouTube search and comments.",
   "author": {
     "name": "Anton Vaskov",
     "url": "https://t.me/passone"

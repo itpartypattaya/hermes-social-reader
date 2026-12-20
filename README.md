@@ -6,7 +6,7 @@
 
 A plugin for [Hermes Agent](https://github.com/NousResearch/hermes-agent) that lets your agent read what people
 say in public: posts on X, Reddit threads and subreddits, Hacker News discussions, Habr articles with their
-comments, Bluesky posts, public Telegram channels, App Store reviews, public LinkedIn posts, YouTube search results and comments on a YouTube video.
+comments, Bluesky posts, public Telegram channels and comments on their posts, App Store reviews, public LinkedIn posts, YouTube search results and comments on a YouTube video.
 
 You do not need an account, an API key or a paid data service for any of these sources, and the agent does not
 open a browser or sign in anywhere. You ask in plain words; the agent reads the posts, summarizes or quotes
@@ -19,7 +19,7 @@ them, and links to every post it quotes.
 | X (Twitter) | "Read this post and its replies: [link]" · "Read the author's own thread: [link]" | one or more posts (long X articles and polls included), the author's own thread, replies sorted by likes or by date |
 | Reddit | "What do people on Reddit say in this thread: [link]?" · "Read this comment and the replies to it: [link]" · "What has r/Pattaya been posting about lately?" | the post and its highest-scored comments; for a comment link, that comment and its replies; a subreddit's latest posts |
 | Bluesky | "Read this Bluesky post and its replies: [link]" · "What has [handle] posted on Bluesky lately?" | the post with its replies; an author's latest posts, reposts marked |
-| Telegram | "What has the [channel] Telegram channel posted this week?" · "Find posts about visas in [channel]" · "Read this post: [t.me link]" | a public channel's latest posts, posts with your words, or one post |
+| Telegram | "What has the [channel] Telegram channel posted this week?" · "Find posts about visas in [channel]" · "Read this post: [t.me link]" · "What do people say in the comments under it?" | a public channel's latest posts, posts with your words, one post, or a post with its comments |
 | Habr | "Summarize this Habr article and what the comments argue about: [link]" · "What's new in the Python hub on Habr?" | the article as text with its top comment threads; the latest articles of all Habr, a hub, a company blog or an author |
 | Hacker News | "What did people on Hacker News say this month about running AI models on their own computer?" · "Summarize the comments on this Hacker News post: [link]" | matching posts with points and comment counts; one post with its comments |
 | App Store | "Read the latest reviews of [app name or App Store link] in the Thai App Store. What do users complain about most?" | user reviews, newest or most helpful, for the country you name; apps found by name |
@@ -51,8 +51,11 @@ command itself.
 - **Bluesky and Telegram, as someone who is not signed in.** Some Bluesky users ask not to be shown to people
   who are not signed in; the plugin respects that, so some replies (in busy threads, many) are left out, and
   the answer says how many. Telegram: only public channels whose owners keep the web preview on; groups,
-  comments, private channels and invite links do not work. A channel read goes back at most about 100 posts
+  private channels and invite links do not work. A channel read goes back at most about 100 posts
   per request.
+- **Telegram comments: the latest 100 at most.** Under one post of a channel, when its comments are open on the web. The
+  answer says how many there are in all. An older comment opens by its own link, together with those around it. About each
+  commenter the agent gets the name and the username Telegram shows, nothing else.
 - **Habr: articles, comments and feeds, no search.** The agent reads one article from its public page, with the
   comment threads you ask for (20 by default, by rating or newest first, three replies under each), and the
   latest articles of all Habr, a hub, a company blog or an author from Habr's RSS feeds. About people only
@@ -148,7 +151,7 @@ out or get wrong simply keeps its default:
 ## Disclosure: what the plugin sends, writes and runs
 
 - **Network.** What leaves your machine: the public link or ID you give (of a post, thread, HN story or app),
-  a subreddit's name, a Bluesky handle or DID, a Telegram channel's name and post number, search words (for HN,
+  a subreddit's name, a Bluesky handle or DID, a Telegram channel's name, post and comment number, search words (for HN,
   App Store, YouTube and Telegram search), the ID of a YouTube video whose comments you ask for, a Habr article's
   number and language or the alias of a Habr hub, company blog or author and the feed's language, and the options
   of the request, such as the App Store country, a date range or how many posts; to fill in YouTube channel
@@ -157,7 +160,7 @@ out or get wrong simply keeps its default:
   cdn.syndication.twimg.com (X's public embed endpoint; fallback when FxTwitter cannot find a post: `x read`,
   `x thread`, `x replies`), api.vxtwitter.com (fallback for single posts: `x read`),
   arctic-shift.photon-reddit.com, public.api.bsky.app (Bluesky's public API, read without signing in), t.me
-  (Telegram channels' public web preview and a post's public page), habr.com (articles' public pages and RSS feeds), itunes.apple.com,
+  (Telegram channels' public web preview, a post's public page and its comments widget), habr.com (articles' public pages and RSS feeds), itunes.apple.com,
   www.linkedin.com and www.youtube.com (search and comments
   through your own `yt-dlp`: for comments it opens the video's page and asks YouTube's own web API on
   www.youtube.com for the video and its comment pages, and skips the video streams; channel names the results page left out are looked up directly at
@@ -186,7 +189,7 @@ out or get wrong simply keeps its default:
   folder is the working folder). The maintainer-only scripts in `tools/` (vendor sync from a local clone, the
   CI canary that uses `gh`) are never run by the skill.
 - **Unofficial routes.** FxTwitter, vxtwitter, Arctic Shift, LinkedIn's public post page, Telegram channels'
-  web preview, Habr's article pages (the plugin reads the data the page carries for the browser) and YouTube's
+  web preview and comments widget, Habr's article pages (the plugin reads the data the page carries for the browser) and YouTube's
   pages read by `yt-dlp` (search results, a video's page and comments) are not official APIs of X, Reddit, LinkedIn, Telegram, Habr or YouTube. They can change, slow down or stop at any
   time, and their terms apply to you. The Reddit data is an archive copy and can lag behind the live thread.
 - **Present but unreachable.** The vendored files (copied in from the upstream project, see below) for YouTube
@@ -203,7 +206,7 @@ out or get wrong simply keeps its default:
 
 The agent never runs the reading code directly. It calls `read.py`, **the gate**:
 
-1. The arguments are checked against the plugin's own table of eighteen actions and their flags. Anything else
+1. The arguments are checked against the plugin's own table of nineteen actions and their flags. Anything else
    is refused before any request is made. The argument list is rebuilt by the gate, so a search word that
    starts with `-` cannot become a flag.
 2. The reader runs in a separate Python process in isolated mode, from the plugin's own folder, with a short
@@ -229,6 +232,7 @@ The agent never runs the reading code directly. It calls `read.py`, **the gate**
 | `reddit read` (by link or post ID), `reddit list` (a subreddit's latest posts) | Arctic Shift, a public Reddit archive |
 | `bluesky read`, `bluesky feed` | Bluesky's public API (public.api.bsky.app), without signing in |
 | `telegram read`, `telegram search` | public channels' web preview on t.me, and a post's public page when the preview does not show the post |
+| `telegram comments` | the post's public page and Telegram's discussion widget on t.me |
 | `habr read`, `habr list` | an article's public page on habr.com; Habr's RSS feeds |
 | `appstore search`, `appstore read` | Apple's iTunes Search and review feeds |
 | `linkedin read` (one public post) | the post's public page |
@@ -248,6 +252,7 @@ read.py bluesky read https://bsky.app/profile/<handle>/post/<id> --replies 20
 read.py bluesky feed @<handle> --limit 20
 read.py telegram read @<channel> --limit 30
 read.py telegram search <channel> "visa run"
+read.py telegram comments https://t.me/<channel>/<post> --limit 50
 read.py habr read https://habr.com/ru/articles/<id>/ --limit 10 --replies 2
 read.py habr list hub:python --limit 10
 read.py appstore read 324715238 --country th --sort helpful --limit 20

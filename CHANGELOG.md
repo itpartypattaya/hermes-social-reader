@@ -3,6 +3,18 @@
 All notable changes to hermes-social-reader. Dates are the release day; the version is the one in
 `plugin.json`.
 
+## 1.4.0 — 2026-12-21
+
+- `telegram comments`: a channel's post and its comments from Telegram's own discussion widget on t.me, without an
+  account. Two requests; the post first, then its latest comments (`--limit` 1-100, default 20), oldest first, each
+  with its author, date, link and the comment it answers. A link to one comment (`...?comment=<number>`) returns the
+  comments around it. Comments turned off, or none yet, are said in a note. Telegram leaves authors' names out at times: the author is then null, and a note says so.
+- `telegram read` refuses a link to a comment and names `telegram comments`; before, it returned the post without a word.
+- `telegram read` of one message of a public group by its link names the person who wrote it as the author; before, it
+  was the group.
+- A post number too long to be one is a usage error, not an internal error.
+- Canary: a control for Telegram comments; the job limit fits ten controls.
+
 ## 1.3.2 — 2026-12-21
 
 - `telegram read` and `telegram search` no longer pass off a post Telegram opens only in its app ("rich messages") as

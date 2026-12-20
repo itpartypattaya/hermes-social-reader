@@ -1,5 +1,6 @@
 """`telegram read` and `telegram search`: public Telegram channels from their open web preview (t.me/s/<channel>)
-and one post from its embed page (t.me/<channel>/<id>?embed=1). No account, no API key, no app.
+and one post from its embed page (t.me/<channel>/<id>?embed=1). `telegram comments`: a post and its comments from
+Telegram's discussion widget (the embed page with `discussion=1`). No account, no API key, no app.
 
 Only channels whose owner keeps the web preview on: Telegram answers any other name (a private channel, a group,
 a user, a channel with the preview off, or no such channel) with a redirect, which this plugin does not follow and
@@ -9,24 +10,33 @@ at most PAGES pages per call.
 Some posts ("rich messages") Telegram opens only in its app: the preview has their date and views but not their
 content. Such a post is marked as not shown. For one post, its public page (t.me/<channel>/<id>) is read as well: the
 page's description, made for link previews, holds the start of the post's text.
+
+The widget shows at most its 100 latest comments, or those around one comment. It answers with HTTP 200 and a phrase
+when there are none or the discussion is closed, and with some other comments when the asked one does not exist.
+Every comment carries a hidden copy of its author and text (a template for answering it), and an answer also quotes
+the comment it answers: both are skipped.
 """
 
 import re
 import time
 from html.parser import HTMLParser
-from urllib.parse import urlencode
+from urllib.parse import parse_qs, urlencode
 
 from rsrc import envelope as env
 from rsrc import http
 
 CHANNEL = "telegram"
 BACKEND = "t.me-preview"
+COMMENTS_BACKEND = "t.me-discussion"
 BASE = "https://t.me"
 MAX_LIMIT, DEFAULT_LIMIT = 100, 20
 PAGES = 5
 PAGE_PAUSE = 1.0  # seconds between pages of one call
 NOT_SHOWN = "[media the web preview does not show]"
 HIDDEN = "[post not shown: Telegram opens it only in its app]"
+HIDDEN_COMMENT = "[comment not shown: Telegram opens it only in its app]"
+NO_COMMENTS = "Be the first to add a comment"  # the widget's phrases for a post without comments
+NO_DISCUSSION = "Discussion is not available at the moment."
 FROM_PREVIEW = "[text from the post's link preview, about the first 1000 characters; the whole post opens in Telegram]"
 
 _NAME = re.compile(r"[a-z][a-z0-9_]{2,30}[a-z0-9]", re.ASCII)  # usernames: 5-32 characters, collectible ones 4
@@ -35,6 +45,7 @@ _PLAIN = re.compile(r"^@?([^/\s]+)(?:/(\d+))?$")
 _VIEWS = re.compile(r"(\d{1,15}(?:\.\d{1,6})?)([KMB]?)", re.ASCII)
 _VOID = {"br", "img", "input", "meta", "link", "hr", "source", "wbr", "area", "base", "col", "embed", "param", "track"}
 _SKIP = {"script", "style"}
+_COMMENTS_COUNT = re.compile(r'"comments_cnt":(\d{1,9})\b', re.ASCII)
 # The "not supported" block inside these is the browser's fallback for a medium already named, not a hidden one.
 _FALLBACK_HOSTS = ("media_not_supported_cont", "tgme_widget_message_video_player", "tgme_widget_message_roundvideo_player",
                    "tgme_widget_message_voice_player", "tgme_widget_message_sticker_wrap")
@@ -43,7 +54,7 @@ INVITE = ("Telegram invite links (t.me/+..., t.me/joinchat/...) open private cha
 PRIVATE = "links to private channels (t.me/c/...) cannot be read without an account; give a public channel's name"
 
 
-def register(subparsers, read=None, search=None) -> None:
+def register(subparsers, read=None, search=None, comments=None) -> None:
     parser = subparsers.add_parser("telegram", help="public Telegram channels from their web preview")
     actions = parser.add_subparsers(dest="telegram_action", metavar="ACTION", required=True)
     p = actions.add_parser("read", help="a channel's latest posts, or one post")
@@ -57,6 +68,10 @@ def register(subparsers, read=None, search=None) -> None:
     p.add_argument("words")
     p.add_argument("--limit", type=int, help=f"posts, 1-{MAX_LIMIT} (default {DEFAULT_LIMIT})")
     p.set_defaults(run=search or run_search, action="search")
+    p = actions.add_parser("comments", help="a channel's post with its comments")
+    p.add_argument("target", help="t.me/channel/<post>, or a link to one comment (...?comment=<number>)")
+    p.add_argument("--limit", type=int, help=f"comments, 1-{MAX_LIMIT} (default {DEFAULT_LIMIT})")
+    p.set_defaults(run=comments or run_comments, action="comments")
 
 
 # --- input ------------------------------------------------------------------------------------------------
@@ -93,9 +108,17 @@ def parse_target(value: str) -> tuple[str, int | None] | None:
         return None
     if post is None:
         return name, None
-    if not post.isdecimal() or int(post) < 1:
+    if not post.isdecimal() or len(post) > 18 or int(post) < 1:
         return None
     return name, int(post)
+
+
+def split_comment(value: str) -> tuple[str, str | None]:
+    """(the post's part of a link, the value of its `comment` parameter or None): t.me/channel/5?comment=7.
+    Several `comment` parameters come joined, which is no comment's number."""
+    base, _, query = value.strip().partition("#")[0].partition("?")
+    found = parse_qs(query, keep_blank_values=True).get("comment")
+    return base, ",".join(found) if found else None
 
 
 def views(value: str) -> int | None:
@@ -115,6 +138,9 @@ class _Post:
         self.text, self.anchor = [], None
         self.channel_title = self.author = self.date = self.views = None
         self.forwarded, self.forwarded_from, self.forwarded_url, self.reply_to = False, None, None, None
+        # who wrote a comment or a message of a group; None: the page has no place for a name, "": the place is empty
+        self.person = self.person_url = None
+        self.is_comment, self.reply_to_id = False, None  # in the discussion widget
         self.media, self.documents = [], []  # documents: one title per file
         self.card = None  # [href, title, site]
         self.poll, self.option = None, None
@@ -138,6 +164,7 @@ class Page(HTMLParser):
         self.error = None
         self.older = None  # the post number an older page starts below, when the page links one
         self.description = self.about = None  # the page's link-preview text; the "channel/post" it is a page of
+        self.nothing = self.comments = None  # the discussion widget: its phrase instead of comments; their number
 
     def _inside(self, name) -> bool:
         return any(name in classes for _, classes, _ in self.stack)
@@ -157,11 +184,15 @@ class Page(HTMLParser):
             self.description = a.get("content", "")
         if a.get("data-telegram-post"):
             self.about = a["data-telegram-post"]
-        if a.get("data-post") and "tgme_widget_message" in classes:
+        if "tme_no_messages_found" in classes:
+            self.nothing = ""
+        number = a.get("data-post") or a.get("data-post-id")  # a post, or a comment in the discussion widget
+        if number and "tgme_widget_message" in classes:
             if self.post is not None:  # the previous post was never closed: keep what it has
                 self._finish_post()
-            number = a["data-post"].rsplit("/", 1)[-1]
+            number = number.rsplit("/", 1)[-1]
             self.post = _Post(int(number) if number.isdecimal() else None, "service_message" in classes)
+            self.post.is_comment = not a.get("data-post")
             self.post_depth = len(self.stack)
             return
         post = self.post
@@ -170,6 +201,10 @@ class Page(HTMLParser):
         if self._inside("tgme_widget_message_reply"):
             if tag == "a" and "tgme_widget_message_reply" in classes:
                 post.reply_to = a.get("href") or None
+            elif "tgme_widget_message_reply" in classes:
+                post.reply_to_id = a.get("data-reply-to") or None
+            return
+        if self._inside("tgme_widget_message_reply_template"):
             return
         in_text = self._inside("tgme_widget_message_text")
         if in_text and tag == "br":
@@ -179,6 +214,8 @@ class Page(HTMLParser):
             post.anchor = [a.get("href", "")]
         elif tag == "time" and self._inside("tgme_widget_message_date") and a.get("datetime"):
             post.date = a["datetime"]
+        elif "tgme_widget_message_author_name" in classes:
+            post.person, post.person_url = "", a.get("href") or None
         elif "tgme_widget_message_forwarded_from" in classes:
             post.forwarded = True
         elif tag == "a" and "tgme_widget_message_forwarded_from_name" in classes:
@@ -234,11 +271,16 @@ class Page(HTMLParser):
 
     def handle_data(self, data):
         if self.stack and self.stack[-1][0] in _SKIP:
+            if self.stack[-1][0] == "script" and (count := _COMMENTS_COUNT.search(data)):
+                self.comments = int(count[1])
             return
         if self.error is not None and self._inside("tgme_widget_message_error"):
             self.error += data
+        if self.nothing is not None and self._inside("tme_no_messages_found"):
+            self.nothing += data
         post = self.post
-        if post is None or self._inside("tgme_widget_message_reply"):
+        if (post is None or self._inside("tgme_widget_message_reply")
+                or self._inside("tgme_widget_message_reply_template")):
             return
         if self._inside("tgme_widget_message_text"):
             (post.anchor if post.anchor is not None else post.text).append(data)
@@ -246,6 +288,8 @@ class Page(HTMLParser):
             post.channel_title = (post.channel_title or "") + data
         elif self._inside("tgme_widget_message_from_author"):
             post.author = (post.author or "") + data
+        elif self._inside("tgme_widget_message_author_name"):
+            post.person = (post.person or "") + data
         elif self._inside("tgme_widget_message_views"):
             post.views = (post.views or "") + data
         elif self._inside("tgme_widget_message_forwarded_from_name"):
@@ -329,12 +373,27 @@ def _item(post: _Post, channel: str, preview: str | None = None) -> dict:
             raw["forwarded_from_url"] = post.forwarded_url
     if post.reply_to:
         raw["reply_to"] = post.reply_to
+    username = _LINK.match(post.person_url or "")
+    if username and _NAME.fullmatch(username[1].lower()):
+        raw["author_username"] = username[1]
     if media or post.documents:
         raw["media"] = [*media, *(["[file]"] * len(post.documents))]
     return env.item(id=f"{channel}/{post.id}", url=f"{BASE}/{channel}/{post.id}",
-                    author=(post.author or "").strip() or channel, published_at=_iso(post.date), title=None,
+                    author=((post.author or "").strip() or channel) if post.person is None else post.person.strip() or None, published_at=_iso(post.date), title=None,
                     text="\n\n".join(parts) or None, source=CHANNEL,
                     engagement={"views": views(post.views) if post.views else None}, raw=raw)
+
+
+def _comment(post: _Post, channel: str, post_id: int) -> dict:
+    item = _item(post, channel)
+    key = f"{channel}/{post_id}"
+    item["id"], item["url"] = f"{key}?comment={post.id}", f"{BASE}/{key}?comment={post.id}"
+    item["author"], item["engagement"] = (post.person or "").strip() or None, None
+    if post.hidden:
+        item["text"] = item["text"].replace(HIDDEN, HIDDEN_COMMENT)
+    item["raw"] = {"kind": "comment", "post_id": key, "reply_to_id": post.reply_to_id,
+                   **{k: v for k, v in item["raw"].items() if k not in ("kind", "channel", "channel_title")}}
+    return item
 
 
 # --- requests ---------------------------------------------------------------------------------------------
@@ -369,6 +428,16 @@ def _envelope(action, input_, items, client, started, notes, error=None, hidden=
     return env.envelope(CHANNEL, action, input_, BACKEND, items, error=error, meta={
         "attempts": [env.attempt(BACKEND, outcome, client.requests_made, env.elapsed_ms(started))], "notes": notes,
         "truncated": "post_text" if hidden else None})
+
+
+def _embedded(client, channel, post_id) -> _Post:
+    page = _fetch(client, f"{BASE}/{channel}/{post_id}?embed=1")
+    if page.error is not None:
+        raise http.NotFound(f"Telegram: {page.error.strip() or 'post not found'} ({channel}/{post_id})")
+    for post in page.posts:
+        if post.id == post_id:
+            return post
+    raise http.HttpError(LAYOUT)
 
 
 def _link_preview(client, channel, post_id) -> str | None:
@@ -434,7 +503,11 @@ def run_read(args, ctx) -> dict:
     refusal = _refusal(args.target)
     if refusal:
         return env.usage(CHANNEL, "read", refusal)
-    target = parse_target(args.target)
+    base, comment = split_comment(args.target)
+    target = parse_target(args.target if comment is None else base)
+    if target is not None and comment is not None:
+        return env.usage(CHANNEL, "read", "this is a link to a comment: `read.py telegram comments <link>` reads the "
+                         "comments around it; for the post itself drop `?comment=...`")
     if target is None:
         return env.usage(CHANNEL, "read", f"not a public Telegram channel or post link: {args.target.strip()!r}")
     channel, post_id = target
@@ -450,19 +523,14 @@ def run_read(args, ctx) -> dict:
     notes = ["Read from the channel's public web preview on t.me."]
     try:
         if post_id is not None:
-            page = _fetch(client, f"{BASE}/{channel}/{post_id}?embed=1")
-            if page.error is not None:
-                raise http.NotFound(f"Telegram: {page.error.strip() or 'post not found'} ({channel}/{post_id})")
-            posts = [p for p in page.posts if p.id == post_id]
-            if not posts:
-                raise http.HttpError(LAYOUT)
+            post = _embedded(client, channel, post_id)
         else:
             items, hidden, error = _list(client, channel, args.limit or DEFAULT_LIMIT, args.before, None, notes)
             notes.append("Posts are newest first.")
             return _envelope("read", input_, items, client, started, notes, error, hidden)
     except http.HttpError as exc:
         return _envelope("read", input_, [], client, started, notes, env.error(exc.code, str(exc)))
-    post, preview, error = posts[0], None, None
+    preview = error = None
     if post.hidden:
         try:
             preview = _link_preview(client, channel, post_id)
@@ -473,6 +541,92 @@ def run_read(args, ctx) -> dict:
                      "it as the whole post." if preview else
                      "Telegram's web preview does not show this post: it was not read.")
     return _envelope("read", input_, [_item(post, channel, preview)], client, started, notes, error, post.hidden)
+
+
+def _discussion(client, channel, post_id, limit, comment, post_item, notes):
+    """The comments, oldest first. Their number goes to the post's item, what the widget says about them to `notes`."""
+    query = {"embed": 1, "discussion": 1, "comments_limit": limit}
+    if comment is not None:  # a window of one leaves out the very comment it is around
+        query.update(comments_limit=max(limit, 2), comment=comment)
+    try:
+        page = _fetch(client, f"{BASE}/{channel}/{post_id}?{urlencode(query)}")
+    except http.NotFound as exc:  # the post is there: this is the widget's own failure, not a missing channel
+        raise http.HttpError("Telegram's discussion widget did not open for this post") from exc
+    post_item["engagement"]["comments"] = page.comments
+    found = sorted((p for p in page.posts if p.is_comment and p.id is not None), key=lambda p: p.id)
+    changed = "Telegram's page layout changed: {}; this plugin needs an update"
+    if not found:
+        said = (page.nothing or "").strip()
+        if said == NO_COMMENTS:
+            notes.append("No comments under this post.")
+        elif said == NO_DISCUSSION:
+            notes.append("Comments are turned off for this post or not open on the web.")
+        else:
+            raise http.HttpError(changed.format("no comments and no word about them"))
+        return []
+    if comment is None:
+        found = found[-limit:]
+    else:
+        place = next((n for n, p in enumerate(found) if p.id == comment), None)
+        if place is None:
+            raise http.NotFound(f"no comment {comment} under {channel}/{post_id} (deleted, or under another post)")
+        start = max(0, min(place - limit // 2, len(found) - limit))
+        found = found[start:start + limit]
+    total = f" of {page.comments}" if page.comments is not None else ""
+    notes.append(f"Showing {len(found)}{total} comments, " + (
+        "the latest ones" if comment is None else f"those around comment {comment}") + ", oldest first.")
+    hidden = [str(p.id) for p in found if p.hidden]
+    if hidden:
+        notes.append(f"{len(hidden)} comment(s) were not read: Telegram opens them only in its app "
+                     f"({', '.join(hidden)}).")
+    comments = [_comment(p, channel, post_id) for p in found]
+    # One or two comments without text can be media of a kind this plugin does not know; more of them cannot.
+    if all(p.person is None for p in found) or (len(found) > 2 and not any(c["text"] for c in comments)):
+        raise http.HttpError(changed.format("comments without a place for the author or without text"))
+    nameless = sum(not c["author"] for c in comments)
+    if nameless:
+        notes.append(f"Telegram left out the names of the authors of {nameless} of these comments; it does so at times, "
+                     "a later read may have them.")
+    return comments
+
+
+def run_comments(args, ctx) -> dict:
+    refusal = _refusal(args.target)
+    if refusal:
+        return env.usage(CHANNEL, "comments", refusal)
+    base, comment = split_comment(args.target)
+    target = parse_target(base)
+    if target is None or target[1] is None:
+        return env.usage(CHANNEL, "comments", f"comments are read under one post: give its link "
+                         f"(t.me/channel/<post>), got {args.target.strip()!r}")
+    if comment is not None and not re.fullmatch(r"[1-9][0-9]{0,18}", comment):
+        return env.usage(CHANNEL, "comments", f"`comment` in the link must be a comment's number, got {comment!r}")
+    if (bad := _check_limit("comments", args.limit)) is not None:
+        return bad
+    channel, post_id = target
+    comment = int(comment) if comment is not None else None
+    input_ = {"channel": channel, "post": post_id, "comment": comment, "limit": args.limit}
+    client = http.Client(min_interval=PAGE_PAUSE, max_requests=2, transport=ctx.transport, sleep=ctx.sleep)
+    notes = ["Read from the post's public page and Telegram's discussion widget on t.me."]
+    attempts, items, hidden, error = [], [], False, None
+    backend, started = BACKEND, time.monotonic()
+    try:
+        post = _embedded(client, channel, post_id)
+        items.append(_item(post, channel))
+        if post.hidden:
+            hidden = True
+            notes.append("Telegram's web preview does not show this post: it was not read. `telegram read` with its "
+                         "link gives the start of its text.")
+        attempts.append(env.attempt(BACKEND, "ok", client.requests_made, env.elapsed_ms(started)))
+        backend, started = COMMENTS_BACKEND, time.monotonic()
+        items += _discussion(client, channel, post_id, args.limit or DEFAULT_LIMIT, comment, items[0], notes)
+        hidden = hidden or any(item["text"] and HIDDEN_COMMENT in item["text"] for item in items[1:])
+    except http.HttpError as exc:
+        error = env.error(exc.code, str(exc))
+    attempts.append(env.attempt(backend, error["code"] if error else "ok", client.requests_made - len(attempts),
+                                env.elapsed_ms(started)))
+    return env.envelope(CHANNEL, "comments", input_, BACKEND, items, error=error, meta={
+        "attempts": attempts, "notes": notes, "truncated": "post_text" if hidden else None})
 
 
 def run_search(args, ctx) -> dict:

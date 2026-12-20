@@ -1,11 +1,11 @@
-"""`telegram read` and `telegram search`: public channels from their open web preview (t.me/s/<channel>), end to
-end in the reader process and through the gate, with only the network replaced.
+"""`telegram read`, `telegram search` and `telegram comments`: public channels from their open web pages, end to end
+in the reader process and through the gate, with only the network replaced.
 
 Requirements, in the user's terms:
 - A channel is named as people write it: `channel`, `@channel`, `t.me/channel`, `t.me/s/channel` (also on
   telegram.me), and one post as `t.me/channel/123` or `channel/123`. Invite links (`+...`, `joinchat/...`),
   private-channel links (`c/<id>`), extra path segments and names Telegram cannot have are a usage error before
-  any request. Groups, comments and private channels are not read.
+  any request. Groups and private channels are not read.
 - `--limit` is 1-100 (default 20), `--before` a post number; both only for a channel, not for one post.
 - Every request goes to t.me with this plugin's User-Agent and never follows a redirect: Telegram answers a
   channel that does not exist or has its preview turned off with a redirect, and that is `not_found`, which pauses
@@ -28,6 +28,7 @@ Requirements, in the user's terms:
 import contextlib
 import io
 import json
+import re
 from http.client import HTTPMessage
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -316,6 +317,7 @@ def test_an_empty_search_is_nothing_found(capsys):
     ["telegram", "read", "--", "telegram"],
     ["telegram", "read", "--", "https://t.me/telegram/460"],
     ["telegram", "search", "--", "telegram", "stories"],
+    ["telegram", "comments", "--", "https://t.me/telegram/460"],
 ])
 def test_production_requests_go_once_to_t_me_with_our_agent_and_no_redirect(argv, monkeypatch, capsys):
     seen = []
@@ -654,3 +656,268 @@ def test_posts_with_something_shown_are_read_in_one_request_and_whole(inner, tex
     assert len(site.urls) == 1 and code == 0 and result["items"][0]["text"] == text
     assert result["meta"]["partial"] is False and not any("not read" in n or "link preview" in n
                                                           for n in result["meta"]["notes"])
+
+
+# --- telegram comments (1.4) --------------------------------------------------------------------------------
+# Requirements, in the user's terms:
+# - `telegram comments <post>` returns the post, then its latest comments, oldest first, each with its author, date,
+#   text, link and the comment it answers; the words and names of quoted comments are never taken for its own.
+# - Two requests a call: the post's embed page, then Telegram's discussion widget. `--limit` is 1-100 (default 20).
+# - A link to one comment returns the comments around it. The widget answers a number it does not have with some
+#   other comments, so a window without the asked comment is `not_found`.
+# - A post without comments and a post whose comments are closed are an honest answer with the post alone; a page
+#   Telegram has changed is an error; a widget that fails keeps the post and reports the failure.
+# - `telegram read` on a comment's link used to return the post without a word; now it names the right command.
+
+TALK = "https://t.me/telegram/460"
+
+
+def widget(limit=20, comment=None):
+    return f"/telegram/460?embed=1&discussion=1&comments_limit={limit}" + (f"&comment={comment}" if comment else "")
+
+
+def talk(name, **key):
+    return pages({"/telegram/460?embed=1": "embed_460.html", widget(**key): name})
+
+
+def answered(second):
+    """The post's page, then `second` for the widget."""
+    return lambda url: second(url) if "discussion=1" in url else (200, html("embed_460.html"))
+
+
+def test_comments_come_after_their_post_oldest_first_with_their_own_author_and_words(capsys):
+    site, slept = Site(talk("discussion.html")), []
+    code, result = run(["telegram", "comments", TALK], capsys, site, slept)
+    assert code == 0 and result["ok"] and result["error"] is None and len(site.urls) == 2
+    assert len(slept) == 1 and 0.9 < slept[0] <= 1.0  # one pause, between the two requests
+    post, *comments = result["items"]
+    assert post["id"] == "telegram/460" and post["raw"]["kind"] == "post" and "13 years" in post["text"]
+    assert post["engagement"]["comments"] == 7
+    assert [(c["author"], c["raw"].get("author_username"), c["raw"]["reply_to_id"], c["text"]) for c in comments] == [
+        ("First Person", "first_person", None, "Opening line 😂\n\nSecond line & a link (https://example.com/a)"),
+        ("Second Person", None, "101", "An answer to the first"),
+        ("Third Person", "third_person", None, "[photo]"),
+        ("Second Person", None, "103", "[video]\n\nA video with words"),
+        ("First Person", "first_person", None, "See https card\n\n[link card] Sample card: https://example.com/card"),
+    ]
+    first = comments[0]
+    assert first["id"] == "telegram/460?comment=101" and first["url"] == "https://t.me/telegram/460?comment=101"
+    assert first["source"] == "telegram" and first["engagement"] is None
+    assert [c["published_at"][11:16] for c in comments] == ["10:00", "10:05", "10:10", "10:15", "10:20"]
+    assert all(c["raw"]["kind"] == "comment" and c["raw"]["post_id"] == "telegram/460" for c in comments)
+    assert "QUOTED" not in json.dumps(comments) and "TEMPLATE" not in json.dumps(comments)
+    assert any("5 of 7 comments" in n and "latest" in n and "oldest first" in n for n in result["meta"]["notes"])
+    assert [(a["backend"], a["outcome"], a["requests"]) for a in result["meta"]["attempts"]] == [
+        ("t.me-preview", "ok", 1), ("t.me-discussion", "ok", 1)]
+
+
+@pytest.mark.parametrize("target", ["https://t.me/telegram/460", "t.me/s/telegram/460", "telegram/460",
+                                    "https://t.me/telegram/460?single"])
+def test_comments_take_a_post_as_people_write_it(target, capsys):
+    code, result = run(["telegram", "comments", target, "--limit", "100"], capsys,
+                       Site(talk("discussion.html", limit=100)))
+    assert code == 0 and len(result["items"]) == 6
+
+
+@pytest.mark.parametrize("argv, words", [
+    (["telegram"], "post"), (["https://t.me/telegram"], "post"), (["https://t.me/+AbCdEf123"], "invite"),
+    (["https://t.me/c/1234567890/5"], "private"), ([TALK, "--limit", "0"], "--limit"),
+    ([TALK, "--limit", "101"], "--limit"), ([TALK + "?comment=abc"], "comment's number"), ([TALK + "?comment="], "comment's number"),
+    ([TALK + "?comment=101&comment=102"], "comment's number"), ([TALK + "?comment=101&comment="], "comment's number"),
+    (["telegram/" + "9" * 5000], "post"), ([TALK + "?comment=" + "9" * 5000], "comment's number"),
+    ([TALK + "?comment=0"], "comment's number"), ([TALK + "?comment=-5"], "comment's number"), ([TALK + "?comment=\u0665"], "comment's number"),
+])
+def test_bad_input_for_comments_is_a_usage_error_without_a_request(argv, words, capsys):
+    code, result = run(["telegram", "comments", *argv], capsys, refuse_network)
+    assert code == 2 and result["error"]["code"] == "usage" and words in result["error"]["message"]
+
+
+def test_a_comment_link_returns_the_comments_around_it(capsys):
+    site = Site(talk("discussion.html", comment=103))
+    code, result = run(["telegram", "comments", TALK + "?comment=103"], capsys, site)
+    assert code == 0 and "telegram/460?comment=103" in ids(result) and len(site.urls) == 2
+    assert any("around" in n and "103" in n and "7" in n for n in result["meta"]["notes"])
+    assert not any("latest" in n for n in result["meta"]["notes"])
+
+
+@pytest.mark.parametrize("limit, asked, numbers", [(1, 2, [103]), (2, 2, [102, 103]), (3, 3, [102, 103, 104])])
+def test_a_window_never_exceeds_the_limit_and_always_holds_the_asked_comment(limit, asked, numbers, capsys):
+    """The widget returns one comment more or fewer than asked, and for a window of one leaves the asked one out."""
+    code, result = run(["telegram", "comments", TALK + "?comment=103", "--limit", str(limit)], capsys,
+                       Site(talk("discussion.html", limit=asked, comment=103)))
+    assert code == 0 and ids(result)[1:] == [f"telegram/460?comment={n}" for n in numbers]
+
+
+def test_without_a_comment_link_only_the_latest_are_kept(capsys):
+    code, result = run(["telegram", "comments", TALK, "--limit", "2"], capsys, Site(talk("discussion.html", limit=2)))
+    assert ids(result)[1:] == ["telegram/460?comment=104", "telegram/460?comment=105"]
+
+
+def test_a_window_of_other_comments_is_not_the_asked_one(tmp_path):
+    reader = InProcess(talk("discussion.html", comment=999), pages({"/s/telegram": "feed.html"}))
+    result, code = gate_run(["telegram", "comments", TALK + "?comment=999"], tmp_path, reader)
+    assert code == 1 and result["error"]["code"] == "not_found" and "999" in result["error"]["message"]
+    assert ids(result) == ["telegram/460"] and result["meta"]["partial"] is True
+    assert result["items"][0]["engagement"]["comments"] == 7  # the widget did say how many there are
+    assert gate_run(["telegram", "read", "telegram"], tmp_path, reader)[1] == 0  # nothing is paused
+
+
+@pytest.mark.parametrize("page, words", [("discussion_none.html", "No comments"), ("discussion_off.html", "turned off")])
+@pytest.mark.parametrize("comment", [None, 103])
+def test_a_post_without_comments_is_an_answer_not_an_error(page, words, comment, tmp_path):
+    link = TALK + (f"?comment={comment}" if comment else "")
+    result, code = gate_run(["telegram", "comments", link], tmp_path, InProcess(talk(page, comment=comment)))
+    assert code == 0 and result["ok"] and ids(result) == ["telegram/460"] and result["meta"]["partial"] is False
+    assert any(words in n for n in result["meta"]["notes"]) and not any("Showing" in n for n in result["meta"]["notes"])
+
+
+def test_a_missing_post_is_not_found_and_its_comments_are_not_asked_for(capsys):
+    site = Site(lambda url: (200, html("embed_missing.html")))
+    code, result = run(["telegram", "comments", "telegram/999999"], capsys, site)
+    assert code == 1 and result["error"]["code"] == "not_found" and len(site.urls) == 1 and result["items"] == []
+
+
+@pytest.mark.parametrize("body", [
+    b"<html><body>hello</body></html>",
+    html("discussion.html").replace(b"data-post-id", b"data-renamed"),
+    html("discussion_none.html").replace(b"Be the first to add a comment", b"Something new"),
+    html("embed_460.html"),  # the post's own page instead of its comments: the post is not a comment
+    html("embed_group.html"),  # one message's own page, its author named: not a comment either
+    html("discussion.html").replace(b"tgme_widget_message_author_name", b"renamed"),
+    html("discussion.html").replace(b"js-message_text", b"renamed").replace(b"tgme_widget_message_text", b"renamed")
+    .replace(b"_wrap 1 1", b"").replace(b"tgme_widget_message_video_player", b"renamed")
+    .replace(b"message_media_not_supported", b"renamed").replace(b"tgme_widget_message_link_preview", b"renamed"),
+])
+def test_an_unknown_widget_page_is_an_error_not_no_comments(body, tmp_path):
+    result, code = gate_run(["telegram", "comments", TALK], tmp_path, InProcess(answered(lambda url: (200, body))))
+    assert code == 1 and result["error"]["code"] == "upstream_error" and "layout" in result["error"]["message"]
+    assert ids(result) == ["telegram/460"] and result["meta"]["partial"] is True
+
+
+@pytest.mark.parametrize("status, error, stops", [(429, "rate_limited", {"telegram"}), (403, "blocked", {"telegram"}),
+                                                  (500, "upstream_error", set()), (302, "upstream_error", set())])
+def test_a_widget_that_fails_keeps_the_post(status, error, stops, tmp_path):
+    result, code = gate_run(["telegram", "comments", TALK], tmp_path, InProcess(answered(lambda url: (status, b""))))
+    assert code == 1 and result["ok"] is False and result["error"]["code"] == error
+    assert ids(result) == ["telegram/460"] and result["meta"]["partial"] is True
+    assert result["meta"]["sources"]["t.me-preview"]["status"] == "ok"
+    assert result["meta"]["sources"]["t.me-discussion"]["error_code"] == error
+    state = tmp_path / "cache" / gate.NAME / "state.json"
+    assert (set(json.loads(state.read_text(encoding="utf-8"))["stops"]) if state.exists() else set()) == stops
+
+
+def test_a_comment_telegram_opens_only_in_its_app_is_marked(tmp_path):
+    notice = (b'<div class="message_media_not_supported_wrap"><div class="message_media_not_supported">'
+              b'<div class="message_media_not_supported_label">Please open Telegram to view this comment</div></div></div>')
+    body = html("discussion.html").replace(
+        b'<div class="tgme_widget_message_text js-message_text" dir="auto">An answer to the first</div>', notice)
+    result, code = gate_run(["telegram", "comments", TALK], tmp_path, InProcess(answered(lambda url: (200, body))))
+    assert code == 0 and result["items"][2]["text"] == "[comment not shown: Telegram opens it only in its app]"
+    assert result["meta"]["partial"] is True and any("102" in n and "not read" in n for n in result["meta"]["notes"])
+
+
+def test_a_hidden_post_with_comments_says_the_post_was_not_read(tmp_path):
+    key = "/sample_channel/254?embed=1"
+    site = pages({key: "embed_hidden.html", key + "&discussion=1&comments_limit=20": "discussion.html"})
+    result, code = gate_run(["telegram", "comments", POST], tmp_path, InProcess(site))
+    assert code == 0 and result["items"][0]["text"] == HIDDEN and len(result["items"]) == 6
+    assert result["meta"]["partial"] is True and any("telegram read" in n for n in result["meta"]["notes"])
+
+
+def test_the_gate_cuts_a_long_comment_as_a_comment(tmp_path):
+    body = html("discussion.html").replace(b"An answer to the first", b"z" * 7000)
+    result, _ = gate_run(["telegram", "comments", TALK], tmp_path, InProcess(answered(lambda url: (200, body))))
+    assert result["items"][2]["text"].count("z") == 6000
+
+
+def test_brief_comments_keep_whom_they_answer(tmp_path):
+    result, _ = gate_run(["telegram", "comments", "--brief", TALK], tmp_path, InProcess(talk("discussion.html")))
+    raw = result["items"][2]["raw"]
+    assert (raw["kind"], raw["post_id"], raw["reply_to_id"]) == ("comment", "telegram/460", "101")
+
+
+def test_a_hundred_comments_come_whole_and_in_order_however_the_page_has_them(tmp_path):
+    page = html("discussion.html").decode()
+    start, end = page.index('<div class="tgme_widget_message_wrap'), page.index('<div class="tme_messages_more accent_bghover js-messages_more autoload')
+    one = page[start:page.index('<div class="tgme_widget_message_wrap', start + 1)]
+    numbers = [n for half in (range(1050, 1100), range(1000, 1050)) for n in half]
+    body = (page[:start] + "".join(one.replace('data-post-id="101"', f'data-post-id="{n}"') for n in numbers)
+            + page[end:]).encode()
+    site = Recorded(answered(lambda url: (200, body)))
+    result, code = gate_run(["telegram", "comments", TALK, "--limit", "100", "--fields", "id"], tmp_path, InProcess(site))
+    assert code == 0 and ids(result)[1:] == [f"telegram/460?comment={n}" for n in range(1000, 1100)]
+    assert set(result["items"][1]) == {"id", "url"} and len(site.urls) == 2
+
+
+def test_both_requests_for_comments_carry_our_agent(monkeypatch, capsys):
+    seen = []
+
+    def fake(method, url, headers, body, *, limit=None):
+        seen.append((url, [v for k, v in (headers or {}).items() if k.lower() == "user-agent"]))
+        return (*answered(lambda u: (200, html("discussion.html")))(url)[:1], HTTPMessage(),
+                html("discussion.html" if "discussion=1" in url else "embed_460.html"))
+
+    monkeypatch.setattr(http, "single_hop_response", fake)
+    assert entry.main(["telegram", "comments", "--", TALK], entry.Context(environ={}, sleep=lambda s: None)) == 0
+    assert len(seen) == 2 and all(url.startswith("https://t.me/") and ua == [x_helpers.USER_AGENT] for url, ua in seen)
+
+
+def test_a_message_of_a_group_is_by_the_person_not_by_the_group(capsys):
+    """Telegram opens one message of a public group by its link; until 1.4 its author was given as the group."""
+    code, result = run(["telegram", "read", "https://t.me/sample_group/77"], capsys,
+                       Site(pages({"/sample_group/77?embed=1": "embed_group.html"})))
+    (message,) = result["items"]
+    assert code == 0 and message["author"] == "First Person" and message["raw"]["author_username"] == "First_Person"
+    assert message["raw"]["channel_title"] == "Sample Group" and message["text"] == "A message in a group"
+    assert message["raw"]["reply_to"] == "https://t.me/sample_group/70"
+
+
+def nameless(name):
+    """A page as Telegram gives it at times (21.12.2026): the places for people's names are there and empty."""
+    page = re.sub(rb'<a class="tgme_widget_message_author_name"[^>]*>(.*?)</a>',
+                  rb'<span class="tgme_widget_message_author_name">\1</span>', html(name))
+    return re.sub(rb'(<span dir="auto"[^>]*>)(First|Second|Third) Person(</span>)', rb"\1\3", page)
+
+
+def test_names_telegram_left_out_are_said_to_be_missing_and_the_comments_stay(tmp_path):
+    result, code = gate_run(["telegram", "comments", TALK], tmp_path,
+                            InProcess(answered(lambda url: (200, nameless("discussion.html")))))
+    comments = result["items"][1:]
+    assert code == 0 and result["error"] is None and len(comments) == 5
+    assert [c["author"] for c in comments] == [None] * 5 and comments[1]["text"] == "An answer to the first"
+    assert any("names" in n and "5" in n for n in result["meta"]["notes"])
+
+
+def test_a_group_is_not_named_as_the_author_when_the_person_is_left_out(capsys):
+    _, result = run(["telegram", "read", "https://t.me/sample_group/77"], capsys,
+                    Site(lambda url: (200, nameless("embed_group.html"))))
+    assert result["ok"] and result["items"][0]["author"] is None and result["items"][0]["text"] == "A message in a group"
+
+
+def test_one_comment_of_an_unknown_kind_is_not_a_changed_layout(capsys):
+    body = html("discussion.html").replace(b"tgme_widget_message_photo_wrap", b"tgme_widget_message_dice_wrap")
+    code, result = run(["telegram", "comments", TALK + "?comment=103", "--limit", "1"], capsys,
+                       Site(answered(lambda url: (200, body))))
+    assert code == 0 and result["items"][1]["id"].endswith("=103") and result["items"][1]["text"] is None
+
+
+@pytest.mark.parametrize("target", [TALK + "#?comment=103", TALK + "#comment=103"])
+def test_what_follows_a_hash_is_not_a_comment_number(target, capsys):
+    code, result = run(["telegram", "comments", target], capsys, Site(talk("discussion.html")))
+    assert code == 0 and any("latest" in n for n in result["meta"]["notes"])
+
+
+def test_reading_a_huge_post_number_is_a_usage_error(capsys):
+    code, result = run(["telegram", "read", "telegram/" + "9" * 5000], capsys, refuse_network)
+    assert code == 2 and result["error"]["code"] == "usage"
+
+
+def test_an_empty_answer_for_comments_is_an_error(tmp_path):
+    result, code = gate_run(["telegram", "comments", TALK], tmp_path, answering({**empty(460), "action": "comments"}))
+    assert not result["ok"] and code == 1
+
+
+@pytest.mark.parametrize("target", [TALK + "?comment=103", "telegram/460?comment=103", TALK + "?single&comment=103"])
+def test_reading_a_comment_link_names_the_command_for_comments(target, capsys):
+    code, result = run(["telegram", "read", target], capsys, refuse_network)
+    assert code == 2 and result["error"]["code"] == "usage" and "telegram comments" in result["error"]["message"]

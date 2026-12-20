@@ -60,6 +60,8 @@ def good(name):
         return 0, envelope(name, [item, {"id": "t1_c1", "text": "a comment"}])
     if name == "habr":  # the article, then a comment
         return 0, envelope(name, [item, HABR_COMMENT])
+    if name == "telegram_comments":  # the post, then a comment
+        return 0, envelope("telegram", [item, TELEGRAM_COMMENT])
     if name == "reddit_list":  # fresh posts of the subreddit, from the archive
         return 0, {**envelope("reddit", [listed("1abc"), listed("1abd")]), "backend": "arctic-shift"}
     return 0, envelope(name, [item])
@@ -67,6 +69,10 @@ def good(name):
 
 HABR_COMMENT = {"id": "30762144", "text": "a comment", "raw": {"kind": "comment"},
                 "url": "https://habr.com/ru/companies/yandex/articles/1120336/comments/#comment_30762144"}
+
+
+TELEGRAM_COMMENT = {"id": "tginfo/3500?comment=7", "text": "a comment", "raw": {"kind": "comment"},
+                    "url": "https://t.me/tginfo/3500?comment=7"}
 
 
 def listed(id_, sub="Python"):
@@ -282,7 +288,7 @@ def test_no_envelope_or_an_error_envelope_is_a_failure():
 
 def test_the_controls_ask_for_the_known_posts():
     assert set(CONTROL) == {"hn", "appstore", "fxtwitter", "vxtwitter", "reddit", "bluesky", "telegram",
-                            "reddit_list", "habr"}
+                            "telegram_comments", "reddit_list", "habr"}
     assert CONTROL["hn"].argv == ("hn", "read", "8863", "--comments", "0") and CONTROL["hn"].expect_id == "8863"
     assert CONTROL["appstore"].argv == ("appstore", "search", "Wikipedia", "--limit", "5")
     assert CONTROL["appstore"].expect_id == "324715238"
@@ -297,6 +303,9 @@ def test_the_controls_ask_for_the_known_posts():
     tg = CONTROL["telegram"]
     assert tg.argv == ("telegram", "read", "https://t.me/telegram/460") and tg.expect_id == "telegram/460"
     assert tg.expect_text == "13 years of Telegram features"
+    talk = CONTROL["telegram_comments"]
+    assert talk.argv == ("telegram", "comments", "https://t.me/tginfo/3500", "--limit", "5")
+    assert talk.expect_id == "tginfo/3500" and talk.min_items == 2
     habr = CONTROL["habr"]
     assert habr.argv == ("habr", "read", "https://habr.com/ru/companies/yandex/articles/1120336/", "--limit", "1",
                          "--replies", "0")
@@ -328,6 +337,22 @@ def test_the_habr_control_needs_a_real_comment(second):
 def test_the_habr_control_passes_with_a_real_comment():
     c = CONTROL["habr"]
     assert canary.judge(c, 0, envelope("habr", [{"id": c.expect_id, "text": "... Cache ..."}, HABR_COMMENT])).ok
+
+
+@pytest.mark.parametrize("second", [
+    {},                                                         # an empty item
+    {"id": "tginfo/3500", "text": "a post", "raw": {"kind": "post"}},  # the post again
+    {**TELEGRAM_COMMENT, "text": ""},                           # a comment without text
+    {**TELEGRAM_COMMENT, "raw": {"kind": "post"}},              # not a comment
+    {**TELEGRAM_COMMENT, "url": "https://t.me/tginfo/3500"},    # no comment link
+    {**TELEGRAM_COMMENT, "url": "https://t.me/tginfo/9?comment=7"},  # a comment under another post
+    {**TELEGRAM_COMMENT, "id": None},                           # no id of its own
+])
+def test_the_telegram_comments_control_needs_a_real_comment(second):
+    c = CONTROL["telegram_comments"]
+    attempt = canary.judge(c, 0, envelope("telegram", [{"id": c.expect_id, "text": "a post"}, second]))
+    assert not attempt.ok and "comment" in attempt.reason
+    assert canary.judge(c, 0, envelope("telegram", [{"id": c.expect_id, "text": "a post"}, TELEGRAM_COMMENT])).ok
 
 
 def test_a_run_by_hand_only_checks_unless_told_otherwise_and_the_weekly_run_acts():

@@ -63,7 +63,7 @@ Read this when a result looks incomplete or a command is refused. Commands start
 - A missing or blocked post is `not_found` and pauses nothing. Bluesky's rate limit (`rate_limited`) and a
   refusal of the service (`blocked`) pause Bluesky. No search.
 
-## telegram — public channels from their web preview
+## telegram — public channels from their web preview, and comments
 
 - `telegram read <channel | @channel | t.me/channel | t.me/s/channel>`: the latest posts, newest first, from
   the channel's public web preview; `--limit` 1–100 (default 20) reads older pages as needed (at most 5 pages,
@@ -71,7 +71,7 @@ Read this when a result looks incomplete or a command is refused. Commands start
 - `telegram read <t.me/channel/<post> | channel/<post>>`: one post (no `--limit` or `--before`).
 - `telegram search <channel> "<words>"`: the channel's posts with those words (Telegram's own search of the
   channel), newest first; `--limit` as above.
-- Only public channels whose owners keep the web preview on. Groups, comments, private channels and invite
+- Only public channels whose owners keep the web preview on. Groups, private channels and invite
   links (`t.me/+...`, `joinchat`, `t.me/c/...`) are refused; a name Telegram answers with a redirect (no such
   channel, a private one, a group, a user, or the preview turned off) is `not_found` and pauses nothing.
 - Text keeps line breaks and full link addresses. Photos, videos, files and polls are named in the text
@@ -83,6 +83,17 @@ Read this when a result looks incomplete or a command is refused. Commands start
   dots. Without a link preview, and always in a channel's posts and in a search, `text` is
   `[post not shown: Telegram opens it only in its app]` and `meta.notes` lists those posts. `meta.partial` is true
   and `meta.truncated` is `post_text` in all these cases: say what was not read, and never retell the start as the whole post.
+- `telegram comments <t.me/channel/<post> | channel/<post>>`: the post, then its latest comments from Telegram's
+  discussion widget, oldest first; `--limit` 1–100 (default 20). Two requests. The widget never shows more than the
+  100 latest, so older ones are reached only by their own link: `t.me/channel/<post>?comment=<number>` returns
+  up to `--limit` comments around that one.
+  - The first item is the post (`engagement.comments`: how many comments there are). A comment's `raw` has
+    `kind: comment`, `post_id`, `reply_to_id` (the comment it answers; null for an answer to the post itself) and
+    `author_username` when Telegram links the author. Telegram leaves names out at times: `author` is then null. Media are named, not downloaded. A `text` of
+    `[comment not shown: ...]` was not read. Of a post Telegram opens only in its app, only `telegram read` gets the start.
+  - No comments, or comments turned off: the post alone, and a note says which. A note
+    says how many of how many are shown: the rest are over `--limit`, or deleted, or hidden. No such post, or no such comment under it: `not_found`.
+  - If the widget fails, the post comes back with the error (`meta.partial`).
 - If a later page fails, the posts already read come back with the error (`meta.partial`). Telegram's rate
   limit pauses Telegram. A page without the post list is an error: the preview's layout changed.
 

@@ -51,10 +51,10 @@ ROUTES = {"hn": "algolia", "x": "fxtwitter", "reddit": "arctic-shift", "appstore
 # Actions that read one requested thing: an empty answer there is a failure, not "nothing found". `telegram read`
 # reads one thing only when it was given a post link (`input.post`); see `mark`.
 EXPECTS_DATA = {("hn", "read"), ("x", "read"), ("x", "thread"), ("reddit", "read"), ("linkedin", "read"),
-                ("bluesky", "read"), ("youtube", "comments"), ("habr", "read")}
+                ("bluesky", "read"), ("youtube", "comments"), ("telegram", "comments"), ("habr", "read")}
 # Where every item after the first is a comment (cut shorter); in `x replies` every item is one.
 COMMENTS_AFTER_FIRST = {("hn", "read"), ("reddit", "read"), ("linkedin", "read"), ("bluesky", "read"),
-                        ("youtube", "comments"), ("habr", "read")}
+                        ("youtube", "comments"), ("telegram", "comments"), ("habr", "read")}
 # A pause that covers one action, not the whole source: YouTube asking a server's address to sign in stops comments,
 # while search from the same address still works (19.12.2026).
 ACTION_PAUSES = {("youtube", "comments", "blocked")}
@@ -134,6 +134,7 @@ ACTIONS = {
     ("telegram", "read"): ((("target", None),), (("--limit", {"type": int}), ("--before", {"type": int}))),
     # not "channel": that name is the source's own place in the parsed arguments
     ("telegram", "search"): ((("in_channel", None), ("words", None)), (("--limit", {"type": int}),)),
+    ("telegram", "comments"): ((("target", None),), (("--limit", {"type": int}),)),
     ("habr", "read"): ((("target", None),), (("--limit", {"type": int}), ("--replies", {"type": int}),
                                              ("--sort", {"choices": ("top", "new")}))),
     ("habr", "list"): ((("target", None),), (("--limit", {"type": int}), ("--lang", {"choices": ("ru", "en")}))),
