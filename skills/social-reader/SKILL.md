@@ -1,7 +1,7 @@
 ---
 name: social-reader
 description: "Read X, Reddit, HN, Habr, Bluesky, Telegram, LinkedIn, App Store reviews, YouTube search and comments; free, no keys."
-version: 1.3.1
+version: 1.3.2
 author: "Anton Vaskov (itpartypattaya), https://t.me/passone"
 license: MIT
 compatibility: Hermes Agent >= 1.0.0 (Python 3.11+)
@@ -64,7 +64,10 @@ a browser, other tools) on your own; offer what this plugin can do instead, or a
   whole envelope (`meta.items_in_file` says how many items). Read that file with `read_file`.
 - `meta.notes` explains gaps (archive copy, cut thread, comments the page did not show). Pass them on.
 - `meta.sources` says which route answered (`ok`), failed (with `error_code`) or was skipped (paused);
-  `meta.partial: true` means the items came with failures: say the answer is incomplete.
+  `meta.partial: true` means something is missing (a failure, a cut thread, a post that could not be read): say
+  the answer is incomplete.
+- A Telegram `text` that starts with `[post not shown` was not read, and one that starts with `[text from the
+  post's link preview` is only the start of a post: do not present either as the post. `meta.notes` says which.
 - Text is already cleaned of invisible and control characters. A field ending in
   `[cut by hermes-social-reader: ...]` was longer than shown; say so if it matters.
 - `error.code` `rate_limited` or `blocked`: the source refused. The plugin pauses that source (for YouTube

@@ -5,6 +5,10 @@ Only channels whose owner keeps the web preview on: Telegram answers any other n
 a user, a channel with the preview off, or no such channel) with a redirect, which this plugin does not follow and
 reports as not found. Media are named in the text, never downloaded. Requests go one after another with a pause,
 at most PAGES pages per call.
+
+Some posts ("rich messages") Telegram opens only in its app: the preview has their date and views but not their
+content. Such a post is marked as not shown. For one post, its public page (t.me/<channel>/<id>) is read as well: the
+page's description, made for link previews, holds the start of the post's text.
 """
 
 import re
@@ -22,6 +26,8 @@ MAX_LIMIT, DEFAULT_LIMIT = 100, 20
 PAGES = 5
 PAGE_PAUSE = 1.0  # seconds between pages of one call
 NOT_SHOWN = "[media the web preview does not show]"
+HIDDEN = "[post not shown: Telegram opens it only in its app]"
+FROM_PREVIEW = "[text from the post's link preview, about the first 1000 characters; the whole post opens in Telegram]"
 
 _NAME = re.compile(r"[a-z][a-z0-9_]{2,30}[a-z0-9]", re.ASCII)  # usernames: 5-32 characters, collectible ones 4
 _LINK = re.compile(r"^(?:https?://)?(?:t\.me|telegram\.me)/(.*)$", re.IGNORECASE)
@@ -113,6 +119,13 @@ class _Post:
         self.card = None  # [href, title, site]
         self.poll, self.option = None, None
 
+    @property
+    def hidden(self) -> bool:
+        """Telegram shows nothing of this post but a notice to open the app (on a post with text or other media the
+        same notice stands for one medium)."""
+        return (bool(self.media) and all(m == NOT_SHOWN for m in self.media) and not self.documents
+                and self.poll is None and not "".join(self.text).strip())
+
 
 class Page(HTMLParser):
     """The posts of a t.me/s/ page or an embed page, and the page's own markers."""
@@ -124,6 +137,7 @@ class Page(HTMLParser):
         self.history = False
         self.error = None
         self.older = None  # the post number an older page starts below, when the page links one
+        self.description = self.about = None  # the page's link-preview text; the "channel/post" it is a page of
 
     def _inside(self, name) -> bool:
         return any(name in classes for _, classes, _ in self.stack)
@@ -139,6 +153,10 @@ class Page(HTMLParser):
             self.older = int(a["data-before"])
         if "tgme_widget_message_error" in classes:
             self.error = ""
+        if tag == "meta" and a.get("property") == "og:description":
+            self.description = a.get("content", "")
+        if a.get("data-telegram-post"):
+            self.about = a["data-telegram-post"]
         if a.get("data-post") and "tgme_widget_message" in classes:
             if self.post is not None:  # the previous post was never closed: keep what it has
                 self._finish_post()
@@ -277,12 +295,15 @@ def _iso(stamp):
     return stamp.replace("+00:00", "Z") if isinstance(stamp, str) and stamp else None
 
 
-def _item(post: _Post, channel: str) -> dict:
-    parts = []
+def _item(post: _Post, channel: str, preview: str | None = None) -> dict:
+    """`preview`: the link-preview text of a hidden post."""
+    parts, media = [], [] if post.hidden else post.media
     if post.forwarded:
         name = (post.forwarded_from or "").strip()
         parts.append(f"[forwarded from {name}]" if name else "[forwarded]")
-    parts += post.media
+    if post.hidden:
+        parts += [FROM_PREVIEW, preview] if preview else [HIDDEN]
+    parts += media
     for title in (d.strip() for d in post.documents):
         parts.append(f"[file: {title}]" if title else "[file]")
     body = _clean("".join(post.text))
@@ -308,8 +329,8 @@ def _item(post: _Post, channel: str) -> dict:
             raw["forwarded_from_url"] = post.forwarded_url
     if post.reply_to:
         raw["reply_to"] = post.reply_to
-    if post.media or post.documents:
-        raw["media"] = [*post.media, *(["[file]"] * len(post.documents))]
+    if media or post.documents:
+        raw["media"] = [*media, *(["[file]"] * len(post.documents))]
     return env.item(id=f"{channel}/{post.id}", url=f"{BASE}/{channel}/{post.id}",
                     author=(post.author or "").strip() or channel, published_at=_iso(post.date), title=None,
                     text="\n\n".join(parts) or None, source=CHANNEL,
@@ -342,16 +363,31 @@ def _fetch(client, url) -> Page:
 LAYOUT = "Telegram's page layout changed: no post list where it should be; this plugin needs an update"
 
 
-def _envelope(action, input_, items, client, started, notes, error=None):
+def _envelope(action, input_, items, client, started, notes, error=None, hidden=False):
+    """`hidden`: some posts were not shown, so the gate marks the answer partial."""
     outcome = error["code"] if error else "ok"
     return env.envelope(CHANNEL, action, input_, BACKEND, items, error=error, meta={
-        "attempts": [env.attempt(BACKEND, outcome, client.requests_made, env.elapsed_ms(started))], "notes": notes})
+        "attempts": [env.attempt(BACKEND, outcome, client.requests_made, env.elapsed_ms(started))], "notes": notes,
+        "truncated": "post_text" if hidden else None})
+
+
+def _link_preview(client, channel, post_id) -> str | None:
+    """The text of a post's link preview, or None. For a post it does not have, Telegram answers with the channel's
+    description: only a page that names this very post counts."""
+    try:
+        page = _fetch(client, f"{BASE}/{channel}/{post_id}")
+    except http.NotFound:
+        return None
+    if (page.about or "").lower() != f"{channel}/{post_id}":
+        return None
+    return _clean(page.description or "") or None
 
 
 def _list(client, channel, limit, before, query, notes):
-    """(posts newest first, error or None) from up to PAGES pages of t.me/s/<channel>, going to older pages.
-    A failure after the first page keeps what was read and is returned with it."""
-    items, seen, pages, more = [], set(), 0, False
+    """(posts newest first, whether some were not shown, error or None) from up to PAGES pages of t.me/s/<channel>,
+    going to older pages. A failure after the first page keeps what was read and is returned with it."""
+    items, hidden, error = [], [], None
+    seen, pages, more = set(), 0, False
     while len(items) < limit and pages < PAGES:
         params = {**({"q": query} if query else {}), **({"before": before} if before else {})}
         try:
@@ -362,7 +398,8 @@ def _list(client, channel, limit, before, query, notes):
             if not pages:
                 raise
             notes.append(f"Reading older posts stopped at page {pages + 1}: {exc}")
-            return items, env.error(exc.code, str(exc))
+            error = env.error(exc.code, str(exc))
+            break
         pages += 1
         posts = [p for p in page.posts if p.id is not None and p.id not in seen and (before is None or p.id < before)]
         if not posts:
@@ -371,6 +408,8 @@ def _list(client, channel, limit, before, query, notes):
             seen.add(post.id)
             if len(items) < limit:
                 items.append(_item(post, channel))
+                if post.hidden:
+                    hidden.append(str(post.id))
         older = page.older
         more = older is not None and older >= 1 and older <= min(p.id for p in posts)
         if not more:  # no older page (the channel's first post is in), or a link that would not go back
@@ -379,7 +418,10 @@ def _list(client, channel, limit, before, query, notes):
     if pages == PAGES and more and len(items) < limit:
         hint = "" if query else f"; ask with --before {before} for older ones"
         notes.append(f"Stopped after {PAGES} pages ({len(items)} posts){hint}.")
-    return items, None
+    if hidden:
+        notes.append(f"{len(hidden)} of {len(items)} posts were not read: Telegram's web preview does not show them "
+                     f"({', '.join(hidden)}). Read one by its link to get the start of its text.")
+    return items, bool(hidden), error
 
 
 def _check_limit(action, limit):
@@ -414,14 +456,23 @@ def run_read(args, ctx) -> dict:
             posts = [p for p in page.posts if p.id == post_id]
             if not posts:
                 raise http.HttpError(LAYOUT)
-            items = [_item(posts[0], channel)]
         else:
-            items, error = _list(client, channel, args.limit or DEFAULT_LIMIT, args.before, None, notes)
+            items, hidden, error = _list(client, channel, args.limit or DEFAULT_LIMIT, args.before, None, notes)
             notes.append("Posts are newest first.")
-            return _envelope("read", input_, items, client, started, notes, error)
+            return _envelope("read", input_, items, client, started, notes, error, hidden)
     except http.HttpError as exc:
         return _envelope("read", input_, [], client, started, notes, env.error(exc.code, str(exc)))
-    return _envelope("read", input_, items, client, started, notes)
+    post, preview, error = posts[0], None, None
+    if post.hidden:
+        try:
+            preview = _link_preview(client, channel, post_id)
+        except http.HttpError as exc:
+            error = env.error(exc.code, str(exc))
+        notes.append("Telegram's web preview does not show this post. The text comes from its link preview: it may "
+                     "stop early, links and formatting are lost, hidden text is replaced with dots. Do not present "
+                     "it as the whole post." if preview else
+                     "Telegram's web preview does not show this post: it was not read.")
+    return _envelope("read", input_, [_item(post, channel, preview)], client, started, notes, error, post.hidden)
 
 
 def run_search(args, ctx) -> dict:
@@ -443,9 +494,9 @@ def run_search(args, ctx) -> dict:
     client = http.Client(min_interval=PAGE_PAUSE, max_requests=PAGES, transport=ctx.transport, sleep=ctx.sleep)
     notes = ["Searched the channel's public web preview on t.me (Telegram's own search of this channel)."]
     try:
-        items, error = _list(client, channel, args.limit or DEFAULT_LIMIT, None, words, notes)
+        items, hidden, error = _list(client, channel, args.limit or DEFAULT_LIMIT, None, words, notes)
     except http.HttpError as exc:
         return _envelope("search", input_, [], client, started, notes, env.error(exc.code, str(exc)))
     notes.append("Posts are newest first.")
-    return _envelope("search", input_, items, client, started, notes, error)
+    return _envelope("search", input_, items, client, started, notes, error, hidden)
 

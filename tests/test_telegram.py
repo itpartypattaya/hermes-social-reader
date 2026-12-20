@@ -18,6 +18,9 @@ Requirements, in the user's terms:
   "1.2K" become numbers. Nothing is downloaded.
 - One post is read through its embed page; a post the preview does not have is `not_found`, and an empty answer
   for one post is an error, while an empty channel page or an empty search is "nothing found" (exit 66).
+- A post the web preview does not show (Telegram opens it only in its app) is never passed off as read: its text
+  says so, the answer is partial and a note says which posts. For one post the text of its link preview (the start
+  of the post) is fetched from the post's public page and marked as such; a list or a search does not fetch it.
 - A page without Telegram's post list is an error ("the layout changed"), never an empty success.
 - Search sends the words percent-encoded and returns matching posts newest first.
 """
@@ -36,6 +39,9 @@ from rsrc.channels.x import x_helpers
 from socialreader import entry, gate, telegram_read
 
 FIXTURES = Path(__file__).parent / "fixtures" / "telegram"
+HIDDEN = "[post not shown: Telegram opens it only in its app]"
+FROM_PREVIEW = "[text from the post's link preview, about the first 1000 characters; the whole post opens in Telegram]"
+BIO = "Sample channel description"  # what t.me puts in a page's description when there is no such post
 
 
 def html(name):
@@ -222,7 +228,7 @@ def test_post_forms_from_a_public_channel(capsys):
     assert forwarded["text"].startswith("[forwarded]\n")  # the preview hides this sender's name
     assert "forwarded_from" not in forwarded["raw"]
     assert by["sample_channel/67"]["text"] == "[file: Sample file]"
-    assert by["sample_channel/74"]["text"] == "[media the web preview does not show]"
+    assert by["sample_channel/74"]["text"] == HIDDEN  # a post Telegram opens only in its app
     assert by["sample_channel/74"]["engagement"]["views"] == 1_860_000
 
 
@@ -515,3 +521,136 @@ def test_an_error_page_pauses_only_when_telegram_refuses_us(status, code_, capsy
     code, result = run(["telegram", "search", "--", "telegram", "x" * 50], capsys,
                        Site(lambda url: (status, b"<html><body>Error</body></html>")))
     assert result["error"]["code"] == code_
+
+
+# --- posts the web preview does not show (1.3.2) --------------------------------------------------------------
+
+POST = "https://t.me/sample_channel/254"
+EMBED, PAGE = "/sample_channel/254?embed=1", "/sample_channel/254"
+
+
+class Recorded:
+    """An answer by URL for `InProcess`, which records the URLs."""
+
+    def __init__(self, answer):
+        self.answer, self.urls = answer, []
+
+    def __call__(self, url):
+        self.urls.append(url)
+        return self.answer(url)
+
+
+def test_a_hidden_post_gives_the_text_of_its_link_preview_and_says_so(tmp_path):
+    site = Recorded(pages({EMBED: "embed_hidden.html", PAGE: "post_hidden.html"}))
+    result, code = gate_run(["telegram", "read", POST], tmp_path, InProcess(site))
+    assert [urlsplit(u).netloc for u in site.urls] == ["t.me", "t.me"]
+    assert [urlsplit(u).path for u in site.urls] == [PAGE, PAGE] and "embed" not in site.urls[1]
+    assert code == 0 and result["ok"] and result["meta"]["partial"] is True
+    (post,) = result["items"]
+    marker, text = post["text"].split("\n\n", 1)
+    assert marker == FROM_PREVIEW
+    assert text.startswith("Sample title of a rich post\n\nFirst sample paragraph with a hidden mark")  # U+200B is gone
+    assert text.endswith("\nThe last sample line stops in the mid\u2026")
+    assert post["engagement"]["views"] == 281 and post["published_at"].endswith("Z") and "media" not in post["raw"]
+    assert any("link preview" in n and "whole post" in n for n in result["meta"]["notes"])
+
+
+@pytest.mark.parametrize("second", [
+    lambda: (200, html("post_missing.html")),  # no such post for t.me: the description is the channel's
+    lambda: (200, html("post_hidden.html").replace(b'data-telegram-post="sample_channel/254"',
+                                                   b'data-telegram-post="sample_channel/255"')),
+    lambda: (200, html("post_hidden.html").replace(b"og:description", b"og:other")),
+    lambda: (302, b""),
+    lambda: (404, b""),
+])
+def test_without_a_link_preview_the_post_is_marked_as_not_shown(second, tmp_path):
+    site = Recorded(lambda url: (200, html("embed_hidden.html")) if "embed=1" in url else second())
+    result, code = gate_run(["telegram", "read", POST], tmp_path, InProcess(site))
+    assert len(site.urls) == 2 and code == 0 and result["ok"] and result["error"] is None
+    assert result["items"][0]["text"] == HIDDEN and result["meta"]["partial"] is True
+    assert any("was not read" in n for n in result["meta"]["notes"])
+    assert BIO not in json.dumps(result) and "Sample title" not in json.dumps(result)
+
+
+def test_an_empty_link_preview_is_no_text(capsys):
+    before, rest = html("post_hidden.html").decode().split('property="og:description" content="', 1)
+    page = f'{before}property="og:description" content="{rest[rest.index(chr(34)):]}'.encode()
+    site = Site(lambda url: (200, html("embed_hidden.html") if "embed=1" in url else page))
+    _, result = run(["telegram", "read", "--", POST], capsys, site)
+    assert result["items"][0]["text"] == HIDDEN and result["error"] is None
+
+
+@pytest.mark.parametrize("status, error, paused", [(429, "rate_limited", True), (403, "blocked", True),
+                                                   (500, "upstream_error", False)])
+def test_a_refused_link_preview_keeps_the_post_and_reports_the_failure(status, error, paused, tmp_path):
+    reader = InProcess(lambda url: (200, html("embed_hidden.html")) if "embed=1" in url else (status, b""),
+                       pages({"/s/telegram": "feed.html"}))
+    result, code = gate_run(["telegram", "read", POST], tmp_path, reader)
+    assert code == 1 and result["error"]["code"] == error and result["meta"]["partial"] is True
+    assert [i["text"] for i in result["items"]] == [HIDDEN]
+    following, _ = gate_run(["telegram", "read", "telegram"], tmp_path, reader)
+    assert reader.calls == (1 if paused else 2) and following["ok"] is not paused
+
+
+@pytest.mark.parametrize("argv", [["telegram", "read", "sample_channel", "--limit", "5"],
+                                  ["telegram", "search", "sample_channel", "sample", "--limit", "5"]])
+def test_a_list_names_the_posts_it_could_not_read_and_fetches_nothing_more(argv, tmp_path):
+    site = Recorded(lambda url: (200, html("feed_hidden.html")))
+    result, code = gate_run(argv, tmp_path, InProcess(site))
+    assert len(site.urls) == 1 and code == 0 and result["meta"]["partial"] is True
+    by = {i["id"].split("/")[1]: i["text"] for i in result["items"]}
+    assert [n for n, text in by.items() if text == HIDDEN] == ["256", "254", "253"]
+    assert by["249"] == "[photo]\n\nSample text of post 249." and by["246"] == "[photo]\n\nSample text of post 246."
+    (note,) = [n for n in result["meta"]["notes"] if "not read" in n]
+    assert "3 of 5 posts" in note and "256, 254, 253" in note and "249" not in note
+    assert BIO not in json.dumps(result)
+
+
+def test_a_forwarded_hidden_post_is_still_not_shown():
+    (item,) = parse(one_post('<div class="tgme_widget_message_forwarded_from">Forwarded from <a class='
+                             '"tgme_widget_message_forwarded_from_name" href="https://t.me/other"><span>Other'
+                             '</span></a></div>' + UNSUPPORTED))
+    assert item["text"] == f"[forwarded from Other]\n\n{HIDDEN}"
+
+
+def test_the_warning_survives_brief_fields_and_a_saved_answer(tmp_path):
+    def read(*flags, home="a", settings=None):
+        (tmp_path / home).mkdir(exist_ok=True)
+        if settings:
+            (tmp_path / home / f"{gate.NAME}.json").write_text(json.dumps(settings), encoding="utf-8")
+        site = Recorded(pages({EMBED: "embed_hidden.html", PAGE: "post_hidden.html"}))
+        return gate_run(["telegram", "read", POST, *flags], tmp_path / home, InProcess(site))[0]
+
+    brief = read("--brief")
+    assert brief["items"][0]["text"].startswith(FROM_PREVIEW[:60]) and brief["meta"]["partial"] is True
+    for result in (read("--fields", "id,url"), read(home="b", settings={"inline_limit_bytes": 1000})):
+        assert result["meta"]["partial"] is True
+        assert any("link preview" in n for n in result["meta"]["notes"])
+    assert result["meta"]["output_file"] and result["items"] == []
+
+
+# Guards: these hold before the fix too, and break when the fix takes too many posts for hidden ones.
+
+UNSUPPORTED = ('<div class="message_media_not_supported_wrap"><div class="message_media_not_supported"><div class='
+               '"message_media_not_supported_label">Please open Telegram to view this post</div></div></div>')
+
+
+@pytest.mark.parametrize("inner, text", [
+    ('<div class="media_supported_cont"><a class="tgme_widget_message_photo_wrap"></a><div class='
+     '"tgme_widget_message_text js-message_text">words</div></div><div class="media_not_supported_cont">'
+     + UNSUPPORTED + "</div>", "[photo]\n\nwords"),
+    ('<a class="tgme_widget_message_video_player">' + UNSUPPORTED + "</a>", "[video]"),
+    ('<div class="tgme_widget_message_document_wrap"><div class="tgme_widget_message_document_title">a.pdf</div>'
+     "</div>", "[file: a.pdf]"),
+    ('<div class="tgme_widget_message_poll"><div class="tgme_widget_message_poll_question">Q?</div></div>', "Poll: Q?"),
+    (UNSUPPORTED + '<div class="tgme_widget_message_text js-message_text">words</div>',
+     "[media the web preview does not show]\n\nwords"),
+    (UNSUPPORTED + '<div class="tgme_widget_message_poll"><div class="tgme_widget_message_poll_question">Q?</div></div>',
+     "[media the web preview does not show]\n\nPoll: Q?"),
+])
+def test_posts_with_something_shown_are_read_in_one_request_and_whole(inner, text, tmp_path):
+    site = Recorded(lambda url: (200, one_post(inner, "sample_channel/254").encode()))
+    result, code = gate_run(["telegram", "read", POST], tmp_path, InProcess(site))
+    assert len(site.urls) == 1 and code == 0 and result["items"][0]["text"] == text
+    assert result["meta"]["partial"] is False and not any("not read" in n or "link preview" in n
+                                                          for n in result["meta"]["notes"])

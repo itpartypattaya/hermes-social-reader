@@ -3,6 +3,15 @@
 All notable changes to hermes-social-reader. Dates are the release day; the version is the one in
 `plugin.json`.
 
+## 1.3.2 — 2026-12-21
+
+- `telegram read` and `telegram search` no longer pass off a post Telegram opens only in its app ("rich messages") as
+  read. Before, such a post came back as `[media the web preview does not show]` with `partial: false` and no note;
+  now its text says `[post not shown: ...]`, `meta.partial` is true, `meta.truncated` is `post_text`, and a note
+  names the posts.
+- `telegram read` of one such post makes a second request, to the post's public page on t.me, and returns the start of
+  its text (about 1000 characters) from the link preview, marked as such.
+
 ## 1.3.1 — 2026-12-19
 
 - The banner (`docs/banner.png`, shown in the README and the catalog) names Habr. No code changes.

@@ -49,6 +49,8 @@ Agent 去读这些帖子，加以概括或引用，并为引用的每条帖子�
   每个下面最多三条回复），并从 Habr 的 RSS 订阅源读取整个 Habr、某个专栏、公司博客或作者的最新文章。关于人只读取昵称。
   不读取 Habr 的搜索、问答（Q&A）和招聘（Career）。Habr 要求机器人在两次请求之间等待 10 秒：文章迁到公司博客地址时，插件
   会等这么久再发第二个请求（各次单独读取之间不会自动等待：请一次只读一篇文章）。超过 60 000 字符的文章会被截断。Habr 的文本仅供个人非商业阅读，需保留作者名和链接。
+- **部分 Telegram 帖子只能读到开头。** Telegram 只在应用内打开的帖子（“rich messages”）不会出现在网页预览中。按链接读取这样一条帖子时，
+  你会得到链接预览中的正文开头（约 1000 个字符），不含链接地址和格式；在频道最新帖子和搜索中，结果会列出未能读取的帖子。两种情况下结果都会标为不完整。
 - **特别大的 Reddit 帖子只返回部分评论。** 如果存档服务未能及时载入整个讨论，帖子本身仍会返回，但评论只从最早发布的
   100 条中选取，并按得分从高到低返回（默认最多 50 条）。之后发表的评论不在结果中，因此结果会标为不完整，Agent 也会说明
   这些评论只是部分样本。
@@ -124,7 +126,7 @@ FxTwitter 限流会暂停所有 X 功能，即使这一次帖子已通过备用�
   这些内容只发往以下主机：hn.algolia.com、news.ycombinator.com（投票页面）、api.fxtwitter.com、cdn.syndication.twimg.com
   （X 的公开嵌入接口；FxTwitter 找不到帖子时的备用途径：`x read`、`x thread`、`x replies`）、api.vxtwitter.com
   （单条帖子的备用途径：`x read`）、arctic-shift.photon-reddit.com、public.api.bsky.app（Bluesky 公开 API，无需登录）、
-  t.me（Telegram 频道的公开网页预览）、habr.com（文章公开页面和 RSS 订阅源）、itunes.apple.com、www.linkedin.com，以及 www.youtube.com
+  t.me（Telegram 频道的公开网页预览和帖子的公开页面）、habr.com（文章公开页面和 RSS 订阅源）、itunes.apple.com、www.linkedin.com，以及 www.youtube.com
   （搜索和评论通过你自己的 `yt-dlp`：读取评论时它打开视频页面，并向 www.youtube.com 上 YouTube 自己的网页 API 请求视频信息和评论页，
   不下载视频流；结果页缺少的频道名会用结果中的视频链接直接查询 www.youtube.com/oembed）。HN、App Store 和
   YouTube oEmbed 的请求可能跟随这些服务返回的重定向（重定向就是服务回答“请改到另一个地址去问”）；发往 X 各主机、Arctic Shift、
@@ -178,7 +180,7 @@ Agent 从不直接运行读取代码，而是调用 `read.py` ——**入口脚�
 | `x read`、`x thread`、`x replies` | FxTwitter；X 嵌入接口作为备用；`x read` 另有 vxtwitter |
 | `reddit read`（按链接或帖子 ID）、`reddit list`（子版块的最新帖子） | Arctic Shift，公开的 Reddit 存档 |
 | `bluesky read`、`bluesky feed` | Bluesky 公开 API（public.api.bsky.app），无需登录 |
-| `telegram read`、`telegram search` | t.me 上公开频道的网页预览 |
+| `telegram read`、`telegram search` | t.me 上公开频道的网页预览；预览不显示某帖子时读取该帖子的公开页面 |
 | `habr read`、`habr list` | habr.com 上文章的公开页面；Habr 的 RSS 订阅源 |
 | `appstore search`、`appstore read` | Apple 的 iTunes 搜索和公开评价数据源（feed） |
 | `linkedin read`（单条公开帖子） | 帖子的公开页面 |

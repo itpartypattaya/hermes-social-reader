@@ -61,6 +61,10 @@ command itself.
   (separate reads are not spaced out: ask for one article at a time).
   An article over 60 000 characters is cut. Habr's texts are for personal, non-commercial reading with the
   author's name and the link kept.
+- **Some Telegram posts, only their start.** Posts Telegram opens only in its app (its "rich messages") are not in
+  the web preview. For one such post by its link you get the start of the text, about 1000 characters, from the
+  post's link preview, without links and formatting; in a channel's latest posts and in a search the answer names
+  the posts that were not read. The answer is marked as partial either way.
 - **Very large Reddit threads come back with a sample of comments.** When the archive cannot load a huge
   discussion in time, you still get the post, but the comments are taken from the first 100 posted, and the
   highest-scored of those are shown (50 by default). Comments posted later are missing, so the answer is
@@ -153,7 +157,7 @@ out or get wrong simply keeps its default:
   cdn.syndication.twimg.com (X's public embed endpoint; fallback when FxTwitter cannot find a post: `x read`,
   `x thread`, `x replies`), api.vxtwitter.com (fallback for single posts: `x read`),
   arctic-shift.photon-reddit.com, public.api.bsky.app (Bluesky's public API, read without signing in), t.me
-  (Telegram channels' public web preview), habr.com (articles' public pages and RSS feeds), itunes.apple.com,
+  (Telegram channels' public web preview and a post's public page), habr.com (articles' public pages and RSS feeds), itunes.apple.com,
   www.linkedin.com and www.youtube.com (search and comments
   through your own `yt-dlp`: for comments it opens the video's page and asks YouTube's own web API on
   www.youtube.com for the video and its comment pages, and skips the video streams; channel names the results page left out are looked up directly at
@@ -224,7 +228,7 @@ The agent never runs the reading code directly. It calls `read.py`, **the gate**
 | `x read`, `x thread`, `x replies` | FxTwitter; X's embed endpoint as a fallback; for `x read` also vxtwitter |
 | `reddit read` (by link or post ID), `reddit list` (a subreddit's latest posts) | Arctic Shift, a public Reddit archive |
 | `bluesky read`, `bluesky feed` | Bluesky's public API (public.api.bsky.app), without signing in |
-| `telegram read`, `telegram search` | public channels' web preview on t.me |
+| `telegram read`, `telegram search` | public channels' web preview on t.me, and a post's public page when the preview does not show the post |
 | `habr read`, `habr list` | an article's public page on habr.com; Habr's RSS feeds |
 | `appstore search`, `appstore read` | Apple's iTunes Search and review feeds |
 | `linkedin read` (one public post) | the post's public page |

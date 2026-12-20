@@ -77,6 +77,12 @@ Read this when a result looks incomplete or a command is refused. Commands start
 - Text keeps line breaks and full link addresses. Photos, videos, files and polls are named in the text
   (`[photo]`, `[video]`, `[file: ...]`, the poll's question and shares); media the preview cannot show are
   marked as such; nothing is downloaded. `raw.forwarded`, `raw.reply_to` and `engagement.views` as shown.
+- Posts Telegram opens only in its app ("rich messages") are not in the preview. One such post by its link: its
+  public page is read as well, and `text` is the start of the post (about 1000 characters) from its link preview,
+  under a `[text from the post's link preview, ...]` line, without links and formatting and with hidden text as
+  dots. Without a link preview, and always in a channel's posts and in a search, `text` is
+  `[post not shown: Telegram opens it only in its app]` and `meta.notes` lists those posts. `meta.partial` is true
+  and `meta.truncated` is `post_text` in all these cases: say what was not read, and never retell the start as the whole post.
 - If a later page fails, the posts already read come back with the error (`meta.partial`). Telegram's rate
   limit pauses Telegram. A page without the post list is an error: the preview's layout changed.
 
