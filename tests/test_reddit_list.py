@@ -79,7 +79,7 @@ def listing(capsys, *extra, body=None, status=200, sub="python"):
     (" learnpython ", "learnpython"), ("https://www.reddit.com/r/Python/", "Python"),
     ("https://old.reddit.com/r/python/comments/abc123/a_title/", "python"),
     ("https://reddit.com/r/python", "python"), ("https://www.reddit.com/r/python/top/?t=week", "python"),
-    ("https://sh.reddit.com/r/python/", "python"),
+    ("https://sh.reddit.com/r/python/", "python"), ("reddit.com/r/python", "python"), ("www.reddit.com/r/Python/", "Python"),
 ])
 def test_subreddits_as_people_write_them(value, expected):
     assert reddit_read.parse_subreddit(value) == expected
@@ -87,7 +87,8 @@ def test_subreddits_as_people_write_them(value, expected):
 
 @pytest.mark.parametrize("value", [
     "", "r/", "py thon", "python!", "r/python/extra", "u/someone", "https://www.reddit.com/user/someone/",
-    "https://example.com/r/python", "https://www.reddit.com/r/", "a" * 22,
+    "https://example.com/r/python", "example.com/r/python", "reddit.com.example.com/r/python",
+    "https://www.reddit.com/r/", "a" * 22,
 ])
 def test_anything_else_is_not_a_subreddit(value):
     assert reddit_read.parse_subreddit(value) is None

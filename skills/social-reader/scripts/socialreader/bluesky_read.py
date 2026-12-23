@@ -38,9 +38,9 @@ _HANDLE = re.compile(r"(?=.{3,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[
                      re.ASCII)
 _DID = re.compile(r"did:(?:plc:[a-z2-7]{24}|web:[a-z0-9.-]+(?:%3a[0-9]+)?)", re.ASCII)
 _RKEY = re.compile(r"[A-Za-z0-9._~:-]{1,512}", re.ASCII)
-_POST_URL = re.compile(r"^https?://bsky\.app/profile/([^/?#]+)/post/([^/?#]+)/?(?:[?#].*)?$", re.IGNORECASE)
+_POST_URL = re.compile(r"^(?:https?://)?bsky\.app/profile/([^/?#]+)/post/([^/?#]+)/?(?:[?#].*)?$", re.IGNORECASE)
 _AT_URI = re.compile(r"^at://([^/?#]+)/app\.bsky\.feed\.post/([^/?#]+)$")
-_PROFILE_URL = re.compile(r"^https?://bsky\.app/profile/([^/?#]+)/?(?:[?#].*)?$", re.IGNORECASE)
+_PROFILE_URL = re.compile(r"^(?:https?://)?bsky\.app/profile/([^/?#]+)/?(?:[?#].*)?$", re.IGNORECASE)
 
 
 def register(subparsers, read=None, feed=None) -> None:
@@ -401,6 +401,7 @@ def run_feed(args, ctx) -> dict:
     client = http.Client(min_interval=0, max_requests=FEED_REQUESTS, transport=ctx.transport, sleep=ctx.sleep)
     notes = [SOURCE_NOTE]
     items, seen, hidden, own_hidden, skipped, cursor, error = [], set(), 0, 0, 0, None, None
+    truncated = None
     while len(items) < args.limit and client.requests_made < FEED_REQUESTS:
         params = {"actor": actor, "filter": "posts_and_author_threads", "limit": max(args.limit, FEED_PAGE),
                   **({"cursor": cursor} if cursor else {"includePins": "true"})}
@@ -423,6 +424,7 @@ def run_feed(args, ctx) -> dict:
         cursor = data.get("cursor") if isinstance(data.get("cursor"), str) else None
         if cursor and len(seen) == read and len(items) < args.limit:  # a page with nothing new to read
             notes.append(f"Stopped at page {client.requests_made} ({len(items)} posts): it brought no new posts.")
+            truncated = "page_cap"
         if not cursor or len(seen) == read:  # the end of the feed, or a page of posts already read
             cursor = None
             break
@@ -431,6 +433,7 @@ def run_feed(args, ctx) -> dict:
     if cursor and len(items) < args.limit and error is None:
         notes.append(f"Stopped after {FEED_REQUESTS} requests ({len(items)} posts): Bluesky returned fewer posts "
                      "per page than asked.")
+        truncated = "page_cap"
     notes.append(f"Showing {len(items)} posts, newest first (the pinned post, if any, comes first). "
                  "A repost names its reposter in raw.repost_by; author is who wrote the post.")
     if hidden:
@@ -439,18 +442,22 @@ def run_feed(args, ctx) -> dict:
                      "(!no-unauthenticated).")
     if skipped:
         notes.append(f"Skipped {skipped} unreadable feed entries.")
+        truncated = truncated or "entries_unreadable"
     outcome = error["code"] if error else "ok"
     return env.envelope(CHANNEL, "feed", input_, BACKEND, items, error=error, meta={
-        "attempts": [env.attempt(BACKEND, outcome, client.requests_made, env.elapsed_ms(started))], "notes": notes})
+        "attempts": [env.attempt(BACKEND, outcome, client.requests_made, env.elapsed_ms(started))], "notes": notes,
+        "truncated": truncated})
 
 
 def _feed(feed, actor, limit, items, seen):
-    """Adds a page's new posts to `items` (up to `limit`) and `seen`; returns (hidden, own hidden, skipped)."""
+    """Adds a page's new posts to `items` (up to `limit`) and `seen`; returns (hidden, own hidden, skipped). Past the
+    limit it only looks for the owner's own label: it refuses the whole feed wherever on the page it stands."""
     hidden, own_hidden, skipped = 0, 0, 0
     for entry in feed:
+        full = len(items) == limit
         post = entry.get("post") if isinstance(entry, dict) else None
         if not _is_post(post):
-            skipped += 1
+            skipped += not full
             continue
         if post["uri"] in seen:
             continue
@@ -459,9 +466,11 @@ def _feed(feed, actor, limit, items, seen):
         kind = str(reason.get("$type", ""))
         by = reason.get("by") if kind.endswith("#reasonRepost") and isinstance(reason.get("by"), dict) else None
         if _hidden(post) or (by is not None and _hidden({"author": by})):
-            hidden += 1
+            hidden += not full
             shown_by = by if by is not None and _hidden({"author": by}) else post["author"]
             own_hidden += actor in (shown_by.get("did"), shown_by.get("handle"))
+            continue
+        if full:
             continue
         extra = {}
         if kind.endswith("#reasonRepost"):
@@ -475,6 +484,4 @@ def _feed(feed, actor, limit, items, seen):
         if reply_to:
             extra["reply_to"] = reply_to
         items.append(_item(post, "post", **extra))
-        if len(items) == limit:
-            break
     return hidden, own_hidden, skipped

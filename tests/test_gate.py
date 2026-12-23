@@ -409,8 +409,8 @@ def test_a_channel_turned_off_in_settings_is_refused_without_a_reader(home):
     assert code == 2 and result["error"]["code"] == "config" and reader.calls == []
 
 
-@pytest.mark.parametrize("content", ["{", "[]", '{"pause_hours": "six", "timeout_seconds": -1, "channels_off": "x"}'])
-def test_broken_settings_fall_back_to_defaults_with_a_note(home, content):
+@pytest.mark.parametrize("content", ['{"pause_hours": "six", "timeout_seconds": -1}'])
+def test_wrong_limits_in_the_settings_fall_back_to_defaults_with_a_note(home, content):
     home.mkdir(parents=True)
     (home / f"{gate.NAME}.json").write_text(content, encoding="utf-8")
     reader = Reader((0, envelope("hn", "search", [item(1)])))

@@ -3,6 +3,32 @@
 All notable changes to hermes-social-reader. Dates are the release day; the version is the one in
 `plugin.json`.
 
+## Unreleased
+
+- A large saved answer can be read to its end. Besides the JSON file (`meta.output_file`, unchanged) the answer is saved
+  as text in short lines, `meta.text_file`, and the skill sends the agent there: Hermes' `read_file` cuts every line at 2000
+  characters, and the JSON is one line, so the agent saw only its start.
+- Settings: when the settings file is there but cannot be read, or `channels_off`, `telegram_service` or
+  `telegram_groups` has a wrong value, every call is a `config` error and no source is asked. Before, the defaults were
+  used, which turned disabled sources on again. **If your file has such a value (`"false"` in quotes, `0`), correct it.** A
+  file saved with a BOM is now read; a wrong number still falls back to its default with a note.
+- `meta.partial` is true, and `meta.truncated` says why, whenever the reader knows it did not read everything: a Bluesky
+  feed or a Telegram channel stopped by the request cap, an X thread or replies FxTwitter cut short, an X post read
+  without its whole text, article or poll, a Reddit list cut by the archive's page, YouTube comments and feed entries
+  that could not be read, a text the plugin itself cut at its limit.
+- Telegram: a page of another channel is `url_mismatch`; before, its posts came back as the asked channel's.
+- Bluesky: an owner's `!no-unauthenticated` label refuses their feed wherever on the page it stands; before, a small
+  `--limit` could be filled before it was seen.
+- Persian, Hindi and composed emoji keep their zero-width joiners; inside Latin, Greek and Cyrillic words they are still
+  removed.
+- A Reddit retry fits into `timeout_seconds` together with the first try. `x read` and `x replies` stop before the limit
+  and return what they read, marked as partial; before, a long read was lost whole.
+- Links: messages in topics of Telegram groups (`t.me/<group>/<topic>/<message>`), Habr's short `/p/<number>/`, and
+  Reddit, Bluesky and Hacker News links without `https://`.
+- The pause state is not written through a linked cache folder, like saved answers; Windows junctions count as links.
+  `doctor` reports such a folder, unreadable settings and a damaged `vendor/manifest.json` instead of a traceback.
+- `youtube search`: error messages no longer carry yt-dlp's advice about cookies.
+
 ## 1.5.0 — 2026-12-21
 
 - Public Telegram groups: `telegram read <group>` returns a group's latest messages, newest first (`--limit` 1-100,

@@ -15,11 +15,14 @@ Read this when a result looks incomplete or a command is refused. Commands start
 - `x read <post> [<post> ...]`: one item per post, in order. When FxTwitter fails for a post, X's embed
   endpoint and then vxtwitter are tried (`item.source` says which answered; vxtwitter carries no article bodies
   or poll results, a note says so). A post that does not exist is not retried elsewhere. Long articles, polls and media links are in
-  `text` and `raw`; a text over 8000 characters is cut with a marker, so a very long article is not read whole. A post that cannot be read is listed in `meta.failed`; the others still come back.
+  `text` and `raw`; a text over 8000 characters is cut with a marker, so a very long article is not read whole (`meta.partial`). A post that cannot be read is listed in `meta.failed`; the others still come back.
 - `x thread <post>`: the author's own thread around the post. `meta.notes` says when FxTwitter may have
-  cut it short, and names the post it replies to.
+  cut it short (then `meta.partial` is true), and names the post it replies to.
 - `x replies <post>`: `--rank likes|recency`, `--limit` (default 100). FxTwitter can stop early; the note
-  then gives the count the post shows.
+  then gives the count the post shows, and `meta.partial` is true.
+- `x read` and `x replies` stop by themselves about 25 s before the time limit of one call (150 s by default) and return
+  what they read: `meta.partial` is true, `meta.truncated` is `time_cap`, and a note says what is left. Ask for the
+  remaining posts in another call; the replies cannot be continued.
 - No search and no timelines in this plugin.
 - Pauses: FxTwitter's rate limit (429) pauses every X action. FxTwitter answers other refusals as service
   errors, which pause nothing.
@@ -40,11 +43,11 @@ Read this when a result looks incomplete or a command is refused. Commands start
   can hold fewer posts than asked, and `meta.notes` says how many were left out and the date of the newest
   post. The archive lags Reddit by about a day: `--since` yesterday can come back empty.
   Only the 100 newest posts are read: with `--since` far back, older posts of the period are missing (a note
-  says so).
+  says so). Then, and when that page gave fewer posts than asked, `meta.partial` is true.
 - An empty list (exit 66) means the archive has no posts for that period; the subreddit may be private, may
   not exist or may not be archived — the answer does not say which.
 - The archive sometimes answers "Timeout" (HTTP 422) when busy: the plugin retries once after 20 s, then says
-  to try again in a few minutes.
+  to try again in a few minutes. The retry fits into the time limit of the call: when too little is left, there is none.
 
 ## bluesky — public posts, without signing in
 
@@ -56,7 +59,7 @@ Read this when a result looks incomplete or a command is refused. Commands start
   newest first, the pinned post first (`raw.pinned`); a repost names the reposter in `raw.repost_by`, while
   `author` is who wrote it. `--limit` 1–100 (default 20). Bluesky builds the author's threads page by page and
   can return fewer posts than asked; the reader asks for pages of at least 30 and reads on by the cursor, up to
-  3 requests, and says so in `meta.notes` if the feed was still short.
+  3 requests, and says so in `meta.notes` (with `meta.partial`) if the feed was still short.
 - Authors can ask not to be shown to people who are not signed in (`!no-unauthenticated`). This plugin reads
   without signing in and keeps to that: such a post and such an author's feed (reposts included) are refused,
   such replies and feed posts are left out and counted in `meta.notes`, a quote of such a post is hidden. In busy threads many replies are left out.
@@ -67,8 +70,12 @@ Read this when a result looks incomplete or a command is refused. Commands start
 
 - `telegram read <channel | @channel | t.me/channel | t.me/s/channel>`: the latest posts, newest first, from
   the channel's public web preview; `--limit` 1–100 (default 20) reads older pages as needed (at most 5 pages,
-  about 20 posts each, one second apart); `--before <post number>` starts below that post.
-- `telegram read <t.me/channel/<post> | channel/<post>>`: one post (no `--limit` or `--before`).
+  about 20 posts each, one second apart; `meta.partial` when it stopped at the fifth); `--before <post number>` starts
+  below that post.
+- `telegram read <t.me/channel/<post> | channel/<post>>`: one post (no `--limit` or `--before`). A link to a message in a
+  group's topic (`t.me/group/<topic>/<message>`) works too.
+- A page Telegram gives for another channel than the asked one is `url_mismatch`, and nothing from it is shown; the
+  message names that channel. It may be the same channel under another name: ask the user, or ask for it by that name.
 - `telegram search <channel> "<words>"`: the channel's posts with those words (Telegram's own search of the
   channel), newest first; `--limit` as above.
 - Public channels whose owners keep the web preview on, and public groups (below). Private channels and groups
@@ -146,6 +153,7 @@ Read this when a result looks incomplete or a command is refused. Commands start
     (`raw.time_text` keeps YouTube's words); likes are rounded by YouTube ("1.2K"). `raw.pinned`,
     `raw.by_uploader`, `raw.hearted`, `raw.edited` mark what the page marks. YouTube does not say how many
     comments a video has in all.
+  - Comments yt-dlp sent in a form the plugin cannot read are counted in a note, and `meta.partial` is true.
   - Turned-off comments, a live event that has not started and a video with no comments are told apart in
     `meta.notes`; the video still comes back.
   - From a server or data centre YouTube may ask to sign in (`blocked`). That pauses `youtube comments` only;
@@ -154,7 +162,7 @@ Read this when a result looks incomplete or a command is refused. Commands start
 ## habr — articles with comments, and feeds (habr.com)
 
 - `habr read <article>`: a habr.com link (`/ru|en/articles|news|posts/<number>/`, a company blog's
-  `/ru/companies/<c>/articles/<number>/`, with or without `www.`, a query or an anchor) or the bare number. Other
+  `/ru/companies/<c>/articles/<number>/`, the short `/p/<number>/`, with or without `www.`, a query or an anchor) or the bare number. Other
   Habr sites (Q&A, Career, Freelance) are not read. `--limit` 0–100 comment threads (default 20; 0: the article
   alone), `--replies` 0–10 replies under each (default 3), `--sort top|new` (threads by rating, default, or
   newest first).
@@ -192,4 +200,8 @@ Read this when a result looks incomplete or a command is refused. Commands start
   `youtube comments` pauses that action only. The refusal says
   until when. Do not retry in a loop; tell the user. `read.py doctor --reset` lifts pauses: only when the user
   asks for it.
-- A large answer is saved to `meta.output_file` (`meta.items_in_file` items); read it with `read_file`.
+- A large answer is saved twice (`meta.items_in_file` items): `meta.text_file` is text in lines of at most 1500
+  characters, to be read to its end with `read_file`; `meta.output_file` is the same answer as one line of JSON.
+- A settings file that cannot be read, or a wrong value of `channels_off`, `telegram_service` or `telegram_groups`, is a
+  `config` error and nothing is asked: the user may have turned that source off.
+- Links are read with or without `https://` (YouTube, LinkedIn and App Store links need it).

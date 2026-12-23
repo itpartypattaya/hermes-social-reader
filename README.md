@@ -142,12 +142,14 @@ the plugin's pause: the service may still refuse.
 **A Reddit thread looks out of date.** That is the archive copy (see above). The answer says how old the copy is.
 
 **"Partial" answers.** If some posts or comments came back and others did not, the answer is marked as partial
-and the agent tells you it is incomplete. Try again later, or ask for the missing link on its own.
+and the agent tells you it is incomplete. The same goes for a feed, thread or list the source cut short and for a text
+that is not whole. Try again later, or ask for the missing link on its own.
 
 **Turning a source off, other settings.** Optional. Create `~/.hermes/hermes-social-reader.json` (on Windows
 `%LOCALAPPDATA%\hermes\hermes-social-reader.json`; or `$HERMES_HOME/hermes-social-reader.json`, if Hermes keeps its
 files in another folder). Any field you leave
-out or get wrong simply keeps its default:
+out keeps its default, and so does a wrong number (the answer says so). If the file cannot be read, or one of the three
+settings that turn a source off has a wrong value, the plugin asks no source and says what to correct:
 
 ```json
 {"pause_hours": 6, "inline_limit_bytes": 20000, "keep_result_days": 7, "timeout_seconds": 150,
@@ -155,14 +157,17 @@ out or get wrong simply keeps its default:
 ```
 
 - `pause_hours`: how long a source stays paused after it refused. A value above 720 (30 days) is ignored.
-- `inline_limit_bytes`: a read result larger than this many bytes is saved to a file, which the agent reads.
+- `inline_limit_bytes`: a read result larger than this many bytes is saved to a file, which the agent reads
+  (as text; the same answer is saved next to it as JSON).
 - `keep_result_days`: how many days those files are kept.
-- `timeout_seconds`: the time limit for one read.
+- `timeout_seconds`: the time limit for one read, a Reddit retry included. Keep it below the time Hermes gives a terminal
+  command (180 seconds by default), or Hermes stops the plugin first and the answer is lost.
 - `channels_off`: sources this installation should not use. Valid names: `"hn"`, `"x"`, `"reddit"`,
   `"appstore"`, `"linkedin"`, `"youtube"`, `"bluesky"`, `"telegram"`, `"habr"`; for example `["linkedin", "youtube"]`.
 - `telegram_service`: `false` stops asking tg.i-c-a.su for the text of posts Telegram's web preview does not show.
-- `telegram_groups`: `false` stops reading public Telegram groups (they are read only through tg.i-c-a.su).
-  Only `true` or `false` count: any other value keeps the default, `true`.
+- `telegram_groups`: `false` stops reading public Telegram groups' latest messages (they are read only through
+  tg.i-c-a.su). One message of a group by its link is still read, from its public page on t.me.
+  Both take only `true` or `false`, without quotes: any other value is an error.
 
 ## Disclosure: what the plugin sends, writes and runs
 
@@ -241,6 +246,8 @@ The agent never runs the reading code directly. It calls `read.py`, **the gate**
    one small, valid JSON line.
 
 ![Architecture](docs/architecture.png)
+
+Not on the diagram: tg.i-c-a.su, the third-party service Telegram reads also use (see the disclosure above).
 
 ### Actions and sources
 

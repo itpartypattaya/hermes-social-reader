@@ -3,7 +3,8 @@
 The run functions are research-sources' (src/rsrc/channels/x/__init__.py at 9faa9c4,
 Copyright (c) 2026 Samuel Zhang, MIT), with only the parts these three actions use. Added here: `x read`
 falls back to vxtwitter (single posts only; it has no thread or replies route) when FxTwitter and X's
-embed endpoint both fail for a post or FxTwitter rate-limits, never when the post does not exist.
+embed endpoint both fail for a post or FxTwitter rate-limits, never when the post does not exist. `x read` and
+`x replies` stop by themselves when their time is up (SECONDS) and return what they read.
 """
 
 import argparse
@@ -23,6 +24,8 @@ FX_BACKEND = "fxtwitter"
 ENGAGEMENT = ("likes", "reposts", "replies", "quotes", "views")
 VX_BACKEND = "vxtwitter"
 VX_API = "https://api.vxtwitter.com/i/status/{id}"
+SECONDS = 125  # for one `x read` or `x replies`; the gate names another number in SECONDS_ENV
+SECONDS_ENV = "SOCIAL_READER_SECONDS"
 FALLBACK_CODES = ("network_error", "upstream_error", "rate_limited")
 HANDLE = re.compile(r"[A-Za-z0-9_]{1,15}")  # an X handle; anything else gets the /i/ link form
 
@@ -50,6 +53,27 @@ def register(subparsers) -> None:
     p.set_defaults(run=run_replies, action="replies")
 
 
+class _Timed(Client):
+    """A client that refuses to start a request after `ends`, through the request cap's own exception."""
+
+    def __init__(self, ctx, ends):
+        super().__init__(min_interval=1, transport=ctx.transport, sleep=ctx.sleep)
+        self.ends = ends
+
+    @property
+    def spent(self) -> bool:
+        return time.monotonic() >= self.ends
+
+    def request_with_headers(self, *request):
+        if self.spent:
+            raise CapReached("the time for one call ran out")
+        return super().request_with_headers(*request)
+
+
+def _ends(ctx) -> float:
+    return time.monotonic() + float(ctx.environ.get(SECONDS_ENV) or SECONDS)
+
+
 def _single_hop(ctx):
     """X's hosts are the only ones asked: a redirect from a mirror is a failed answer, never followed."""
     return replace(ctx, transport=single_hop_transport) if ctx.transport is urllib_transport else ctx
@@ -58,14 +82,13 @@ def _single_hop(ctx):
 def run_read(args, ctx) -> dict:
     ctx = _single_hop(ctx)
     input = {"posts": list(args.posts)}
-    client = Client(min_interval=1, transport=ctx.transport, sleep=ctx.sleep)
-    syndication = Client(min_interval=1, transport=ctx.transport, sleep=ctx.sleep)
+    ends = _ends(ctx)
+    client, syndication, vx_client = _Timed(ctx, ends), _Timed(ctx, ends), _Timed(ctx, ends)
     items, attempts, rejected, failed = [], [], [], []
     failures = []  # (code, message) in input order, for the all-failed error
     meta = {"attempts": attempts, "rejected": rejected, "failed": failed}
-    vx_client = Client(min_interval=1, transport=ctx.transport, sleep=ctx.sleep)
     fx_stop = None  # FxTwitter refused (429): the rest of this read goes to vxtwitter only
-    for arg in args.posts:
+    for place, arg in enumerate(args.posts):
         started, before = time.monotonic(), client.requests_made + syndication.requests_made
         stop = None
         if fx_stop:
@@ -79,7 +102,12 @@ def run_read(args, ctx) -> dict:
                                             client.requests_made + syndication.requests_made - before,
                                             env.elapsed_ms(started)))
                 if code == "truncated":
-                    meta["truncated"] = "request_cap"
+                    meta["truncated"] = "time_cap"
+                    meta.setdefault("notes", []).append(
+                        f"The time for one call ran out: {len(args.posts) - place} of {len(args.posts)} posts were not "
+                        f"read, from {arg} on. Ask for them in another call.")
+                    if not items:
+                        failures.append(("timeout", str(e)))
                     break
                 stop = fx_stop = env.error(code, str(e))
                 record = {"id": arg, "code": code, "error": str(e)}
@@ -110,6 +138,8 @@ def run_read(args, ctx) -> dict:
         cut = ["text"] if record["text_truncated"] else []
         if (record["quoted"] or {}).get("text_truncated"):
             cut.append("quoted post's text")
+        if cut or record.get("notes"):  # vxtwitter's notes name what it does not carry: an article's body, a poll
+            meta["truncated"] = "post_text"
         if cut:
             meta.setdefault("notes", []).append(
                 f"{record['id']}: X's embed endpoint sent only the start of the {' and the '.join(cut)} "
@@ -117,7 +147,7 @@ def run_read(args, ctx) -> dict:
         for note in record.get("notes", ()):
             meta.setdefault("notes", []).append(f"{record['id']}: {note}")
     error = None
-    if not items and failures and meta.get("truncated") is None:
+    if not items and failures:
         error = env.error(*failures[0])
     return env.envelope(CHANNEL, "read", input, FX_BACKEND, items, meta=meta, error=error)
 
@@ -139,16 +169,18 @@ def run_thread(args, ctx) -> dict:
         return env.envelope(CHANNEL, "thread", input, FX_BACKEND, error=env.error(e.code, str(e)),
                             meta={"attempts": [env.attempt(FX_BACKEND, e.code, requests, env.elapsed_ms(started))]})
     count = len(records)
-    notes = ["1 post returned" if count == 1 else f"{count} posts returned"]
+    notes, truncated = ["1 post returned" if count == 1 else f"{count} posts returned"], None
     if (total := fx.numbered_thread_total(records)) and total > count:
         notes.append(f"FxTwitter may have cut the thread short. The numbering indicates {total} posts.")
+        truncated = "thread_cut"
     elif count == 1:
         notes.append("FxTwitter shows no self-thread for this post")
     if parent:
         author = parent["author"]
         notes.append(f"Replies to @{author}: https://x.com/{author}/status/{parent['id']}")
     return env.envelope(CHANNEL, "thread", input, FX_BACKEND, map(to_item, records),
-                        meta={"notes": notes, "attempts": [_attempt(FX_BACKEND, "ok", client, started)]})
+                        meta={"notes": notes, "attempts": [_attempt(FX_BACKEND, "ok", client, started)],
+                              "truncated": truncated})
 
 
 def run_replies(args, ctx) -> dict:
@@ -158,7 +190,7 @@ def run_replies(args, ctx) -> dict:
     if not post_id:
         return env.envelope(CHANNEL, "replies", input, FX_BACKEND,
                             error=env.error("usage", f"not a post URL or ID: {args.post}"))
-    client = Client(min_interval=1, transport=ctx.transport, sleep=ctx.sleep)
+    client = _Timed(ctx, _ends(ctx))
     items, meta = [], {}
     started = time.monotonic()
     replies = fx.replies(client, post_id, args.rank, args.limit)
@@ -170,13 +202,17 @@ def run_replies(args, ctx) -> dict:
             hint = " --rank likes may return more." if args.rank == "recency" else ""
             meta["notes"] = [f"FxTwitter stopped returning replies after {len(items)}; "
                              f"the post shows about {shown}.{hint}"]
+            meta["truncated"] = "replies_cut"
     except (HttpError, CapReached) as e:
         code = error_code(e)
+        if code == "truncated" and not items:
+            code = "timeout"
         if code != "truncated":
             meta["attempts"] = [_attempt(FX_BACKEND, code, client, started)]
             return env.envelope(CHANNEL, "replies", input, FX_BACKEND, items, meta=meta,
                                 error=env.error(code, str(e)))
-        meta["truncated"] = "request_cap"
+        meta["truncated"] = "time_cap"
+        meta["notes"] = [f"The time for one call ran out after {len(items)} of the {args.limit} replies asked for."]
     meta["attempts"] = [_attempt(FX_BACKEND, "ok" if items else "no_results", client, started)]
     return env.envelope(CHANNEL, "replies", input, FX_BACKEND, items, meta=meta)
 

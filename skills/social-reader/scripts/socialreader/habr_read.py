@@ -38,9 +38,9 @@ QUOTE_DEPTH = 4     # quote marks shown at most, however deep the quotes go
 _ALIAS = r"[A-Za-z0-9_-]{1,64}"
 _NUMBER = r"[0-9]{1,10}"
 _HOST = r"(?:https?://)?(?:www\.|m\.)?habr\.com"
-# Today's links (articles, news, posts, a company blog's articles) and older ones (post, company/<c>/blog).
+# Today's links (articles, news, posts, a company blog's articles), older ones (post, company/<c>/blog) and the short p.
 _ARTICLE = re.compile(
-    rf"^{_HOST}/(?:(ru|en)/)?(?:(?:companies/({_ALIAS})/)?(articles|news|posts|post)|company/{_ALIAS}/(blog))"
+    rf"^{_HOST}/(?:(ru|en)/)?(?:(?:companies/({_ALIAS})/)?(articles|news|posts|post|p)|company/{_ALIAS}/(blog))"
     rf"/({_NUMBER})(?:/(?:comments/?)?)?(?:[?#].*)?$", re.IGNORECASE | re.ASCII)
 _ID = re.compile(_NUMBER, re.ASCII)
 _FEED_LINK = re.compile(rf"^{_HOST}/(?:(ru|en)/)?(hubs|companies|users)/({_ALIAS})(?:/[^?#]*)?(?:[?#].*)?$",

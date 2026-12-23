@@ -2,7 +2,8 @@
 
 Requirements, in the user's terms:
 - Two settings, `telegram_service` (text of hidden posts) and `telegram_groups` (public groups), on unless set to
-  `false`; each turns off only its own part. Any value other than true or false is ignored with a note. The agent
+  `false`; each turns off only its own part. Any value other than true or false is an error and nothing is asked:
+  someone who wrote "false" in quotes meant it. The agent
   cannot turn either on or off: the flags the gate passes to the reader are refused when the agent gives them.
 - t.me stays the first route. The service gets one request per call, only after t.me answered, and only for what t.me
   did not show: hidden posts of a channel whose web preview is open, or a name t.me shows as a group.
@@ -187,12 +188,13 @@ def test_both_settings_are_on_unless_turned_off_and_each_turns_off_only_its_own(
     assert not {"--service", "--groups", "--service-paused"} & set(before)
 
 
-@pytest.mark.parametrize("value", [0, 1, None, "true", "no", [], {}])
-def test_a_setting_that_is_not_true_or_false_is_ignored_with_a_note(value, tmp_path):
-    before, _, result = flags(["telegram", "read", "sample_channel"], tmp_path,
-                              {"telegram_service": value, "telegram_groups": False})
-    assert "--service" in before and "--groups" not in before
-    assert any("telegram_service" in n and "ignored" in n for n in result["meta"]["notes"])
+@pytest.mark.parametrize("value", [0, 1, None, "true", "false", [], {}])
+def test_a_setting_that_is_not_true_or_false_is_an_error_and_nothing_is_asked(value, tmp_path):
+    reader = Stand()
+    result, code = gate_run(["telegram", "read", "sample_channel"], tmp_path, reader,
+                            {"telegram_service": value, "telegram_groups": False})
+    assert reader.argv == [] and code == 2 and result["error"]["code"] == "config"
+    assert "telegram_service" in result["error"]["message"]
 
 
 @pytest.mark.parametrize("flag", [["--service"], ["--groups"], ["--service-paused", "2030-01-01T00:00:00Z"]])
@@ -587,8 +589,11 @@ def test_a_text_comes_only_from_the_channel_itself_by_its_active_name(edit, tmp_
 
 def test_a_page_of_another_channel_never_sends_the_asked_name_to_the_service(tmp_path):
     net = Net({"/s/other_name": "feed_hidden.html"}, (200, service()))
-    result, _ = gate_run(["telegram", "read", "other_name", "--limit", "5"], tmp_path, net)
+    result, code = gate_run(["telegram", "read", "other_name", "--limit", "5"], tmp_path, net)
     assert not net.asked() and stops(tmp_path) == {}
+    # nor are that channel's posts passed off as the asked one's
+    assert code == 1 and result["items"] == [] and result["error"]["code"] == "url_mismatch"
+    assert "sample_channel" in result["error"]["message"]
 
 
 def test_the_longest_ban_is_waited_out_with_its_reset_time(tmp_path):

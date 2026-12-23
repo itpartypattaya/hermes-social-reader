@@ -8,7 +8,8 @@
 3. Pauses a source after it refuses (rate limit, block, LinkedIn's login wall), per source, for a set time.
 4. Cleans the text of every item (invisible, bidirectional and control characters, terminal escapes) and cuts
    very long fields; says per route what was tried (`meta.sources`) and marks partial answers.
-5. Saves a large answer to a file and prints a short envelope that points to it.
+5. Saves a large answer to files (text for the agent, JSON for programs) and prints a short envelope that points to
+   them.
 State: $HERMES_HOME/cache/hermes-social-reader/ (state.json, results/). Settings:
 $HERMES_HOME/hermes-social-reader.json (optional). No other path is read or written.
 """
@@ -21,10 +22,13 @@ import math
 import os
 import re
 import secrets
+import stat
 import subprocess
 import sys
 import time
 from pathlib import Path
+
+from socialreader import readable
 
 NAME = "hermes-social-reader"
 SCRIPTS = Path(__file__).resolve().parent.parent
@@ -44,7 +48,13 @@ DEFAULTS = {
     "telegram_service": True,    # the text of Telegram posts the web preview does not show, from tg.i-c-a.su
     "telegram_groups": True,     # public Telegram groups, through tg.i-c-a.su
 }
+# Settings that keep the plugin from asking a source: one of a wrong type is an error, never the default.
+ACCESS = ("channels_off", "telegram_service", "telegram_groups")
 REDDIT_RETRY_SECONDS = 20
+RETRY_LEFT = 10  # seconds a retry must still have to be worth starting
+# `x read` and `x replies` go on for as many requests as asked: told how long they have, they stop by themselves and
+# return what they read. The reserve covers one last slow request.
+X_SECONDS, X_RESERVE = "SOCIAL_READER_SECONDS", 25
 CHANNELS = ("hn", "x", "reddit", "appstore", "linkedin", "youtube", "bluesky", "telegram", "habr")
 # The route a channel tries first: named in `meta.sources` when the channel is paused.
 ROUTES = {"hn": "algolia", "x": "fxtwitter", "reddit": "arctic-shift", "appstore": "itunes",
@@ -72,15 +82,18 @@ LATEST_PAUSE = 4102444800  # 2100-01-01: a pause time past this, or not a finite
 SEPARATORS = {"\u2028": "\\u2028", "\u2029": "\\u2029", "\u0085": "\\u0085"}
 
 # Terminal escapes (CSI, OSC, other ESC sequences), then single characters: C0 controls except tab and newline,
-# DEL, C1 controls, soft hyphen, zero-width and direction marks (with the Arabic letter mark and the Mongolian vowel
+# DEL, C1 controls, soft hyphen, zero-width space and direction marks (with the Arabic letter mark and the Mongolian vowel
 # separator), word joiners and invisible operators, deprecated format controls, bidi embeddings and isolates, BOM,
 # interlinear annotation marks, Unicode tag characters (they spell hidden ASCII), supplementary variation selectors,
-# lone surrogates. Variation selectors FE00-FE0F stay: emoji need them.
+# lone surrogates. Variation selectors FE00-FE0F stay: emoji need them. So do the zero-width joiner and non-joiner,
+# which are spelling in Persian and Indic scripts and hold composed emoji together, except where both neighbours are
+# Latin, Greek or Cyrillic (below U+0590): there they do nothing and only hide.
 _ESCAPES = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]")
-_INVISIBLE = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064"
+_INVISIBLE = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\u00ad\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064"
                         "\u2066-\u206f\ufeff\ufff9-\ufffb\U000e0000-\U000e007f\U000e0100-\U000e01ef\ud800-\udfff]")
-NOT_CUT = {"id", "url"}
-RESULT_NAME = re.compile(r"[a-z]+-[a-z]+-\d{8}T\d{6}Z-[0-9a-f]{6}\.json")  # what save_result names a file  # links and IDs are cleaned but never cut: the agent quotes them as they are
+_JOINERS = re.compile("(?:(?<=[\x00-\u058f])|^)[\u200c\u200d]+(?=[\x00-\u058f]|$)")
+RESULT_NAME = re.compile(r"[a-z]+-[a-z]+-\d{8}T\d{6}Z-[0-9a-f]{6}\.(?:json|txt)")  # what save_result names a file
+NOT_CUT = {"id", "url"}  # links and IDs are cleaned but never cut: the agent quotes them as they are
 MAX_PAUSE_HOURS = 720
 
 
@@ -256,6 +269,19 @@ def hermes_home(environ) -> Path:
     return Path.home() / ".hermes"
 
 
+class SettingsError(Exception):
+    pass
+
+
+def _is_link(path) -> bool:
+    """A symbolic link, or a Windows junction (which Path.is_symlink does not count)."""
+    try:
+        info = os.lstat(path)
+    except OSError:
+        return False
+    return stat.S_ISLNK(info.st_mode) or getattr(info, "st_reparse_tag", 0) == 0xA0000003  # ..._TAG_MOUNT_POINT
+
+
 class Store:
     def __init__(self, environ, clock=time.time):
         root = hermes_home(environ)
@@ -265,17 +291,18 @@ class Store:
         self.results = self.dir / "results"
         self.clock = clock
 
-    # settings: every field falls back to its default on its own
+    # settings: no file means the defaults. A file that is there but unreadable may turn sources off, so it stops the call.
     def settings(self) -> tuple[dict, list[str]]:
-        values, notes = dict(DEFAULTS), []
-        if not self.settings_file.exists():
-            return values, notes
+        values, notes, name = dict(DEFAULTS), [], self.settings_file.name
         try:
-            data = json.loads(self.settings_file.read_text(encoding="utf-8"))
+            data = json.loads(self.settings_file.read_text(encoding="utf-8-sig"))  # with or without a BOM
             if not isinstance(data, dict):
                 raise ValueError("not an object")
         except (OSError, ValueError) as e:
-            return values, [f"settings file {self.settings_file.name} unreadable ({type(e).__name__}); defaults used"]
+            if isinstance(e, FileNotFoundError) and not self.settings_file.is_symlink():
+                return values, notes
+            raise SettingsError(f"the settings file {name} cannot be read ({type(e).__name__}); it may turn sources off, "
+                                "so nothing is read until the user repairs or deletes it") from None
         for key, default in DEFAULTS.items():
             if key not in data:
                 continue
@@ -292,6 +319,10 @@ class Store:
                 good = _number(value) and value > 0 and (key != "pause_hours" or value <= MAX_PAUSE_HOURS)
             if good:
                 values[key] = value
+            elif key in ACCESS:
+                raise SettingsError(f"the settings file {name} has a wrong value for {key} (expected "
+                                    f"{'a list of channel names' if key == 'channels_off' else 'true or false'}); nothing "
+                                    "is read until the user corrects it")
             else:
                 notes.append(f"settings: {key} ignored (bad value); default {default!r} used")
         return values, notes
@@ -314,6 +345,8 @@ class Store:
 
     def save(self, state) -> None:
         """Write the whole state at once (temporary file, then rename), owner-only on POSIX."""
+        if _is_link(self.dir):
+            raise OSError(f"{self.dir} is a link, not the plugin's own folder")
         self.dir.mkdir(mode=0o700, parents=True, exist_ok=True)
         tmp = self.state_file.with_name(f".state.{os.getpid()}.{secrets.token_hex(4)}.tmp")
         try:
@@ -342,25 +375,28 @@ class Store:
 
     def _linked(self) -> bool:
         """The cache or results folder is a link: never write or clean through it, it may lead anywhere."""
-        return self.dir.is_symlink() or self.results.is_symlink()
+        return _is_link(self.dir) or _is_link(self.results)
 
-    def save_result(self, text: str, channel: str, action: str) -> Path:
+    def save_result(self, result, channel: str, action: str) -> tuple[Path, Path]:
+        """(the answer as JSON, the same answer as text whose lines the agent's file reader does not cut)."""
         if self._linked():
             raise OSError(f"{self.results} is a link, not the plugin's own folder")
         self.dir.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.results.mkdir(mode=0o700, exist_ok=True)
         stamp = dt.datetime.fromtimestamp(self.clock(), dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-        path = self.results / f"{channel}-{action}-{stamp}-{secrets.token_hex(3)}.json"
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(text)
-        return path
+        name = f"{channel}-{action}-{stamp}-{secrets.token_hex(3)}"
+        paths = self.results / f"{name}.json", self.results / f"{name}.txt"
+        for path, text in zip(paths, (dump(result), readable.render(result, dump))):
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
+                f.write(text)
+        return paths
 
     def clean_results(self, keep_days) -> None:
         if self._linked() or not self.results.is_dir():
             return
         cutoff = self.clock() - keep_days * 86400
-        for path in self.results.glob("*.json"):
+        for path in self.results.iterdir():
             if not RESULT_NAME.fullmatch(path.name):
                 continue  # only the files save_result wrote
             try:
@@ -468,7 +504,7 @@ def tidy_texts(result) -> None:
 def clean(value, limit, cut):
     """`value` with every string cleaned and cut at `limit` (None: not cut); `cut` counts the cut strings."""
     if isinstance(value, str):
-        text = _INVISIBLE.sub("", _ESCAPES.sub("", value.replace("\r\n", "\n")))
+        text = _JOINERS.sub("", _INVISIBLE.sub("", _ESCAPES.sub("", value.replace("\r\n", "\n"))))
         if limit is not None and len(text) > limit:
             cut.append(len(text))
             text = f"{text[:limit]}\n[cut by hermes-social-reader: {limit} of {len(text)} characters]"
@@ -481,12 +517,14 @@ def clean(value, limit, cut):
 
 
 def clean_items(result, channel, action):
-    cut = []
+    cut, texts_cut = [], []
     items = result.get("items") or []
     first = FIRST_LIMITS.get((channel, action), POST_LIMIT)
     for n, entry in enumerate(items):
         comment = (channel, action) == ("x", "replies") or ((channel, action) in COMMENTS_AFTER_FIRST and n > 0)
-        items[n] = clean(entry, COMMENT_LIMIT if comment else first if n == 0 else POST_LIMIT, cut)
+        limit = COMMENT_LIMIT if comment else first if n == 0 else POST_LIMIT
+        clean(entry.get("text"), limit, texts_cut)
+        items[n] = clean(entry, limit, cut)
     meta = result.setdefault("meta", {})
     for key in ("notes", "failed", "rejected"):
         if meta.get(key):
@@ -497,6 +535,8 @@ def clean_items(result, channel, action):
         result["meta"].setdefault("notes", []).append(
             f"{len(cut)} long field(s) cut ({'the article at ' + str(first) if first != POST_LIMIT else 'posts at ' + str(POST_LIMIT)}, "
             f"comments at {COMMENT_LIMIT} characters)")
+    if texts_cut:  # not only a copy in `raw`: the agent does not have the whole text
+        meta["truncated"] = meta.get("truncated") or "text_cut"
 
 
 def route_status(attempts) -> dict:
@@ -526,8 +566,8 @@ def mark(result, channel, action):
         result["ok"] = False
         result["error"] = {"code": "upstream_error",
                            "message": "the source answered without the requested item; try again later"}
-    meta["partial"] = bool(items) and bool(result.get("error") or meta.get("failed") or meta.get("rejected")
-                                           or meta.get("truncated"))
+    meta["partial"] = bool(meta.get("truncated") or items and (result.get("error") or meta.get("failed")
+                                                               or meta.get("rejected")))
 
 
 # --- main ------------------------------------------------------------------------------------
@@ -544,7 +584,10 @@ def run_action(argv, environ, *, reader=run_reader, sleep=time.sleep, clock=time
         return envelope(channel, action, code="usage", message=f"{e}; {hint}"), 2
     channel, action = args.channel, args.action
     store = Store(environ, clock)
-    settings, notes = store.settings()
+    try:
+        settings, notes = store.settings()
+    except SettingsError as e:
+        return envelope(channel, action, code="config", message=str(e)), 2
     if channel in settings["channels_off"]:
         return envelope(channel, action, code="config", message=f"{channel} is turned off in {store.settings_file.name}",
                         notes=notes), 2
@@ -570,13 +613,18 @@ def run_action(argv, environ, *, reader=run_reader, sleep=time.sleep, clock=time
     reader_argv = rebuild(args)
     if channel == "telegram" and action in ("read", "search"):
         reader_argv[2:2] = _service_flags(store, state, settings, action, now, notes)
-    env = child_env(environ)
-    code, out = reader(reader_argv, env, settings["timeout_seconds"])
+    env, seconds = child_env(environ), settings["timeout_seconds"]
+    if channel == "x":
+        env[X_SECONDS] = str(max(seconds - X_RESERVE, seconds / 2))
+    ends = time.monotonic() + seconds  # one limit for the whole call, the retry included
+    code, out = reader(reader_argv, env, seconds)
     result, code = read_envelope(code, out, channel, action)
-    if reddit_timeout(result):
+    if reddit_timeout(result) and ends - time.monotonic() < REDDIT_RETRY_SECONDS + RETRY_LEFT:
+        notes.append("Arctic Shift timed out; no time was left to retry")
+    elif reddit_timeout(result):
         first, first_code = result, code
         sleep(REDDIT_RETRY_SECONDS)
-        code, out = reader(reader_argv, env, settings["timeout_seconds"])
+        code, out = reader(reader_argv, env, ends - time.monotonic())
         result, code = read_envelope(code, out, channel, action)
         attempts = list(first.get("meta", {}).get("attempts") or []) + list(result.get("meta", {}).get("attempts") or [])
         notes.append("Arctic Shift timed out once; retried after 20 s")
@@ -608,18 +656,19 @@ def run_action(argv, environ, *, reader=run_reader, sleep=time.sleep, clock=time
         code = 1
 
     store.clean_results(settings["keep_result_days"])
-    text = dump(result)
     limit = settings["inline_limit_bytes"]
-    if len(text.encode("utf-8")) <= limit:
+    if len(dump(result).encode("utf-8")) <= limit:
         return result, code
     try:
-        path = store.save_result(text, channel, action)
+        path, text_path = store.save_result(result, channel, action)
     except OSError as e:
         meta["notes"].append(f"answer not saved to a file ({type(e).__name__}): printed whole")
         return result, code
     short = {**result, "items": [],
-             "meta": {**meta, "returned": 0, "output_file": str(path), "items_in_file": len(result.get("items", [])),
-                      "notes": [*meta["notes"], f"answer saved to {path}: read that file"]}}
+             "meta": {**meta, "returned": 0, "text_file": str(text_path), "output_file": str(path),
+                      "items_in_file": len(result.get("items", [])),
+                      "notes": [*meta["notes"], "answer saved: read meta.text_file to its end with read_file; "
+                                "meta.output_file is the same answer as JSON for programs"]}}
     if len(dump(short).encode("utf-8")) > limit:  # long failure lists stay in the file only
         for key in ("failed", "rejected"):
             short["meta"][f"{key}_in_file"] = len(short["meta"].get(key) or [])
@@ -671,18 +720,19 @@ def _save_pause(store, channel, stop, notes) -> bool:
 def vendor_problems() -> list[str]:
     try:
         manifest = json.loads((VENDOR / "manifest.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        files = {path: entry["sha256"] for path, entry in manifest["files"].items()}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):  # not JSON, or not a manifest's shape
         return ["vendor/manifest.json unreadable"]
     problems = []
-    for path, entry in sorted(manifest.get("files", {}).items()):
+    for path, digest in sorted(files.items()):
         target = VENDOR / path
         if not target.is_file():
             problems.append(f"missing: {path}")
-        elif hashlib.sha256(target.read_bytes()).hexdigest() != entry.get("sha256"):
+        elif hashlib.sha256(target.read_bytes()).hexdigest() != digest:
             problems.append(f"changed: {path}")
     present = {p.relative_to(VENDOR).as_posix() for p in VENDOR.rglob("*")
                if p.is_file() and "__pycache__" not in p.parts}
-    known = set(manifest.get("files", {})) | {"manifest.json", "VENDORED.md"}
+    known = set(files) | {"manifest.json", "VENDORED.md"}
     problems.extend(f"extra: {p}" for p in sorted(present - known))
     return problems
 
@@ -695,9 +745,13 @@ def doctor(argv, environ, *, clock=time.time, which=None):
     reset = argv == ["--reset"]
     if argv and not reset:
         return {"ok": False, "error": {"code": "usage", "message": "doctor takes only --reset"}}, 2
-    if reset:
+    linked = _is_link(store.dir)
+    if reset and not linked:
         store.save({"stops": {}})
-    settings, notes = store.settings()
+    try:
+        settings, notes = store.settings()
+    except SettingsError as e:
+        settings, notes = str(e), []
     state, broken = store.load()
     now = clock()
     stops = {ch: {"until": _iso(s["until"]), "code": s.get("code")}
@@ -705,14 +759,15 @@ def doctor(argv, environ, *, clock=time.time, which=None):
     problems = vendor_problems()
     not_folder = store.dir.exists() and not store.dir.is_dir()
     report = {
-        "ok": not problems and not broken and not not_folder,
+        "ok": not problems and not broken and not not_folder and not linked and isinstance(settings, dict),
         "vendor": "ok" if not problems else problems,
         "yt_dlp": which("yt-dlp", path=environ.get("PATH")) or None,
         "paused": stops,
-        "state_file": (f"{store.dir} is not a folder: move that file away" if not_folder
+        "state_file": (f"{store.dir} is a link: put a folder there, nothing is saved through a link" if linked
+                       else f"{store.dir} is not a folder: move that file away" if not_folder
                        else "unreadable: run doctor --reset" if broken else "ok"),
         "settings": settings,
-        "notes": notes + (["pauses lifted"] if reset else []),
+        "notes": notes + (["pauses lifted"] if reset and not linked else []),
         "python": sys.version.split()[0],
     }
     return report, 0 if report["ok"] else 1

@@ -94,6 +94,7 @@ def ids(result):
     ("at://bsky.app/app.bsky.feed.post/3n4sllz2yc22e", ("bsky.app", ROOT)),
     (f"at://{OFFICIAL}/app.bsky.feed.post/3n4sllz2yc22e", (OFFICIAL, ROOT)),
     ("  https://bsky.app/profile/someone.example.com/post/3abc  ", ("someone.example.com", "3abc")),
+    ("bsky.app/profile/bsky.app/post/3n4sllz2yc22e", ("bsky.app", ROOT)),  # without https://
 ])
 def test_post_links_people_paste_are_read(value, expected):
     assert bluesky_read.parse_post(value) == expected
@@ -103,6 +104,8 @@ def test_post_links_people_paste_are_read(value, expected):
     "", "3n4sllz2yc22e", "not a link",
     "https://staging.bsky.app/profile/bsky.app/post/3n4sllz2yc22e",
     "https://example.com/profile/bsky.app/post/3n4sllz2yc22e",
+    "example.com/profile/bsky.app/post/3n4sllz2yc22e", "staging.bsky.app/profile/bsky.app/post/3n4sllz2yc22e",
+    "example.com/bsky.app/profile/bsky.app/post/3n4sllz2yc22e",
     "https://bsky.app.example.com/profile/bsky.app/post/3n4sllz2yc22e",
     "https://bsky.app/profile/bsky.app/post/3n4sllz2yc22e/extra",
     "https://bsky.app/profile/bsky.app/post/",
@@ -121,6 +124,7 @@ def test_anything_else_is_not_a_post(value):
 @pytest.mark.parametrize("value, expected", [
     ("bsky.app", "bsky.app"), ("@bsky.app", "bsky.app"), ("Someone.Example.com", "someone.example.com"),
     (OFFICIAL, OFFICIAL), ("https://bsky.app/profile/bsky.app", "bsky.app"),
+    ("bsky.app/profile/someone.example.com", "someone.example.com"),
     ("https://bsky.app/profile/bsky.app/", "bsky.app"), (f"https://bsky.app/profile/{OFFICIAL}", OFFICIAL),
 ])
 def test_authors_people_name_are_read(value, expected):
@@ -628,6 +632,20 @@ def test_one_labelled_own_post_refuses_the_owners_whole_feed(capsys):
     data["feed"][1]["reason"]["by"] = {k: v for k, v in OWNER.items() if k != "labels"}
     code, result = feed(capsys, body=data, author="hidden.example.com")
     assert code == 1 and result["error"]["code"] == "not_found" and not result["items"]
+    # Wherever on the page the label stands: here the limit is reached by the repost before it.
+    data["feed"].reverse()
+    code, result = feed(capsys, "--limit", "1", body=data, author="hidden.example.com")
+    assert code == 1 and result["error"]["code"] == "not_found" and not result["items"]
+
+
+def test_past_the_limit_a_strangers_hidden_post_changes_nothing(capsys):
+    rows = fixture("feed.json")["feed"]
+    shown = next(e for e in rows if e["post"]["uri"].endswith("3n4nsllwo622v"))
+    hidden = {"post": {**shown["post"], "uri": "at://did:plc:hiddenowneraaaaaaaaaaaaa/app.bsky.feed.post/3x",
+                       "author": OWNER}}
+    _, result = feed(capsys, "--limit", "1", body={"feed": [shown, hidden]})
+    assert result["ok"] and len(result["items"]) == 1
+    assert not any("Skipped" in n for n in result["meta"]["notes"])  # it is not one of the post asked for
 
 
 # --- feed pages: Bluesky assembles the author's threads per page ------------------------------------------
