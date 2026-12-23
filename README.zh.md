@@ -108,12 +108,13 @@ FxTwitter 限流会暂停所有 X 功能，即使这一次帖子已通过备用�
 
 **Reddit 帖子看起来是旧的。** 这是存档副本（见上文）。结果会注明这份副本距今有多久。
 
-**结果不完整。** 如果一部分帖子或评论拿到了、一部分没拿到，结果会标为不完整，Agent 也会说明。可以稍后重试，或单独请求
+**结果不完整。** 如果一部分帖子或评论拿到了、一部分没拿到，结果会标为不完整，Agent 也会说明。来源提前截断的信息流、推文串或列表，以及不完整的正文，也同样处理。可以稍后重试，或单独请求
 缺失的那条链接。
 
 **关闭某个来源及其他设置。** 这是可选的。创建文件 `~/.hermes/hermes-social-reader.json`（Windows 上为
 `%LOCALAPPDATA%\hermes\hermes-social-reader.json`；如果 Hermes 的文件放在别的文件夹，
-则为 `$HERMES_HOME/hermes-social-reader.json`）。没写或写错的字段会直接使用默认值：
+则为 `$HERMES_HOME/hermes-social-reader.json`）。没写的字段使用默认值，写错的数字也使用默认值（结果中会说明）。
+如果文件无法读取，或三个用于关闭来源的设置之一写错，插件不会访问任何来源，并说明需要改正什么：
 
 ```json
 {"pause_hours": 6, "inline_limit_bytes": 20000, "keep_result_days": 7, "timeout_seconds": 150,
@@ -121,14 +122,15 @@ FxTwitter 限流会暂停所有 X 功能，即使这一次帖子已通过备用�
 ```
 
 - `pause_hours`：来源拒绝请求后暂停访问的小时数。超过 720（30 天）的值会被忽略。
-- `inline_limit_bytes`：读取结果超过这个字节数时保存到文件，由 Agent 从文件中读取。
+- `inline_limit_bytes`：读取结果超过这个字节数时保存到文件，由 Agent 从文件中读取（文本格式；旁边还会保存同一结果的 JSON）。
 - `keep_result_days`：这些文件保留的天数。
-- `timeout_seconds`：单次读取的时间上限。
+- `timeout_seconds`：单次读取的时间上限，包括对 Reddit 存档的重试。应小于 Hermes 给终端命令的时间（默认 180 秒），否则
+  Hermes 会先停止插件，结果就会丢失。
 - `channels_off`：要停用的来源。可选值：`"hn"`、`"x"`、`"reddit"`、`"appstore"`、`"linkedin"`、`"youtube"`、
   `"bluesky"`、`"telegram"`、`"habr"`；例如 `["linkedin", "youtube"]`。
 - `telegram_service`：设为 `false` 时，不再向 tg.i-c-a.su 请求 Telegram 网页预览不显示的帖子正文。
-- `telegram_groups`：设为 `false` 时，不再读取 Telegram 公开群组（群组只能通过 tg.i-c-a.su 读取）。
-  只认 `true` 和 `false`；其他任何值都保持默认值 `true`。
+- `telegram_groups`：设为 `false` 时，不再读取 Telegram 公开群组的最新消息（只能通过 tg.i-c-a.su 读取）。按链接读取群组的
+  单条消息仍然可用，来自 t.me 上的公开页面。这两项只接受不带引号的 `true` 和 `false`；其他任何值都会报错。
 
 ## 披露：插件发送、写入和运行了什么
 
@@ -183,6 +185,8 @@ Agent 从不直接运行读取代码，而是调用 `read.py` ——**入口脚�
    的结果会保存到文件，由 Agent 读取；标准输出始终是一行小而有效的 JSON。
 
 ![架构](docs/architecture.png)
+
+图中没有画出 tg.i-c-a.su：读取 Telegram 时也会用到的第三方服务（见上文披露）。
 
 ### 动作与来源
 

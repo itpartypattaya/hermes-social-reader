@@ -4,7 +4,7 @@ in the reader process and through the gate, with only the network replaced.
 Requirements, in the user's terms:
 - A channel is named as people write it: `channel`, `@channel`, `t.me/channel`, `t.me/s/channel` (also on
   telegram.me), and one post as `t.me/channel/123` or `channel/123`. Invite links (`+...`, `joinchat/...`),
-  private-channel links (`c/<id>`), extra path segments and names Telegram cannot have are a usage error before
+  private-channel links (`c/<id>`), extra path segments (but for a group's topic) and names Telegram cannot have are a usage error before
   any request. Groups and private channels are not read.
 - `--limit` is 1-100 (default 20), `--before` a post number; both only for a channel, not for one post.
 - Every request goes to t.me with this plugin's User-Agent and never follows a redirect: Telegram answers a
@@ -93,6 +93,8 @@ def ids(result):
     ("https://t.me/telegram/460", ("telegram", 460)), ("t.me/telegram/460?single", ("telegram", 460)),
     ("https://t.me/s/telegram/460", ("telegram", 460)), ("telegram/460", ("telegram", 460)),
     ("Durov_Russia", ("durov_russia", None)), (" @telegram ", ("telegram", None)),
+    ("https://t.me/sample_group/7/460", ("sample_group", 460)),  # a message in a group's topic
+    ("t.me/sample_group/7/460?single", ("sample_group", 460)),
 ])
 def test_channels_and_posts_as_people_write_them(value, expected):
     assert telegram_read.parse_target(value) == expected
@@ -101,6 +103,7 @@ def test_channels_and_posts_as_people_write_them(value, expected):
 @pytest.mark.parametrize("value", [
     "", "@", "t.me/+AbCdEf123", "https://t.me/+AbCdEf123", "https://t.me/joinchat/AbCdEf123",
     "https://t.me/c/1234567890/5", "https://t.me/telegram/460/extra", "https://t.me/telegram/abc",
+    "https://t.me/c/1234567890/7/460", "https://t.me/telegram/abc/460", "https://t.me/telegram/7/460/9",
     "https://example.com/telegram", "https://t.me.example.com/telegram", "tel", "1telegram", "tele gram",
     "telegram_", "a" * 33, "https://t.me/s/", "https://t.me/telegram/0",
 ])
@@ -289,17 +292,23 @@ def test_search_sends_the_words_encoded_and_returns_newest_first(capsys):
     assert result["action"] == "search"
 
 
+def search_page(channel):
+    """The recorded search page (of the channel `telegram`) as this channel's own."""
+    return html("search.html").replace(b'data-post="telegram/', b'data-post="%s/' % channel.encode())
+
+
 def test_search_in_a_channel_of_another_name_stays_a_telegram_search(capsys):
     # The channel's name must not take the place of the source's name ("telegram") anywhere: in the reader's
     # envelope, or in the gate (its pause and channels_off checks, its rebuilt argument list).
-    site = Site(lambda url: (200, html("search.html")))
+    site = Site(lambda url: (200, search_page("sample_channel")))
     code, result = run(["telegram", "search", "--", "sample_channel", "stories"], capsys, site)
+    assert code == 0 and result["items"][0]["id"].startswith("sample_channel/")
     assert result["channel"] == "telegram" and result["action"] == "search"
     assert urlsplit(site.urls[0]).path == "/s/sample_channel" and result["input"]["channel"] == "sample_channel"
 
 
 def test_the_gate_runs_a_search_in_a_channel_of_another_name(tmp_path):
-    reader = InProcess(lambda url: (200, html("search.html")))
+    reader = InProcess(lambda url: (200, search_page("durov_russia")))
     result, code = gate_run(["telegram", "search", "durov_russia", "stories"], tmp_path, reader)
     assert reader.calls == 1 and code == 0 and result["channel"] == "telegram"
     assert result["input"]["channel"] == "durov_russia"

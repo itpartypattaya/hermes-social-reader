@@ -476,7 +476,7 @@ def test_an_answer_saved_to_a_file_is_read_from_it_before_the_directory_goes(mon
     monkeypatch.setattr(canary.subprocess, "run", run_without_settings)
     code, result = canary.read(CONTROL["hn"].argv, 10)
     ((home, saved),) = seen
-    assert len(saved) == 1  # the gate did save this one to a file
+    assert len([n for n in saved if n.endswith(".json")]) == 1  # the gate did save this one, next to its text copy
     assert len(result["items"]) == 41 and canary.judge(CONTROL["hn"], code, result).ok
     assert not home.exists()
 

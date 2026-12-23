@@ -18,6 +18,7 @@ for _path in (str(_VENDOR), str(_SCRIPTS)):
 import argparse  # noqa: E402
 import json  # noqa: E402
 import os  # noqa: E402
+import re  # noqa: E402
 import time  # noqa: E402
 from dataclasses import dataclass, field, replace  # noqa: E402
 from types import SimpleNamespace  # noqa: E402
@@ -117,6 +118,18 @@ def _register_habr(subparsers):
     habr_read.register(subparsers, read=_habr_read, list_run=_habr_list)
 
 
+def _hn_read(args, ctx):
+    """The vendored parser takes only an https link: a link written without the scheme gets it; the host is checked there."""
+    if re.match(r"news\.ycombinator\.com/", args.item.strip(), re.IGNORECASE):
+        args.item = "https://" + args.item.strip()
+    return hn.run_read(args, ctx)
+
+
+def _register_hn(subparsers):
+    hn.register(subparsers)
+    _children(subparsers.choices["hn"])["read"].set_defaults(run=_hn_read)
+
+
 def _register_reddit(subparsers):
     reddit_read.register(subparsers, run=_reddit_read, list_run=_reddit_list)
 
@@ -134,12 +147,12 @@ def _register_youtube(subparsers):
     search = actions.add_parser("search")
     search.add_argument("query", metavar="QUERY")
     search.add_argument("--limit", type=int, default=10, help=f"videos, 1-{youtube.MAX_LIMIT} (default 10)")
-    search.set_defaults(run=youtube.run_search, action="search")
+    search.set_defaults(run=youtube_comments.run_search, action="search")
     youtube_comments.register(actions)
 
 
 # Channels as research-sources' cli.py lists them: anything with `register(subparsers)`.
-CHANNELS: list = [x_read, SimpleNamespace(register=_register_reddit), hn,
+CHANNELS: list = [x_read, SimpleNamespace(register=_register_reddit), SimpleNamespace(register=_register_hn),
                   SimpleNamespace(register=_register_linkedin), SimpleNamespace(register=_register_youtube), appstore,
                   SimpleNamespace(register=_register_bluesky), SimpleNamespace(register=_register_telegram),
                   SimpleNamespace(register=_register_habr)]

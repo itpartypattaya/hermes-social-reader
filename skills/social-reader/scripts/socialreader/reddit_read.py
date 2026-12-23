@@ -22,14 +22,14 @@ SEARCH_LIMIT = 100  # the archive's largest page for comment search
 LIST_PAGE = 100  # the archive's largest page: most fresh posts in it are removed, so ask for all of it
 MAX_LIST, DEFAULT_LIST = 100, 25
 
-_POST_URL = re.compile(r"^https?://(?:(?:www|old|new|np|m|sh)\.)?reddit\.com/(?:(?:r|u|user)/[^/]+/)?"
+_POST_URL = re.compile(r"^(?:https?://)?(?:(?:www|old|new|np|m|sh)\.)?reddit\.com/(?:(?:r|u|user)/[^/]+/)?"
                        r"comments/([a-z0-9]+)(?:/[^/?#]+(?:/([a-z0-9]+))?)?(?:/?\.(?:json|rss))?/?(?:[?#].*)?$",
                        re.IGNORECASE | re.ASCII)
-_SHORT_URL = re.compile(r"^https?://redd\.it/([a-z0-9]+)/?(?:[?#].*)?$", re.IGNORECASE | re.ASCII)
-_SHARE_URL = re.compile(r"^https?://(?:(?:www|old|new|np|m|sh)\.)?reddit\.com(/(?:r|u|user)/[^/]+/s/[A-Za-z0-9]+)",
+_SHORT_URL = re.compile(r"^(?:https?://)?redd\.it/([a-z0-9]+)/?(?:[?#].*)?$", re.IGNORECASE | re.ASCII)
+_SHARE_URL = re.compile(r"^(?:https?://)?(?:(?:www|old|new|np|m|sh)\.)?reddit\.com(/(?:r|u|user)/[^/]+/s/[A-Za-z0-9]+)",
                         re.IGNORECASE)
 _BARE_ID = re.compile(r"^(?:t3_)?([a-z0-9]{4,12})$", re.IGNORECASE | re.ASCII)
-_SUBREDDIT_URL = re.compile(r"^https?://(?:(?:www|old|new|np|m|sh)\.)?reddit\.com/r/([^/?#]+)(?:[/?#].*)?$",
+_SUBREDDIT_URL = re.compile(r"^(?:https?://)?(?:(?:www|old|new|np|m|sh)\.)?reddit\.com/r/([^/?#]+)(?:[/?#].*)?$",
                             re.IGNORECASE)
 _SUBREDDIT_NAME = re.compile(r"^/?r/([^/]+)/?$", re.IGNORECASE)
 
@@ -224,9 +224,13 @@ def run_list(args, ctx) -> dict:
     elif len(items) < args.limit:
         notes.append(f"Returned {len(items)} of {args.limit} posts asked for: the archive has only {len(rows)} posts "
                      "here for this period.")
+    truncated = "entries_unreadable" if skipped else None
+    if len(rows) >= LIST_PAGE and (args.since is not None or len(items) < args.limit):
+        truncated = "archive_page"  # the archive has older posts than the one page read
     if len(rows) >= LIST_PAGE and args.since is not None:
         notes.append(f"Only the archive's {LIST_PAGE} newest posts were read: older posts of the period from "
                      f"--since {args.since} on were not.")
     return env.envelope(CHANNEL, "list", input_, reddit_archive.BACKEND, items,
                         meta={"attempts": [env.attempt(reddit_archive.BACKEND, "ok", client.requests_made,
-                                                       env.elapsed_ms(started))], "notes": notes})
+                                                       env.elapsed_ms(started))], "notes": notes,
+                              "truncated": truncated})

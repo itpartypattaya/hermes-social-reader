@@ -58,7 +58,13 @@ _MEMBERS = re.compile(r"\d[\d\s]*\s+members?\b", re.ASCII)  # a group's line on 
 NO_GROUP = ("Telegram has no public channel with an open web preview and no public group under this name (it may not "
             "exist, be private, be a user or a bot, or be a channel with its preview turned off)")
 GROUPS_OFF = ("; public groups are read only when `telegram_groups` is on in this plugin's settings, and it is off")
+OTHER_CHANNEL = ("Telegram answered with a page of {}, not of {}: nothing from it is shown. If it is the same channel "
+                 "under another name, ask for it by that name")
 PRIVATE = "links to private channels (t.me/c/...) cannot be read without an account; give a public channel's name"
+
+
+class _Mismatch(http.HttpError):
+    code = "url_mismatch"
 
 
 def register(subparsers, read=None, search=None, comments=None) -> None:
@@ -104,7 +110,8 @@ def _refusal(value: str) -> str | None:
 
 
 def parse_target(value: str) -> tuple[str, int | None] | None:
-    """(channel, post number or None) from a name, @name, t.me link (also /s/ and telegram.me) or `name/123`."""
+    """(channel, post number or None) from a name, @name, t.me link (also /s/ and telegram.me) or `name/123`. A link to
+    a message in a group's topic (t.me/group/<topic>/<message>) names the message: its number is the group's own."""
     value = value.strip()
     link = _LINK.match(value)
     if link:
@@ -112,6 +119,8 @@ def parse_target(value: str) -> tuple[str, int | None] | None:
         parts = path.split("/")
         if parts and parts[0].lower() == "s":
             parts = parts[1:]
+        if len(parts) == 3 and re.fullmatch(r"[0-9]{1,18}", parts[1]):
+            parts = [parts[0], parts[2]]
         if not 1 <= len(parts) <= 2:
             return None
         name, post = parts[0], parts[1] if len(parts) == 2 else None
@@ -446,12 +455,20 @@ def _fetch(client, url) -> Page:
 LAYOUT = "Telegram's page layout changed: no post list where it should be; this plugin needs an update"
 
 
-def _envelope(action, input_, items, client, started, notes, error=None, hidden=False, more=()):
-    """`hidden`: some posts were not shown, so the gate marks the answer partial. `more`: the service's attempt."""
+def _envelope(action, input_, items, client, started, notes, error=None, truncated=None, more=()):
+    """`truncated`: what makes the gate mark the answer partial, if anything. `more`: the service's attempt."""
     outcome = error["code"] if error else "ok"
     return env.envelope(CHANNEL, action, input_, BACKEND, items, error=error, meta={
         "attempts": [env.attempt(BACKEND, outcome, client.requests_made, env.elapsed_ms(started)), *more],
-        "notes": notes, "truncated": "post_text" if hidden else None})
+        "notes": notes, "truncated": truncated})
+
+
+def _own(posts, channel) -> None:
+    """Every post of a page names its owner: a page of anyone but the asked channel is not an answer about it."""
+    for post in posts:
+        if post.channel != channel:
+            raise _Mismatch(OTHER_CHANNEL.format(post.channel if _NAME.fullmatch(post.channel or "") else "another one",
+                                                 channel))
 
 
 def _embedded(client, channel, post_id) -> _Post:
@@ -460,6 +477,7 @@ def _embedded(client, channel, post_id) -> _Post:
         raise http.NotFound(f"Telegram: {page.error.strip() or 'post not found'} ({channel}/{post_id})")
     for post in page.posts:
         if post.id == post_id:
+            _own([post], channel)
             return post
     raise http.HttpError(LAYOUT)
 
@@ -477,9 +495,9 @@ def _link_preview(client, channel, post_id) -> str | None:
 
 
 def _list(client, channel, limit, before, query, notes):
-    """(posts newest first, [(place, post)] of those the preview does not show, error or None) from up to PAGES pages
-    of t.me/s/<channel>, going to older pages. A failure after the first page keeps what was read and is returned with
-    it."""
+    """(posts newest first, [(place, post)] of those the preview does not show, error or None, whether older posts were
+    left unread) from up to PAGES pages of t.me/s/<channel>, going to older pages. A failure after the first page keeps
+    what was read and is returned with it."""
     items, hidden, error = [], [], None
     seen, pages, more = set(), 0, False
     while len(items) < limit and pages < PAGES:
@@ -488,6 +506,7 @@ def _list(client, channel, limit, before, query, notes):
             page = _fetch(client, f"{BASE}/s/{channel}" + (f"?{urlencode(params)}" if params else ""))
             if not page.history:
                 raise http.HttpError(LAYOUT)
+            _own(page.posts, channel)
         except http.HttpError as exc:
             if not pages:
                 raise
@@ -509,10 +528,11 @@ def _list(client, channel, limit, before, query, notes):
         if not more:  # no older page (the channel's first post is in), or a link that would not go back
             break
         before = older
-    if pages == PAGES and more and len(items) < limit:
+    capped = pages == PAGES and more and len(items) < limit
+    if capped:
         hint = "" if query else f"; ask with --before {before} for older ones"
         notes.append(f"Stopped after {PAGES} pages ({len(items)} posts){hint}.")
-    return items, hidden, error
+    return items, hidden, error, capped
 
 
 def _from_service(ctx, args, channel, posts, notes, more) -> tuple[dict, int | None]:
@@ -609,11 +629,12 @@ def run_read(args, ctx) -> dict:
         if post_id is not None:
             post = _embedded(client, channel, post_id)
         else:
-            items, hidden, error = _list(client, channel, args.limit or DEFAULT_LIMIT, args.before, None, notes)
+            items, hidden, error, capped = _list(client, channel, args.limit or DEFAULT_LIMIT, args.before, None, notes)
             found, reach = _from_service(ctx, args, channel, [p for _, p in hidden], notes, more)
             unread = _fill(items, hidden, found, reach, channel, notes)
             notes.append("Posts are newest first.")
-            return _envelope("read", input_, items, client, started, notes, error, unread, more)
+            return _envelope("read", input_, items, client, started, notes, error,
+                             "post_text" if unread else "page_cap" if capped else None, more)
     except http.NotFound as exc:
         if post_id is None and not args.groups:
             return _envelope("read", input_, [], client, started, notes, env.error(exc.code, str(exc) + GROUPS_OFF))
@@ -649,7 +670,8 @@ def _one_hidden(ctx, client, args, channel, post, input_, started, notes):
         notes.append(f"The text of this post comes from {service.BACKEND}, a third-party service: Telegram's web "
                      "preview does not show it. It may lag behind or differ from Telegram."
                      + ("" if whole else " The service has only part of it: do not present it as the whole post."))
-        return _envelope("read", input_, [item], client, started, notes, error, not whole, more)
+        return _envelope("read", input_, [item], client, started, notes, error,
+                         None if whole else "post_text", more)
     preview = None
     if error is None:
         try:
@@ -661,7 +683,7 @@ def _one_hidden(ctx, client, args, channel, post, input_, started, notes):
                  "it as the whole post." if preview else
                  "Telegram's web preview does not show this post: it was not read.")
     return _envelope("read", input_, [_item(post, channel, [FROM_PREVIEW, preview] if preview else None)], client,
-                     started, notes, error, True, more)
+                     started, notes, error, "post_text", more)
 
 
 def _group(ctx, client, args, channel, input_, started):
@@ -831,12 +853,13 @@ def run_search(args, ctx) -> dict:
     client = http.Client(min_interval=PAGE_PAUSE, max_requests=PAGES, transport=ctx.transport, sleep=ctx.sleep)
     notes = ["Searched the channel's public web preview on t.me (Telegram's own search of this channel)."]
     try:
-        items, hidden, error = _list(client, channel, args.limit or DEFAULT_LIMIT, None, words, notes)
+        items, hidden, error, capped = _list(client, channel, args.limit or DEFAULT_LIMIT, None, words, notes)
     except http.HttpError as exc:
         return _envelope("search", input_, [], client, started, notes, env.error(exc.code, str(exc)))
     more = []
     found, reach = _from_service(ctx, args, channel, [p for _, p in hidden], notes, more)
     unread = _fill(items, hidden, found, reach, channel, notes)
     notes.append("Posts are newest first.")
-    return _envelope("search", input_, items, client, started, notes, error, unread, more)
+    return _envelope("search", input_, items, client, started, notes, error,
+                     "post_text" if unread else "page_cap" if capped else None, more)
 

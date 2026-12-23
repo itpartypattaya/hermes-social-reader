@@ -98,6 +98,8 @@ def assert_own_agent(seen):
     ("https://www.reddit.com/r/Python/comments/abc123/a_title/def456/", ("abc123", "def456")),
     ("https://www.reddit.com/r/Python/comments/abc123/a_title/DEF456/?context=3", ("abc123", "def456")),
     ("https://redd.it/abc123", ("abc123", None)),
+    ("reddit.com/r/Python/comments/abc123/a_title/", ("abc123", None)),  # without https://
+    ("old.reddit.com/r/Python/comments/abc123/a_title/def456/", ("abc123", "def456")), ("redd.it/abc123", ("abc123", None)),
     ("t3_abc123", ("abc123", None)),
     ("  abc123 ", ("abc123", None)),
     ("https://www.reddit.com/r/Python/comments/abc123/a_title/.json", ("abc123", None)),
@@ -111,6 +113,8 @@ def test_parse_post_reads_the_links_people_paste(value, expected):
     "", "abc", "not a reddit link", "https://example.com/r/Python/comments/abc123/a_title/",
     "https://www.reddit.com/r/Python/", "https://www.reddit.com/r/Python/comments/abc123/a_title/def456/extra",
     "https://redd.it/", "t1_abc123", "abc-123",
+    "example.com/r/Python/comments/abc123/", "reddit.com.example.com/r/Python/comments/abc123/",
+    "example.com/reddit.com/r/Python/comments/abc123/", "user@reddit.com/r/Python/comments/abc123/",
 ])
 def test_parse_post_refuses_what_is_not_a_post(value):
     assert reddit_read.parse_post(value) is None

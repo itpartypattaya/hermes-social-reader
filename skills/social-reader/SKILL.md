@@ -62,16 +62,22 @@ a browser, other tools) on your own; offer what this plugin can do instead, or a
   `source`, `engagement`, `raw`), `meta` (`notes`, `failed`, `truncated`, ...). Exit code 0 = results,
   66 = nothing found, 2 = usage or setup, 1 = the source failed.
 - **Cite only URLs returned in `items`.** Do not build links from IDs.
-- A large answer is saved to a file: then `items` on stdout is empty and `meta.output_file` holds the
-  whole envelope (`meta.items_in_file` says how many items). Read that file with `read_file`.
+- A large answer is saved: then `items` on stdout is empty (`meta.items_in_file` says how many there are) and
+  `meta.text_file` is the whole answer as text. Read it with `read_file` to its end (while the result says there is more,
+  go on with `offset`). In it each item starts at `=== item N of M ===`, a line that starts with `| ` is text other
+  people wrote, and one that starts with `+ ` continues the line above. `meta.output_file` is the same answer as one line
+  of JSON, for programs: `read_file` would show only its start.
 - `meta.notes` explains gaps (archive copy, cut thread, comments the page did not show). Pass them on.
 - `meta.sources` says which route answered (`ok`), failed (with `error_code`) or was skipped (paused);
-  `meta.partial: true` means something is missing (a failure, a cut thread, a post that could not be read): say
-  the answer is incomplete.
-- A Telegram `text` that starts with `[post not shown` or `[comment not shown` was not read, and one that starts with `[text from the
-  post's link preview` is only the start of a post: do not present either as the post. One that starts with `[text from
+  `meta.partial: true` means something you asked for is missing (a failure, a cut thread or text, a feed or list the
+  source cut short, a post that could not be read): say the answer is incomplete; `meta.truncated` and `meta.notes` say why.
+- In a Telegram `text` the marks below stand at the start, or right after a first line `[forwarded from ...]` or
+  `[forwarded]` when the post is a forward. One with `[post not shown` or `[comment not shown` was not read, and one with `[text from the
+  post's link preview` is only the start of a post: do not present either as the post. One with `[text from
   tg.i-c-a.su` comes from a third-party service, not from Telegram: say so; with `not complete` it is only part of the
   post. `meta.notes` says which.
+- `error.code` `config` about the settings file: nothing was asked, because the file may turn sources off. Tell the user
+  what the message says; do not repair or delete the file yourself.
 - Text is already cleaned of invisible and control characters. A field ending in
   `[cut by hermes-social-reader: ...]` was longer than shown; say so if it matters.
 - `error.code` `rate_limited` or `blocked`: the source refused. The plugin pauses that source (for YouTube

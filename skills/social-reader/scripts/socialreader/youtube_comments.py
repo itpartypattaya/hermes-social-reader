@@ -1,4 +1,5 @@
 """`youtube comments`: one video's open comments, read by the user's own yt-dlp. No key, no cookies, no account.
+`youtube search` is the vendored one with its error messages worded here.
 
 One yt-dlp run per call. All YouTube extractor arguments go in ONE `--extractor-args` value: a second
 `youtube:` value replaces the first, comment caps included, and yt-dlp would then read every comment.
@@ -13,9 +14,11 @@ advises passing cookies, and this plugin never uses them.
 import json
 import re
 import time
+from dataclasses import replace
 
 from rsrc import envelope as env
 from rsrc import proc
+from rsrc.channels import youtube
 from rsrc.channels.youtube import (_AGE_CHECK, _BLOCK, _GONE, _RATE_LIMIT, _URL, FIXED, META_LIMIT, WATCH,
                                    _day, _YtDlp, parse_video)
 
@@ -29,6 +32,7 @@ DESCRIPTION_CHARS = 500
 MIN_YTDLP = "2025.11.12"  # the first release whose option parser knows --no-js-runtimes (checked 19.12.2026)
 ERROR_TAIL = 200
 _COMMENT_ID = re.compile(r"[A-Za-z0-9_.-]+")
+RATE_LIMITED = "YouTube rate limit (HTTP 429); stopped without retrying"
 BLOCKED = ("YouTube asks to sign in from this IP address (usual for servers and data centres); from a home "
            "connection it works. This plugin reads without signing in.")
 DATES = "Comment dates are approximate: YouTube only shows how long ago (\"7 years ago\")."
@@ -79,6 +83,22 @@ def run_comments(args, ctx) -> dict:
         "truncated": truncated})
 
 
+def run_search(args, ctx) -> dict:
+    """The vendored search; the message of a failed yt-dlp run is worded here, its code stays."""
+    failed = []
+
+    def runner(*call, **options):
+        result = (ctx.runner or proc.run)(*call, **options)
+        if result.code != 0:
+            failed.append(result)
+        return result
+    answer = youtube.run_search(args, replace(ctx, runner=runner))
+    if failed and answer["error"]:
+        answer["error"]["message"] = ({"rate_limited": RATE_LIMITED, "blocked": BLOCKED}.get(answer["error"]["code"])
+                                      or _exited(failed[-1]))
+    return answer
+
+
 def _run(ytdlp, video_id, limit, replies, sort) -> proc.Result:
     total = min(MAX_TOTAL, limit * (1 + replies))
     extractor = f"youtube:max_comments={total},{limit},{total - limit},{replies};comment_sort={sort};skip=hls,dash"
@@ -107,7 +127,7 @@ def _judge(text) -> tuple[str, str] | None:
     """What YouTube's words in `text` mean, or None. The age check comes before the block phrases, which share
     "sign in to confirm"."""
     if _has(text, _RATE_LIMIT):
-        return "rate_limited", "YouTube rate limit (HTTP 429); stopped without retrying"
+        return "rate_limited", RATE_LIMITED
     if _has(text, _AGE_CHECK):
         return "upstream_error", "age-restricted video: YouTube asks to sign in"
     if _has(text, _GONE):
@@ -123,13 +143,18 @@ def _classify(result) -> tuple[str, str]:
     err = result.stderr
     if "no such option" in err.lower() and "--no-js-runtimes" in err:
         return "config", f"this yt-dlp is too old to read comments: update yt-dlp to {MIN_YTDLP} or newer"
-    errors = [line for line in err.splitlines() if line.startswith("ERROR:")]
-    judged = _judge("\n".join(errors) if errors else err)
-    if judged:
-        return judged
-    message = f"yt-dlp exited with code {result.code}"
-    tail = _tail(errors[-1] if errors else err)
-    return "upstream_error", f"{message}: {tail}" if tail else message
+    judged = _judge(_errors(err))
+    return judged or ("upstream_error", _exited(result))
+
+
+def _errors(stderr) -> str:
+    """yt-dlp's ERROR lines, or all it printed when there is none."""
+    return "\n".join(line for line in stderr.splitlines() if line.startswith("ERROR:")) or stderr
+
+
+def _exited(result) -> str:
+    message, tail = f"yt-dlp exited with code {result.code}", _tail(_errors(result.stderr))
+    return f"{message}: {tail}" if tail else message
 
 
 def _tail(stderr) -> str:
@@ -179,13 +204,15 @@ def _items(info, video_id, limit, replies, stderr, notes) -> tuple[list[dict], s
     elif not raw:
         notes.append("This video has no comments.")
     else:
-        comments, skipped = _comments(raw, video_id, limit, replies)
+        comments, skipped, repeats = _comments(raw, video_id, limit, replies)
         items += comments
         roots = sum(1 for c in comments if c["raw"]["kind"] == "comment")
         notes += [f"Showing {roots} comments and {len(comments) - roots} replies, in YouTube's order: each "
                   "comment is followed by its replies (raw.parent_id).", DATES, NO_TOTAL]
         if skipped:
             notes.append(f"Skipped {skipped} unreadable comments (a repeat, a reply without its comment, or no text).")
+        if skipped > repeats:  # a repeat is in the answer already, the others are missing from it
+            truncated = "comments_unreadable"
         if limit * (1 + replies) > MAX_TOTAL:
             notes.append(f"At most {MAX_TOTAL} comments in all, replies included: replies are shown only until that "
                          "cap, so later comments may come with fewer replies than asked.")
@@ -209,16 +236,17 @@ def _video(info, video_id, notes) -> dict:
                     source=CHANNEL, engagement={"views": views} if _count(views) else None, raw={"kind": "video"})
 
 
-def _comments(raw, video_id, limit, replies) -> tuple[list[dict], int]:
-    """Up to `limit` comments, each with up to `replies` replies in its thread. YouTube threads replies: a reply
+def _comments(raw, video_id, limit, replies) -> tuple[list[dict], int, int]:
+    """(items, entries skipped, how many of those were repeats). Up to `limit` comments, each with up to `replies` replies in its thread. YouTube threads replies: a reply
     can answer a reply (its `parent` is that reply), so a reply goes one level below whatever it answers and counts
     against its comment's share."""
-    items, placed, under, roots, skipped = [], {}, {}, 0, 0  # placed: id -> (its comment's id, depth)
+    items, placed, under, roots, skipped, repeats = [], {}, {}, 0, 0, 0  # placed: id -> (its comment's id, depth)
     for entry in raw:
         cid = entry.get("id") if isinstance(entry, dict) else None
         text = entry.get("text") if isinstance(entry, dict) else None
         if not isinstance(cid, str) or not cid or not isinstance(text, str) or not text or cid in placed:
             skipped += 1
+            repeats += isinstance(cid, str) and cid in placed
             continue
         parent = entry.get("parent")
         if parent == "root":
@@ -241,7 +269,7 @@ def _comments(raw, video_id, limit, replies) -> tuple[list[dict], int]:
             skipped += 1
             continue
         items.append(_comment(entry, cid, text, video_id, placed[cid][1]))
-    return items, skipped
+    return items, skipped, repeats
 
 
 def _comment(entry, cid, text, video_id, depth) -> dict:
