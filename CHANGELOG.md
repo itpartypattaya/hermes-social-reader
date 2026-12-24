@@ -3,7 +3,7 @@
 All notable changes to hermes-social-reader. Dates are the release day; the version is the one in
 `plugin.json`.
 
-## Unreleased
+## 1.6.0 — 2026-12-24
 
 - A large saved answer can be read to its end. Besides the JSON file (`meta.output_file`, unchanged) the answer is saved
   as text in short lines, `meta.text_file`, and the skill sends the agent there: Hermes' `read_file` cuts every line at 2000
@@ -28,6 +28,7 @@ All notable changes to hermes-social-reader. Dates are the release day; the vers
 - The pause state is not written through a linked cache folder, like saved answers; Windows junctions count as links.
   `doctor` reports such a folder, unreadable settings and a damaged `vendor/manifest.json` instead of a traceback.
 - `youtube search`: error messages no longer carry yt-dlp's advice about cookies.
+- README: since Hermes 0.21.6 the skill of a plugin is listed in the agent's skill index; the text said it is not.
 
 ## 1.5.0 — 2026-12-21
 
