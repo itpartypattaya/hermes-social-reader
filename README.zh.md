@@ -203,8 +203,8 @@ Agent 从不直接运行读取代码，而是调用 `read.py` ——**入口脚�
 | `linkedin read`（单条公开帖子） | 帖子的公开页面 |
 | `youtube search`、`youtube comments` | 你自己安装的 `yt-dlp`（如有） |
 
-插件只添加一个技能：`hermes-social-reader:social-reader`。插件技能不会进入系统提示词的技能索引；Agent 通过 `skills_list`
-找到它，通过 `skill_view` 加载它。技能会告诉 Agent 该用哪些命令，例如：
+插件只添加一个技能：`hermes-social-reader:social-reader`。从 Hermes 0.21.6 起，Agent 会在技能索引中
+看到这个完整名称；在更早的版本中，Agent 通过 `skills_list` 找到它。加载技能使用 `skill_view`。技能会告诉 Agent 该用哪些命令，例如：
 
 ```bash
 read.py hn search "hermes agent" --since 2026-11-18 --sort date --brief

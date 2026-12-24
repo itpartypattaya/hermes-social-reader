@@ -264,9 +264,9 @@ Not on the diagram: tg.i-c-a.su, the third-party service Telegram reads also use
 | `linkedin read` (one public post) | the post's public page |
 | `youtube search`, `youtube comments` | your own `yt-dlp`, if installed |
 
-The plugin adds one skill, `hermes-social-reader:social-reader`. Plugin skills are kept out of the system
-prompt's skill index; the agent finds it with `skills_list` and loads it with `skill_view`. The skill shows
-the agent the commands. They look like this:
+The plugin adds one skill, `hermes-social-reader:social-reader`. Since Hermes 0.21.6 the agent sees it in its
+skill index under this full name; on older versions it finds it with `skills_list`. It loads the skill with
+`skill_view`. The skill shows the agent the commands. They look like this:
 
 ```bash
 read.py hn search "hermes agent" --since 2026-11-18 --sort date --brief
