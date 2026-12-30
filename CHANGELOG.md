@@ -3,6 +3,13 @@
 All notable changes to hermes-social-reader. Dates are the release day; the version is the one in
 `plugin.json`.
 
+## Unreleased
+
+- Reddit: when the archive the plugin reads (Arctic Shift) is down, the error says so and asks to try again later.
+  Before, an archive that redirected to itself, as it did on 2026-12-30, was taken for a refusal (`blocked`) and paused
+  Reddit for six hours, so Reddit stayed closed even after the archive was back.
+- README: a notice that reading Reddit does not work for now, because the archive is down.
+
 ## 1.6.0 — 2026-12-24
 
 - A large saved answer can be read to its end. Besides the JSON file (`meta.output_file`, unchanged) the answer is saved

@@ -48,6 +48,8 @@ Read this when a result looks incomplete or a command is refused. Commands start
   not exist or may not be archived — the answer does not say which.
 - The archive sometimes answers "Timeout" (HTTP 422) when busy: the plugin retries once after 20 s, then says
   to try again in a few minutes. The retry fits into the time limit of the call: when too little is left, there is none.
+- When the archive itself is down, both actions end with `upstream_error` and "the Reddit archive ... is not working now":
+  tell the user Reddit cannot be read until the archive is back. Reddit is not paused; do not retry in a loop.
 
 ## bluesky — public posts, without signing in
 

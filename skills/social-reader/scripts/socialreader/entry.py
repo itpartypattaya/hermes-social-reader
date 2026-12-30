@@ -70,8 +70,13 @@ def _linkedin_read(args, ctx):
     return linkedin.run(args, _own_agent(ctx))
 
 
+def _reddit_archive(ctx):
+    ctx = _own_agent(ctx)
+    return replace(ctx, transport=reddit_read.name_outages(ctx.transport))
+
+
 def _reddit_read(args, ctx):
-    return reddit_read.run_read(args, _own_agent(ctx))
+    return reddit_read.run_read(args, _reddit_archive(ctx))
 
 
 def _bluesky_read(args, ctx):
@@ -87,7 +92,7 @@ def _register_bluesky(subparsers):
 
 
 def _reddit_list(args, ctx):
-    return reddit_read.run_list(args, _own_agent(ctx))
+    return reddit_read.run_list(args, _reddit_archive(ctx))
 
 
 def _telegram_read(args, ctx):

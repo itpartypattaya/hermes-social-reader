@@ -15,6 +15,9 @@ Requirements, in the user's terms:
 - An empty list is "nothing found" (exit 66), and the notes say what that can mean without guessing which.
 - The archive's "Timeout" (HTTP 422) is retried once after a pause, and the final error says to try again later;
   another HTTP 422 is not retried. A 429 pauses Reddit.
+- When the archive is down (it redirects to itself, or answers HTTP 5xx), `reddit list` and `reddit read` say that the
+  archive is not working and to try again later. An outage is not a refusal: it does not pause Reddit, so the first
+  call after the archive is back reads. A real refusal (HTTP 403, a Cloudflare challenge) still pauses it.
 """
 
 import contextlib
@@ -231,6 +234,48 @@ def test_a_rate_limit_pauses_reddit(tmp_path):
     assert result["error"]["code"] == "rate_limited"
     paused, _ = gate_run(["reddit", "read", "abc123"], tmp_path, reader, [])
     assert reader.calls == 1 and paused["error"]["code"] == "rate_limited"
+
+
+# The answer of 30.12.2026: every address of the archive redirected to itself, through nginx and Cloudflare.
+SELF_REDIRECT = (b"<html>\r\n<head><title>301 Moved Permanently</title></head>\r\n<body>\r\n<center><h1>301 Moved Permanently"
+                 b"</h1></center>\r\n<hr><center>nginx/1.18.0 (Ubuntu)</center>\r\n</body>\r\n</html>\r\n")
+
+
+@pytest.mark.parametrize("argv", [["reddit", "list", "python"], ["reddit", "read", "abc123"]], ids=["list", "read"])
+@pytest.mark.parametrize("status, body", [
+    (301, SELF_REDIRECT),
+    (500, b'{"data":null,"error":"Technical difficulties"}'),  # 28.12.2026
+    (530, b"<html><title>Cloudflare Tunnel error | Error 1033</title></html>"),
+], ids=["redirect-to-itself", "http-500", "http-530"])
+def test_an_outage_of_the_archive_is_named_and_does_not_pause_reddit(status, body, argv, tmp_path):
+    slept = []
+    reader = InProcess((status, body), (200, page()))
+    result, code = gate_run(argv, tmp_path, reader, slept)
+    message = result["error"]["message"]
+    assert code == 1 and result["error"]["code"] == "upstream_error"
+    assert "archive" in message and "not working" in message and "later" in message and f"HTTP {status}" in message
+    assert reader.calls == 1 and slept == []
+    back, code = gate_run(["reddit", "list", "python"], tmp_path, reader, slept)
+    assert code == 0 and [i["id"] for i in back["items"]] == READABLE
+
+
+@pytest.mark.parametrize("status, headers", [(403, {}), (503, {"cf-mitigated": "challenge"})])
+def test_a_refusal_of_the_archive_still_pauses_reddit(status, headers, tmp_path):
+    calls = []
+
+    def reader(argv, env, timeout):
+        def transport(method, url, request_headers, request_body):
+            calls.append(url)
+            return status, headers, b"<html>Just a moment...</html>"
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = entry.main(argv, entry.Context(environ={}, transport=transport, sleep=no_sleep))
+        return code, out.getvalue().encode()
+
+    result, code = gate_run(["reddit", "list", "python"], tmp_path, reader, [])
+    assert code == 1 and result["error"]["code"] == "blocked"
+    paused, _ = gate_run(["reddit", "read", "abc123"], tmp_path, reader, [])
+    assert len(calls) == 1 and "paused until" in paused["error"]["message"]
 
 
 @pytest.mark.parametrize("argv, flag", [
