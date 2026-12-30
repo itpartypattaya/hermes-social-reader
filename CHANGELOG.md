@@ -3,7 +3,7 @@
 All notable changes to hermes-social-reader. Dates are the release day; the version is the one in
 `plugin.json`.
 
-## Unreleased
+## 1.6.1 — 2026-12-30
 
 - Reddit: when the archive the plugin reads (Arctic Shift) is down, the error says so and asks to try again later.
   Before, an archive that redirected to itself, as it did on 2026-12-30, was taken for a refusal (`blocked`) and paused
