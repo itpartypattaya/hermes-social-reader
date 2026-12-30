@@ -14,6 +14,10 @@ them, and links to every post it quotes.
 
 ## What you can ask
 
+> **Reddit does not work for now (December 30, 2026).** The public archive the plugin reads Reddit from, Arctic Shift,
+> is down, and [its author](https://github.com/ArthurHeitmann/arctic_shift/issues/99) has not said when it will be back.
+> The other sources are not affected.
+
 | Source | Ask your agent, for example | What comes back |
 |---|---|---|
 | X (Twitter) | "Read this post and its replies: [link]" · "Read the author's own thread: [link]" | one or more posts (long X articles and polls included), the author's own thread, replies sorted by likes or by date |

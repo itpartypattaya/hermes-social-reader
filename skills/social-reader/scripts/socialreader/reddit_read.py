@@ -74,6 +74,20 @@ def parse_post(value: str) -> tuple[str, str | None] | None:
     return None
 
 
+def name_outages(transport):
+    """`transport`, with an outage of the archive reported as one. The archive's API has no redirects, but when it is
+    broken it can redirect to itself (30.12.2026); the vendored reader takes that HTML page for a refusal, which
+    would pause Reddit. A Cloudflare challenge is a refusal and is left to the reader, whatever its status."""
+    def request(method, url, headers, body):
+        response = transport(method, url, headers, body)
+        status, answer_headers = response[0], response[1] if len(response) == 3 else {}
+        if 300 <= status < 400 or (status >= 500 and not answer_headers.get("cf-mitigated")):
+            raise http.HttpError(f"the Reddit archive this plugin reads (Arctic Shift) is not working now (HTTP {status}). "
+                                 "The fault is on its side, not in the link or the settings; try again later")
+        return response
+    return request
+
+
 def run_read(args, ctx) -> dict:
     input_ = {"post": args.post, "sort": "top", "comments": args.comments}
     if not 0 <= args.comments <= MAX_COMMENTS:
