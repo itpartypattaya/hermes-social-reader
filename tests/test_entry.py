@@ -43,6 +43,12 @@ SAMPLES = {  # the gate's argv for each action, with every flag it allows
     ("telegram", "comments"): ["telegram", "comments", "--limit", "5", "--", "https://t.me/telegram/460?comment=7"],
     ("habr", "read"): ["habr", "read", "--limit", "5", "--replies", "2", "--sort", "new", "--", "1120336"],
     ("habr", "list"): ["habr", "list", "--limit", "5", "--lang", "en", "--", "hub:python"],
+    ("reddit", "search"): ["reddit", "search", "--sort", "comments", "--period", "all", "--limit", "5", "--", "-ai"],
+    ("youtube", "transcript"): ["youtube", "transcript", "--lang", "ru", "--", "dQw4w9WgXcQ"],
+    ("tiktok", "search"): ["tiktok", "search", "--period", "6months", "--sort", "new", "--limit", "5", "--", "-ai"],
+    ("tiktok", "list"): ["tiktok", "list", "--limit", "5", "--", "@example"],
+    ("tiktok", "read"): ["tiktok", "read", "--comments", "5", "--", "tiktok.com/@example/video/7000000000000000001"],
+    ("tiktok", "transcript"): ["tiktok", "transcript", "--", "tiktok.com/@example/video/7000000000000000001"],
 }
 
 
@@ -84,8 +90,8 @@ def test_a_dash_value_after_the_separator_stays_the_query():
     assert args.query == "-ai" and args.limit == 5
 
 
-@pytest.mark.parametrize("argv", [["x", "search", "q"], ["x", "timeline", "jack"], ["reddit", "search", "q"],
-                                  ["reddit", "top"], ["youtube", "read", "abc"], ["linkedin", "profile", "u"],
+@pytest.mark.parametrize("argv", [["x", "search", "q"], ["x", "timeline", "jack"],
+                                  ["reddit", "top"], ["tiktok", "comments", "q"], ["youtube", "read", "abc"], ["linkedin", "profile", "u"],
                                   ["x", "read", "20", "--backend", "x-graphql"], ["check", "hn"]])
 def test_the_reader_refuses_actions_outside_the_plugin(argv, capsys):
     code = entry.main(argv, entry.Context(environ={}, transport=lambda *a: pytest.fail("request made")))

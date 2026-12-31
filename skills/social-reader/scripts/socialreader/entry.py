@@ -29,7 +29,8 @@ from rsrc import http, proc, views  # noqa: E402
 from rsrc.channels import appstore, hn, linkedin, youtube  # noqa: E402
 from rsrc.channels.x.x_helpers import USER_AGENT  # noqa: E402
 
-from socialreader import bluesky_read, habr_read, reddit_read, telegram_read, x_read, youtube_comments  # noqa: E402
+from socialreader import (bluesky_read, habr_read, monid, reddit_read, telegram_read, tiktok_read,  # noqa: E402
+                          x_read, youtube_comments, youtube_transcript)
 
 
 @dataclass
@@ -40,6 +41,8 @@ class Context:
     redirect: Callable = http.redirect_transport
     runner: Callable = proc.run
     sleep: Callable = time.sleep
+    monid: Callable = monid.transport
+    clock: Callable = time.monotonic
 
 
 class UsageError(Exception):
@@ -154,13 +157,14 @@ def _register_youtube(subparsers):
     search.add_argument("--limit", type=int, default=10, help=f"videos, 1-{youtube.MAX_LIMIT} (default 10)")
     search.set_defaults(run=youtube_comments.run_search, action="search")
     youtube_comments.register(actions)
+    youtube_transcript.register(actions)
 
 
 # Channels as research-sources' cli.py lists them: anything with `register(subparsers)`.
 CHANNELS: list = [x_read, SimpleNamespace(register=_register_reddit), SimpleNamespace(register=_register_hn),
                   SimpleNamespace(register=_register_linkedin), SimpleNamespace(register=_register_youtube), appstore,
                   SimpleNamespace(register=_register_bluesky), SimpleNamespace(register=_register_telegram),
-                  SimpleNamespace(register=_register_habr)]
+                  SimpleNamespace(register=_register_habr), tiktok_read]
 
 
 def build_parser() -> Parser:

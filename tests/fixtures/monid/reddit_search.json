@@ -1,0 +1,364 @@
+{
+ "runId": "01EXAMPLERUN0000000000000A",
+ "provider": "sft",
+ "endpoint": "/free/reddit/search",
+ "tenantId": "main",
+ "status": "COMPLETED",
+ "outcome": "SUCCEEDED",
+ "outputSizeBytes": 21885,
+ "providerResponse": {
+  "httpStatus": 200
+ },
+ "price": {
+  "type": "PER_CALL",
+  "amount": {
+   "value": 0,
+   "currency": "USD"
+  }
+ },
+ "cost": {
+  "value": 0,
+  "currency": "USD"
+ },
+ "billing": {
+  "reportedCost": {
+   "currency": "USD",
+   "value": 0,
+   "unit": "MICRO_DOLLAR"
+  }
+ },
+ "resultCount": 1,
+ "billedUnits": 1,
+ "createdAt": "2026-12-31T20:40:04.282Z",
+ "completedAt": "2026-12-31T20:40:05.857Z",
+ "hints": {
+  "retrieve the response later": "curl example"
+ },
+ "output": {
+  "query": "example words",
+  "posts": [
+   {
+    "id": "1lqisyz",
+    "url": "https://www.reddit.com/r/ExampleTown/comments/1lqisyz/an_example_post/",
+    "author": {
+     "handle": "example_1"
+    },
+    "title": "answer morning road evena",
+    "subreddit": "ExampleTown",
+    "text": "market train. ticket city. ticket. evening market morning. city. coffee coffee lamp book. train road train ticket map map city city. lamp answer lamp road. ticket answer winter road answer question map. road winter road. lamp map morning question. map evening train coffee morning winter. map sea ticket sea question morning coffee. coffee city. book weather question answer window market morning morning. morning. road map answer evening. coffee question road morning sea question evening map lamp. evening sea book train window weather lamp road sea book city window city train morning city winter weather sea train question question question. evening train winter weather question road evening train book answer. morning road book weather map coffee winter question coffee. evening coffee train train. train city answer ticket market question window window coffee weather book coffee winter evening answer window evening market sea. evening weather road window train mm",
+    "likes": 0,
+    "comments": 6,
+    "postedAt": "2026-12-31T14:38:54.000Z",
+    "thumbnailUrl": null
+   },
+   {
+    "id": "13m8p3x",
+    "url": "https://www.reddit.com/r/ExampleTown/comments/13m8p3x/an_example_post/",
+    "author": {
+     "handle": "example_2"
+    },
+    "title": "winter city sea train coffew",
+    "subreddit": "ExampleTown",
+    "text": "morning road ticket. lamp coffee question coffee city evening winter city ticket morning train road weather map weather window window evening city evening. sea. book coffee sea window answer. market book road weather sea. city. evening answer ticket sea market city book book lamp window lamp book weather market. window train city evening ticket morning lamp city coffee question coffee. sea market. morning lamp lamp. book map. question answer lamp book. morning. sea train weather. road market lamp city. window coffee morning winter coffee. window window window weather city. market question morning market city weather road window road road winter road city train map morning. lamp train. coffee lamp coffee. market evening winter window map evening train road weather road map morning train. road window question window evening city winter book. winter morning coffee morning answer. answer evening train lamp road road ticket market market lamp coffee sea answer question ticket morning train…",
+    "likes": 8,
+    "comments": 6,
+    "postedAt": "2026-12-31T11:20:11.000Z",
+    "thumbnailUrl": null
+   },
+   {
+    "id": "19a6m6o",
+    "url": "https://www.reddit.com/r/ExampleTown/comments/19a6m6o/an_example_post/",
+    "author": {
+     "handle": "example_3"
+    },
+    "title": "market ticket coffee lamp coffee ticket lamp sea city morning. book. window winter mam",
+    "subreddit": "ExampleTown",
+    "text": null,
+    "likes": 61,
+    "comments": 36,
+    "postedAt": "2026-12-31T09:49:26.000Z",
+    "thumbnailUrl": "https://p16.example.org/thumb.jpeg"
+   },
+   {
+    "id": "1srriyd",
+    "url": "https://www.reddit.com/r/ExampleTown/comments/1srriyd/an_example_post/",
+    "author": {
+     "handle": "example_4"
+    },
+    "title": "map train book road question train ticket window sea market questm",
+    "subreddit": "ExampleTown",
+    "text": "window train. city map lamp weather ticket winter winter. morning window map evening coffee evening map. market. coffee market lamp sea ticket evening. lamp train city weather. lamp sea city city weather lamp. train ticket. city question market ticket morning lamp window. winter lamp train city lamp. winter city market coffee market coffee market map answer road answer window market morning answer evening. sea. ticket evening train lamp ticket. winter map question winter. ticket morning. market market road answer answer maw",
+    "likes": 85,
+    "comments": 80,
+    "postedAt": "2026-12-30T13:20:05.000Z",
+    "thumbnailUrl": null
+   },
+   {
+    "id": "1ynp4g2",
+    "url": "https://www.reddit.com/r/ExampleTown/comments/1ynp4g2/an_example_post/",
+    "author": {
+     "handle": "example_5"
+    },
+    "title": "answer lamp. road. city. map morning ticket coffee book. lamp coffee answer map roaa",
+    "subreddit": "ExampleTown",
+    "text": null,
+    "likes": 0,
+    "comments": 20,
+    "postedAt": "2026-12-30T12:51:13.000Z",
+    "thumbnailUrl": null
+   },
+   {
+    "id": "16yrws5",
+    "url": "https://www.reddit.com/r/ExampleTown/comments/16yrws5/an_example_post/",
+    "author": {
+     "handle": "example_6"
+    },
+    "title": "morning city market answer ticket road road tim",
+    "subreddit": "ExampleTown",
+    "text": "map coffee city evening lamp sea sea city city train morning city city evening market. winter city question. lamp market train question book sea weather. question question market sea. train answer question lamp. market winter. evening coffee road morning ticket lamp market question weather question morning train ticket tickm",
+    "likes": 2,
+    "comments": 41,
+    "postedAt": "2026-12-29T14:29:52.000Z",
+    "thumbnailUrl": null
+   },
+   {
+    "id": "1z7erxe",
+    "url": "https://www.reddit.com/r/ExampleTown/comments/1z7erxe/an_example_post/",
+    "author": {
+     "handle": "example_7"
+    },
+    "title": "road question book market mr",
+    "subreddit": "ExampleTown",
+    "text": "question book lamp book evening train market winter morning. book city train book market window question city train. market answer. map lamp lamp ticket question map weather winter map map winter road ticket map market. coffee. answer window. window coffee. road evening winter book city. question sea sea map window winter sea city market morning sea morning sea. window. question map evening morning question question question road book market window answer market lamp ticket question coffee market. weather lamp. question ticket coffee winter weather city map. coffee sea sea market question map window city weather. weather city evening. train train window ticket book road market winter weather ticket map. map evening market sea sea ticket window lamp train. window. sea train answer morning city winterq",
+    "likes": 0,
+    "comments": 15,
+    "postedAt": "2026-12-29T14:02:16.000Z",
+    "thumbnailUrl": null
+   },
+   {
+    "id": "1p64yg9",
+    "url": "https://www.reddit.com/r/ExampleTown/comments/1p64yg9/an_example_post/",
+    "author": {
+     "handle": "example_8"
+    },
+    "title": "window weather city lamp morning road bookw",
+    "subreddit": "ExampleTown",
+    "text": "weather. book coffee weather. market market. question road morning. train market. road lamp coffee. train answer weather lamp. question window lamp weather weather evening market train road lamp weather lamp market. winter. book question window book train city evening road evening question. morning road weather lamp window city coffee market answer map answer map sea coffee city sea coffee city window city train evening evening coffee lamp ticket evening evening morning weather ticket window lamp coffee morning. city ticket ticket city evening answer evening city book ticket weather ticket book answer morning evening. train train evening map winter question ticket map book evening question sea morning. road ticket question evening morning window morning book road train city coffee ticket lamp coffee winter city morning ticket winter. sea lamp winter road question lamp market. answer coffee question weather train lamp evening city map coffee morning book road lamp train map evening sea…",
+    "likes": 9,
+    "comments": 49,
+    "postedAt": "2026-12-29T10:45:16.000Z",
+    "thumbnailUrl": null
+   },
+   {
+    "id": "13qar54",
+    "url": "https://www.reddit.com/r/ExampleTown/comments/13qar54/an_example_post/",
+    "author": {
+     "handle": "example_9"
+    },
+    "title": "coffee market cc",
+    "subreddit": "ExampleTown",
+    "text": "city weather answer winter map ticket road question weather. market answer evening winter coffee. ticket answer. question window train answer market lamp winter window window train evening answer coffee road market moc",
+    "likes": 20,
+    "comments": 62,
+    "postedAt": "2026-12-28T08:49:04.000Z",
+    "thumbnailUrl": null
+   },
+   {
+    "id": "1sf97ez",
+    "url": "https://www.reddit.com/r/ExampleTown/comments/1sf97ez/an_example_post/",
+    "author": {
+     "handle": "example_10"
+    },
+    "title": "market evening. train winter market mornm",
+    "subreddit": "ExampleTown",
+    "text": "road map book. book ticket weather coffee sea book answer. market window. evening ticket morning weather coffee ticket road train weather weather evening road evening weather city book question coffee road winter sea market weather. road lamp book winter answer map book evening book ticket map answer market answer weather lamp city morning city lamp answer ticket market coffee coffee winter road winter train city market map sea weather map question city window window window train road lamp question window city. winter evening map coffee weather window evening. winter train sea map coffee market book weather. question map road morning road city window map question city sea market weather market window winter. coffee weather lamp map evening question evening morning city weather train book city. question coffee evening morning road answer city question city book coffee coffee ticket weather lamp book evening winter. window. train lamp. train ticket city evening ticket market lamp weathe…",
+    "likes": 21,
+    "comments": 37,
+    "postedAt": "2026-12-24T08:11:13.000Z",
+    "thumbnailUrl": null
+   },
+   {
+    "id": "1s3l2i6",
+    "url": "https://www.reddit.com/r/ExampleTown/comments/1s3l2i6/an_example_post/",
+    "author": {
+     "handle": "example_11"
+    },
+    "title": "window coffee windw",
+    "subreddit": "ExampleTown",
+    "text": "question ticket book book city train road winter book train train. window market question winter. ticket winter sea question. question weather map road city answer morning market evening winter weather coffee. road book lamp weather. train map map. evening market map window evening morning city coffee map book weather morning window. market answer answer answer market coffee question ticket weather window answer window city morning map market. sea sea market sea weather market lamp book window road coffee window lamp lamp road lamp city train question lamp winter weather city morning morning. qq",
+    "likes": 12,
+    "comments": 23,
+    "postedAt": "2026-12-22T21:18:43.000Z",
+    "thumbnailUrl": null
+   },
+   {
+    "id": "1nmjamc",
+    "url": "https://www.reddit.com/r/ExampleTown/comments/1nmjamc/an_example_post/",
+    "author": {
+     "handle": "example_12"
+    },
+    "title": "city answer lamp train weather road quc",
+    "subreddit": "ExampleTown",
+    "text": "market map evening coffee question train sea window. winter coffee evening. evening coffee sea evening map lamp lamp window morning weather winter lamp lamp ticket city. answer city train weather. sea winter lamp ticket window ticket question. question weather window ticket morning coffee ticket map answer road answer road window lamp window ticket window window train market evening market weather lamp weather morning weather train sea window train evening window evening. road window map market answer city book. evening road map weather. morning market city market book map sea winter road morning cim",
+    "likes": 2,
+    "comments": 34,
+    "postedAt": "2026-12-22T11:24:11.000Z",
+    "thumbnailUrl": null
+   },
+   {
+    "id": "1qgbgc3",
+    "url": "https://www.reddit.com/r/ExampleTown/comments/1qgbgc3/an_example_post/",
+    "author": {
+     "handle": "example_13"
+    },
+    "title": "morning winter. city. book book. lamp question. morning road tickm",
+    "subreddit": "ExampleTown",
+    "text": "question morning lamp ticket. weather coffee coffee. sea coffee map city question morning train winter city coffee sea map question morning train evening road sea morning. coffee morning book city evening. question lamp lamp. lamp morning morning map coffee book. question weather map morning evening evening city market book lamp market book city window ticket question evening lamp market evening. answer question road morning city road ticket answer map train window coffee train. sea book city city book ticket. lamp winter city weather map question coffee coffee city evening book coffee map morning evening weather train. sea eveq",
+    "likes": 3,
+    "comments": 48,
+    "postedAt": "2026-12-21T00:32:57.000Z",
+    "thumbnailUrl": null
+   },
+   {
+    "id": "1wqpocy",
+    "url": "https://www.reddit.com/r/ExampleTown/comments/1wqpocy/an_example_post/",
+    "author": {
+     "handle": "example_14"
+    },
+    "title": "map book map lamp road. map winter. answer sea. winter m",
+    "subreddit": "ExampleTown",
+    "text": "answer. road sea road weather. morning lamp window book. lamp answer question question question sea market. morning train winter lamp road city map morning. market winter question. window lamp. market ticket road book book weather question winter. answer ticket coffee road market answer lamp ticket winter coffee answer weather city map coffee question ticket city morning city train evening sea train sea city city evening road road coffee window evening window. morning train road market market weather train evening ticket road train question answer weatha",
+    "likes": 7,
+    "comments": 62,
+    "postedAt": "2026-12-18T03:49:08.000Z",
+    "thumbnailUrl": null
+   },
+   {
+    "id": "1rjpc35",
+    "url": "https://www.reddit.com/r/ExampleTown/comments/1rjpc35/an_example_post/",
+    "author": {
+     "handle": "example_15"
+    },
+    "title": "evening window question market question. answer evening. city train weather map. we",
+    "subreddit": "ExampleTown",
+    "text": "road book lamp morning sea sea weather. coffee winter market. morning book map window. answer lamp market question answer morning answer. winter weather market coffee sea. sea window coffee market evening ticket evening lamp city coffee lamp answer window city morning answer winter city question train. map morning lamp road lamp answer. train road lamp map ticket road answer sea weather sea weather morning lamp evening market market. answer weather weather weather answer weather morning answer ticket road answer morning map weather answer. answer weather coffee road question coffee answer sea winter lamp map question sea weather evening question city road coffee window book question book book question city winter question morning answer weather. weather. morning question. morning morning city. weather ticket question ticket lamp winter book sea coffee lamp. weather city map market train question. map coffee lamp evening weather lamp question. book morning. answer morning market train …",
+    "likes": 74,
+    "comments": 402,
+    "postedAt": "2026-12-17T15:25:15.000Z",
+    "thumbnailUrl": "https://p16.example.org/thumb.jpeg"
+   },
+   {
+    "id": "1aszq5q",
+    "url": "https://www.reddit.com/r/ExampleTown/comments/1aszq5q/an_example_post/",
+    "author": {
+     "handle": "example_16"
+    },
+    "title": "window ticket w",
+    "subreddit": "ExampleTown",
+    "text": "answer. evening winter window book coffee window window winter road train city sea weather road train ticket question answer map answer sea answer morning morning ticket weather window sea morning train road market market answer map answer weather winter morning morning road window answer. city sea winter question winter coffee. window train question book map market question ticket coffee morning. question window map sea map map book coffee. coffee window question morning train. sea. book sea sea map. winter train lamp question map market lamp ticket sea morning coffee train question. train road. map window weather. map ticket winter a",
+    "likes": 2,
+    "comments": 27,
+    "postedAt": "2026-12-16T15:05:03.000Z",
+    "thumbnailUrl": null
+   },
+   {
+    "id": "1zyh5jx",
+    "url": "https://www.reddit.com/r/ExampleTown/comments/1zyh5jx/an_example_post/",
+    "author": {
+     "handle": "example_17"
+    },
+    "title": "winter weather train marketw",
+    "subreddit": "ExampleTown",
+    "text": "lamp morning evening. road weather. road train market train winter ticket coffee market coffee train weather sea road sea lamp window market city ticket sea coffee. question winter coffee answer ml",
+    "likes": 3,
+    "comments": 11,
+    "postedAt": "2026-12-15T06:07:40.000Z",
+    "thumbnailUrl": null
+   },
+   {
+    "id": "1egcrhz",
+    "url": "https://www.reddit.com/r/ExampleTown/comments/1egcrhz/an_example_post/",
+    "author": {
+     "handle": "example_18"
+    },
+    "title": "weather ticket answer. city lamp train map map train. ticket evening. road winter book lamp book train map. road ticket sea map coffee cow",
+    "subreddit": "ExampleTown",
+    "text": "map city answer coffee sea train city market coffee city road coffee ticket morning. question train window lamp weather winter road sea road winter city lamp. evening question coffee market question city question lamp map. evening morning market. evening coffee question. book road winter sea. city. winter evening city market question lamp train city window evening. market train city. book sea ticket window. evening. train window market road evening. book answer. map book. ticket market. city window coffee coffee city road winter. window road road market ticket. question winter winter lamp map book window evenm",
+    "likes": 0,
+    "comments": 41,
+    "postedAt": "2026-12-10T15:57:14.000Z",
+    "thumbnailUrl": null
+   },
+   {
+    "id": "1t1dgm6",
+    "url": "https://www.reddit.com/r/ExampleTown/comments/1t1dgm6/an_example_post/",
+    "author": {
+     "handle": "example_19"
+    },
+    "title": "sea city map winter ms",
+    "subreddit": "ExampleTown",
+    "text": "morning answer morning city answer ticket weather weather winter lamp answer road map lamp sea map city market book answer question question morning answer window train book weather. book. city sea evening window coffee sea road answer lam",
+    "likes": 1,
+    "comments": 16,
+    "postedAt": "2026-12-10T02:43:26.000Z",
+    "thumbnailUrl": null
+   },
+   {
+    "id": "1o4yccj",
+    "url": "https://www.reddit.com/r/ExampleTown/comments/1o4yccj/an_example_post/",
+    "author": {
+     "handle": "example_20"
+    },
+    "title": "morning market winter weather.m",
+    "subreddit": "ExampleTown",
+    "text": "evening map window map. answer weather sea window. morning sea city weather ticket morning question sea winter question train market window lamp lamp question book winter answer morning. sea answer winter train map ticket answer. sea winter ticket sea morning lamp evening weather. lamp question city evening ticket evening book evening morning answer winter question coffee window lamp answer ticket. weather city morning sea coffee city lamp morning coffee morning sea window train lamp. road window. answer map coffee window. map market. map. city answer window train train weather book. window question. sea evening window ticket market answer sea. winter ticket map train. book train. window. train train train lamp weather weather. train sea book answer lamp. book ticket map answer. coffee winter road answer coffee window window question weather train window morning ticket weather. morning. road market road answer map train. train morning evening coffee map map market book city winter win…",
+    "likes": 15,
+    "comments": 93,
+    "postedAt": "2026-12-06T16:10:45.000Z",
+    "thumbnailUrl": "https://p16.example.org/thumb.jpeg"
+   },
+   {
+    "id": "1bdu5c8",
+    "url": "https://www.reddit.com/r/ExampleTown/comments/1bdu5c8/an_example_post/",
+    "author": {
+     "handle": "example_21"
+    },
+    "title": "eveninge",
+    "subreddit": "ExampleTown",
+    "text": "morning. city city. city market train market morning city market ticket coffee winter evening evening window window window morning weather. weather road road lamp weather train. window map train evening road question road evening. sea lamp answer weather. market. train map train road market weather coffee ticket market lamp coffee lamp weather evening book winter answer city. weather question answer. city road evening. answer answer evening bom",
+    "likes": 0,
+    "comments": 17,
+    "postedAt": "2026-12-05T03:50:31.000Z",
+    "thumbnailUrl": null
+   },
+   {
+    "id": "1fmsb2n",
+    "url": "https://www.reddit.com/r/ExampleTown/comments/1fmsb2n/an_example_post/",
+    "author": {
+     "handle": "example_22"
+    },
+    "title": "market city ticket window road train weather ticket book book lamp city weather. train cofm",
+    "subreddit": "ExampleTown",
+    "text": "road lamp. road road coffee winter window sea map evening morning book evening map train. city. train answer weather road book lamp book. winter. market road city. lamp. coffee question book sea book evening book morning weather train morning city winter weather. morning city winter evening. winter. evening book ticket evening sea winter answer road winter morning. ticket city window train. winter map coffee. map evening question. winter book window winter market city coffee coffee answer question book weather road market coffee lamp train morning. book. winter winter winter train train winter map answer. book weather book weather sea winter morning city sea coffee window answer market ticket map sea city sea tr",
+    "likes": 0,
+    "comments": 54,
+    "postedAt": "2026-12-03T10:03:48.000Z",
+    "thumbnailUrl": null
+   },
+   {
+    "id": "1g1im9z",
+    "url": "https://www.reddit.com/r/ExampleTown/comments/1g1im9z/an_example_post/",
+    "author": {
+     "handle": "example_23"
+    },
+    "title": "ticket evening lamp. bookt",
+    "subreddit": "ExampleTown",
+    "text": "ticket. morning window map window question train sea book sea ticket window road market winter answer weather answer book answer city road train morning city question winter coffee train evening. coffee ticket winter answer question ticket winter book evening lamp train train lamp book map market weather ticket sea. weather road weather book city. evening. road coffee road answer winter answer. road sea. market sea answer winter market ticket weather rt",
+    "likes": 1,
+    "comments": 5,
+    "postedAt": "2026-12-01T22:23:46.000Z",
+    "thumbnailUrl": null
+   }
+  ]
+ }
+}

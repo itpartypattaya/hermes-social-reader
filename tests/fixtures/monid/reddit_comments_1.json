@@ -1,0 +1,293 @@
+{
+ "runId": "01EXAMPLERUN0000000000000A",
+ "provider": "sft",
+ "endpoint": "/free/reddit/comments",
+ "tenantId": "main",
+ "status": "COMPLETED",
+ "outcome": "SUCCEEDED",
+ "outputSizeBytes": 15994,
+ "providerResponse": {
+  "httpStatus": 200
+ },
+ "price": {
+  "type": "PER_CALL",
+  "amount": {
+   "value": 0,
+   "currency": "USD"
+  }
+ },
+ "cost": {
+  "value": 0,
+  "currency": "USD"
+ },
+ "billing": {
+  "reportedCost": {
+   "currency": "USD",
+   "value": 0,
+   "unit": "MICRO_DOLLAR"
+  }
+ },
+ "resultCount": 1,
+ "billedUnits": 1,
+ "createdAt": "2026-12-31T20:40:46.252Z",
+ "completedAt": "2026-12-31T20:40:52.267Z",
+ "hints": {
+  "retrieve the response later": "curl example"
+ },
+ "output": {
+  "postId": "1l7aupv",
+  "comments": [
+   {
+    "id": "1e2txlaeykwfj",
+    "author": "example_60",
+    "text": "lamp ticket city ticket sea city city window weather map coffee book book ticket market coffee map market sea evening ticket weather coffee city map weather ticket ticket book train market coffee book lamp window. evening sea sea winter ticket winter lamp road morning city ticket question city market evening market morning coffee winter lamp ticket. morning lamp book evening ticket window question weather ticket city ticket train book coffee city ticket. coffee morning train question question morning question question winter lamp. map weather evening. window market weather. answer window. city winter lamp map. weather. map question evening train map answer ticket sea sea sea road lamp evening map weather map lamp lamp evening evening train morning train question weather weather ticket. winter weather train map market winter city road city train answer morning evening train sea morning ticket answer ticket morning. ticket city road l",
+    "likes": 31,
+    "replies": 1,
+    "postedAt": "2026-12-30T20:36:05.000Z",
+    "parentId": null,
+    "depth": 0
+   },
+   {
+    "id": "1crrgu0o61riz",
+    "author": "example_48",
+    "text": "sea question winter morning. winter window question. train road market road evening window weather lamp evening sea morning city map. sea morning. ticket answer city answer city weather coffee evening question ticket road train market weather weather answer winter answer. sea window. winter winter city lamp city lamp ticket book sea road. train market. winter. window road market window question map answer morning answer ticket morning sea weather. morning city. lamp winter market window book. window market city ticket question. answer lamp coffee. evening evening morning train question ticket window winter window ticket sea lamp book train. lamp answer map window city coffee lamp city road window winter evening city weather morning map book question market lamp coffee answer market map evening road answer morning question book evening lamp window lamp window lamp window city sea sea answer morning window weather answer morning city window train road ticket train map train city ticket …",
+    "likes": 12,
+    "replies": 1,
+    "postedAt": "2026-12-30T21:46:12.000Z",
+    "parentId": "1e2txlaeykwfj",
+    "depth": 1
+   },
+   {
+    "id": "10og4hvs9mdcu",
+    "author": "example_61",
+    "text": "train lamp lamp morning sea morning ticket map city coffee city evening evening window road mornt",
+    "likes": 4,
+    "replies": 0,
+    "postedAt": "2026-12-31T12:06:25.000Z",
+    "parentId": "1crrgu0o61riz",
+    "depth": 2
+   },
+   {
+    "id": "1ttgkkgw3bs8y",
+    "author": "example_1",
+    "text": "road answer coffee ticket question answer map ticket map. winter book. window winter ticket train morning map city. answerr",
+    "likes": 14,
+    "replies": 1,
+    "postedAt": "2026-12-30T20:44:31.000Z",
+    "parentId": null,
+    "depth": 0
+   },
+   {
+    "id": "1t6dpd0lhuf9t",
+    "author": "example_48",
+    "text": "sea ticket coffee lamp morning sea answer evening book lamp. road. lamp map city evening map city question train lamp market book window map coffee weather. coffee market question weather coffee. winter road map city. window lamp sea lamp map weather question ticket market book book. road sea lamp answer ticket. weather train sea map. city evening ticket lamp ticket market morning map road lamp weather road road ms",
+    "likes": 5,
+    "replies": 1,
+    "postedAt": "2026-12-30T21:47:36.000Z",
+    "parentId": "1ttgkkgw3bs8y",
+    "depth": 1
+   },
+   {
+    "id": "113kbro0ladkq",
+    "author": "example_1",
+    "text": "train ticket ticket road answer coffee city market. road. evening book evening sea road evening morning city book ticket market coffet",
+    "likes": 6,
+    "replies": 0,
+    "postedAt": "2026-12-30T22:01:22.000Z",
+    "parentId": "1t6dpd0lhuf9t",
+    "depth": 2
+   },
+   {
+    "id": "1o87eqrg4tqx9",
+    "author": "example_62",
+    "text": "city answer. coffee weather answer lamp ticket city ticket ticket city book question window city. sea book weather. market train winter booc",
+    "likes": 14,
+    "replies": 3,
+    "postedAt": "2026-12-30T20:45:17.000Z",
+    "parentId": null,
+    "depth": 0
+   },
+   {
+    "id": "1qvkpl4vqobnp",
+    "author": "example_48",
+    "text": "question road road coffee window book winter winter map evening map sea city weather. ticket morning coffee. city book sea weather coffee map winter. train book window map evening window weather morning coffee winter. coffee lamp book evening train book map road question road. coffee answer winter answer. market sea morning train winter coffee window answer weather evening window moq",
+    "likes": 2,
+    "replies": 0,
+    "postedAt": "2026-12-30T21:52:09.000Z",
+    "parentId": "1o87eqrg4tqx9",
+    "depth": 1
+   },
+   {
+    "id": "1prx9ny2nyq7f",
+    "author": "example_63",
+    "text": "coffee market weather lamp market evening. weather. morning. map question coffee. train map evening train ticket weather evening market sea city coffee window weather book train map lamp window city morning coffee answer market train answer question. lamp. book morning answer answer sea ticket. sea answer weather sea market map train. weather road ticket. city book sea sea book quc",
+    "likes": 9,
+    "replies": 0,
+    "postedAt": "2026-12-31T01:59:50.000Z",
+    "parentId": "1o87eqrg4tqx9",
+    "depth": 1
+   },
+   {
+    "id": "1135vlyvfxf5y",
+    "author": "example_64",
+    "text": "window sea. sea market sea market answer weather morning ticket evening market. book market. train winter. train coffee coffee map. book question coffee road book coffee ticket evening coffee train road winter question sea answer map weather morning evening evening road lamp book road morning ticket sea sea weather road train winter. question road. market question road window. market evening city market window market window evening book coffee question. lamp sea winter window window window coffee city morning morning window evening morning weather ticket window train market sea question lamp book weather book weather book coffee weather book sea weather city morning evening. coffee market lamp train sea sea sea city book morning question evening weather window. evening map book morning weather weather city weather morning coffee. ticket window sea window. morning market lamp answer road ticket train city lamp morning market answer market map winter weather question answer map sea coff…",
+    "likes": 4,
+    "replies": 0,
+    "postedAt": "2026-12-31T03:25:44.000Z",
+    "parentId": "1o87eqrg4tqx9",
+    "depth": 1
+   },
+   {
+    "id": "1i3agu369f8ui",
+    "author": "example_65",
+    "text": "book market road answer question sea road road weather morning. weather answer weather morning evening window lamp morning city train book window train coffee city ticket. map city ticket book answer. weather sea. winter lamp ticket window. book window answer book window winter sea train book question sea. book sea market city book city. map road sea market train coffee city morning book city question map winter question window book train train question lamp morning map morning question city morning sea weather coffee sea question morning road sea lamp morning city weather coffee lamp. train. winter coffee coffee market window sea morning lamp. answer. lamp city. market weather ticket sea b",
+    "likes": 7,
+    "replies": 1,
+    "postedAt": "2026-12-30T21:59:08.000Z",
+    "parentId": null,
+    "depth": 0
+   },
+   {
+    "id": "118y8dqzz07fj",
+    "author": "example_48",
+    "text": "map book sea evening evening train lamp. book question road lamp. answer map winter book market. weather evening train coffee train city market train road coffee road winter ticket answer. winter lamp weather road coffee answer train answer road evening train. question book evening train weather weather train book. winter train answer window coffee evening. coffee. city ticket train ticket sea morning city. sea lamp road ticket city morning book lamp market morning map coffee weather map train winter lamp. answer. evening coffee sea weather question morning city city map winter market train book market. market. city evening window lamp map morning lamp weather train market city map city winter answer ticket winter lamp morning evening weather question. evening coffee coffee sea weather coffee answer. train morning answer train answer answer question morning city lamp market morning answer market train map morning city book book ticket lamp sea road. book sea window window book road mo…",
+    "likes": 8,
+    "replies": 0,
+    "postedAt": "2026-12-30T22:22:14.000Z",
+    "parentId": "1i3agu369f8ui",
+    "depth": 1
+   },
+   {
+    "id": "1fcb7dpw0wxlo",
+    "author": "example_66",
+    "text": "weather train window train question window evening. winter qw",
+    "likes": 3,
+    "replies": 1,
+    "postedAt": "2026-12-30T21:36:33.000Z",
+    "parentId": null,
+    "depth": 0
+   },
+   {
+    "id": "17icvb454zr3f",
+    "author": "example_48",
+    "text": "road window answer city book morning ticket winter weather market train sea sea. road answer coffee morning train answer ticket sea morning question coffee city lamp ticket city answer question evening. evening. winter lamp map. sea weather market. evening road ticket. window question sea road window map road answer coffee window market train question. weather. coffee question winter answer. book. morning market ticket winter city map weather sea road weather road window morning city window window ticket question. ticket weather map train winter map lamp sea evening winter answer coffee lamp. ticket train ticket window map question morning coffee map morning train train question window weather window. train city question. window sea map sea evening ticket city winter lamp city coffee bookr",
+    "likes": 1,
+    "replies": 0,
+    "postedAt": "2026-12-30T22:08:58.000Z",
+    "parentId": "1fcb7dpw0wxlo",
+    "depth": 1
+   },
+   {
+    "id": "1q0xa9cy5chss",
+    "author": "example_67",
+    "text": "question window lamp. book map map. city city q",
+    "likes": 3,
+    "replies": 1,
+    "postedAt": "2026-12-31T01:26:34.000Z",
+    "parentId": null,
+    "depth": 0
+   },
+   {
+    "id": "1dvwbqgjdgykd",
+    "author": "example_48",
+    "text": "cofc",
+    "likes": 1,
+    "replies": 0,
+    "postedAt": "2026-12-31T06:24:54.000Z",
+    "parentId": "1q0xa9cy5chss",
+    "depth": 1
+   },
+   {
+    "id": "15e6idbrlicsx",
+    "author": "example_68",
+    "text": "sea evening. market weather window answer train market train evening train answs",
+    "likes": 5,
+    "replies": 1,
+    "postedAt": "2026-12-30T23:23:58.000Z",
+    "parentId": null,
+    "depth": 0
+   },
+   {
+    "id": "1jelvug90f2ex",
+    "author": "example_48",
+    "text": "question winq",
+    "likes": 3,
+    "replies": 0,
+    "postedAt": "2026-12-30T23:24:56.000Z",
+    "parentId": "15e6idbrlicsx",
+    "depth": 1
+   },
+   {
+    "id": "1ad7olv3ohrcu",
+    "author": "example_69",
+    "text": "road evening answer window map morning ticket train lamp sea weather. morning evening. train answer book. market road evening lamp answer market answer morning. road lamp question answer answer road ticket sea lamp quer",
+    "likes": 2,
+    "replies": 0,
+    "postedAt": "2026-12-30T22:57:52.000Z",
+    "parentId": null,
+    "depth": 0
+   },
+   {
+    "id": "154lbuaiosfmb",
+    "author": "example_70",
+    "text": "winter road morning market evening ticket window lamp market coffee answer book. coffee train answer answer sea. sea winter ticket answer road. market window coffee map. book question. answer morning book evening train question. ticket. ticket window ticket market book window weather market coffee city evening lamp winter book map winter. city sea sea. morning winter answer answer book book. train evening road. city question question coffee book sea coffee answer question window answer road morning window ticket question lamp train question weather sea map market train lamp sea weather city sea weather train evening. market book answer question train. ticket city road lamp sea sea book winter question morning. morning coffee. lamp ticket. window sea map question morning sea train road map lamp sea market. evening. city road map book winter evening window market lamp window answer road window window ticket window book market city train road evening. window road evening market weather w…",
+    "likes": 5,
+    "replies": 0,
+    "postedAt": "2026-12-31T00:40:23.000Z",
+    "parentId": null,
+    "depth": 0
+   },
+   {
+    "id": "1jub5xlyk44ar",
+    "author": "example_63",
+    "text": "coffee. ticket. train evening. question market train sea coffee evening ticket morning road answer city. winter road map coffee weather market road lamp. market train book train sea city evening evening map train weather morning window market market winter morning book lamp question answer winter ticket market coffee ticket market train map ticket. book. ticket morning answer city ticket sea city book question question morning coffee city. map map morning road ticket market evening market ticket train window evening city market winter winter question train sea train lamp book morning market sea weather window train weather map weather train morning map market evening. lamp window train question coffee. ticket weather city. winter book. train. answer city book train road book morning lamp sea train road ticket morning weather coffee map weac",
+    "likes": 3,
+    "replies": 0,
+    "postedAt": "2026-12-31T02:12:03.000Z",
+    "parentId": null,
+    "depth": 0
+   },
+   {
+    "id": "15shwlmvmldq1",
+    "author": "example_71",
+    "text": "weather sea morning market coffee. market ticket question answer morning evening weather question book weather answer ticket map map answer map. book road morning road road train book city answer city sea morning market answer sea coffee winter train road winter morning coffee. map answer lamp morning window. weather question. coffee evening map train answer book map lamp. city evening road winter book. lamp. ticket evening weather. sea market. answer window morning road road. answer train evening winter book sea road sea window question evening morning book ticket window train winter. coffee. map answer window. weather map train winter road answer ticket morning train coffee answer. train answer evening market lamp lamp winter sea answer evening train city winter winter road city answer lamp train map lamp winter market lamp coffee book weather road window answer road book book morning sea answer answer ticket map coffee market question. train road city evening winter question map. c…",
+    "likes": 3,
+    "replies": 0,
+    "postedAt": "2026-12-31T12:31:51.000Z",
+    "parentId": null,
+    "depth": 0
+   },
+   {
+    "id": "17w4urxhx05sc",
+    "author": "example_72",
+    "text": "sea ticket morning coffee lamp weather answer road. map lamp ticket sea road sea map morning ticket. morning coffee question winter train. winter question question train sea market market. ticket. window coffee map coffee ticket book window weather. book weather book weather.s",
+    "likes": 1,
+    "replies": 1,
+    "postedAt": "2026-12-30T21:05:12.000Z",
+    "parentId": null,
+    "depth": 0
+   },
+   {
+    "id": "1kdioowtb3v9d",
+    "author": "example_48",
+    "text": "map question coffee winter answer window ticket coffee ticket. city. coffee answer lamp market. sea city road question answer city train question map road. ticket answer lamp winter question book book coffee. road market question road. map lamp train lamp city ticket morning map morning. evening market book winter city sea. morning lamp morning book city market lamp train. answer morning market ticket city road. roadm",
+    "likes": 3,
+    "replies": 0,
+    "postedAt": "2026-12-30T21:57:48.000Z",
+    "parentId": "17w4urxhx05sc",
+    "depth": 1
+   },
+   {
+    "id": "1y3cdni9os0ij",
+    "author": "example_73",
+    "text": "lamp ticket city ticket lamp lamp sea market sea ticket ticket l",
+    "likes": 2,
+    "replies": 0,
+    "postedAt": "2026-12-31T14:16:01.000Z",
+    "parentId": null,
+    "depth": 0
+   }
+  ],
+  "nextCursor": "P7xChUO4_QAiENC7dD3viupoIA6yiuafrzLBPvNITUlib8PvUUj_aay9axSHCp9oGaS372nYAV0HaFQI7Mt9MPNH7LITMWeLLxyppZywlKoRx-BwY3TwBmkObpzVvJLhYhZvmNaJaEJMofuZ2RKpeb0xBDbPXb03q581ZgJAXazHXq1PLZDxZ4fWPmvj2M2UMZa0k37ia2hIUxs1UC4VgmdKlE9tRycWAqE6MzgSSfvfJepIKKH3bCreCcBfI71UIh1tLF4fwtjNjeQQj35eS6GokeCosIbK18v1U47vlGxv85VnTxvbHc7x4F9TsAWT2xGJtFB4wEfNdzZC8GWNM8114ha1e2X9l6osCMZB3-_CqX94fLm4eF3uY_fHPrrOMzDnbgwtfKuBQIhBatuBTV355_rS9iQhwnJxd1x8zJQ7NfDTy0XYMHAqkRPxB0XBiTqy1yMOSpjUq3XMV7xSOO0YGJcHc9jGsv3-hrROuvcLXFr_Ne_jelZd4FYbE034I8RvDPC1I3Mqm6FRph16BOYz8AJTrlV2une0J6AQPFqJJ_hm4hXi6pOcBvkxjsGFm8_rhbYh8_WY6yxn_PGeKc8-0OrpVRhi2PvymkldpwPyD0IFWdQnDZBOaBTvsAu2CsKYUiHpbghNyD5Y8ezhOKhC0mS8gzFvZYUovK1EvOuROhAo2aFvPBedDbDqoiEBmSyyI0-4hrMHgw1ecY5Lsjf-fRuNWn4jHyVLSA3Bke35vuj8wwaF3WE6Ke5Oga_vnmog_SmD39JEeQBigrLyi76gm03g34SzRvdC-3--vB-QzfRZe7XPpBJJAJBQrMBaFm5k-gpB9FX1"
+ }
+}

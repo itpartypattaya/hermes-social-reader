@@ -6,17 +6,17 @@
 
 A plugin for [Hermes Agent](https://github.com/NousResearch/hermes-agent) that lets your agent read what people
 say in public: posts on X, Reddit threads and subreddits, Hacker News discussions, Habr articles with their
-comments, Bluesky posts, public Telegram channels, comments on their posts and public Telegram groups, App Store reviews, public LinkedIn posts, YouTube search results and comments on a YouTube video.
+comments, Bluesky posts, public Telegram channels, comments on their posts and public Telegram groups, App Store reviews, public LinkedIn posts, YouTube search results and comments on a YouTube video. With a free key of your own it also reads TikTok, searches Reddit and gets the words spoken in YouTube and TikTok videos.
 
-You do not need an account, an API key or a paid data service for any of these sources, and the agent does not
-open a browser or sign in anywhere. You ask in plain words; the agent reads the posts, summarizes or quotes
+You do not need an account, an API key or a paid data service for the first group, and the agent does not
+open a browser or sign in anywhere. The second group needs a [free Monid key](#the-optional-monid-key). You ask in plain words; the agent reads the posts, summarizes or quotes
 them, and links to every post it quotes.
 
 ## What you can ask
 
-> **Reddit does not work for now (December 30, 2026).** The public archive the plugin reads Reddit from, Arctic Shift,
+> **Without a Monid key Reddit does not work for now (January 1, 2027).** The public archive the plugin reads Reddit from, Arctic Shift,
 > is down, and [its author](https://github.com/ArthurHeitmann/arctic_shift/issues/99) has not said when it will be back.
-> The other sources are not affected.
+> With a [free Monid key](#the-optional-monid-key) Reddit is read through Monid. The other sources are not affected.
 
 | Source | Ask your agent, for example | What comes back |
 |---|---|---|
@@ -29,6 +29,9 @@ them, and links to every post it quotes.
 | App Store | "Read the latest reviews of [app name or App Store link] in the Thai App Store. What do users complain about most?" | user reviews, newest or most helpful, for the country you name; apps found by name |
 | LinkedIn | "What does this LinkedIn post say: [link]?" | the post and the comments its public page shows |
 | YouTube | "Find recent YouTube videos about Hermes Agent" · "What do people say in the comments of this video: [link]?" | a list of videos with title, channel and an approximate date; one video's comments with their replies |
+| Reddit search (Monid key) | "What have people written on Reddit about visa runs this month?" | posts with your words from all of Reddit, for a day, a week, a month, a year or all time |
+| TikTok (Monid key) | "Find TikToks about Pattaya with the most likes" · "What has @[name] posted on TikTok?" · "What do people say under this TikTok: [link]?" | videos with captions and counts; an account's latest videos; one video with up to 20 comments |
+| Transcripts (Monid key) | "What is this YouTube video about: [link]?" · "What do they say in this TikTok: [link]?" | the words spoken in the video, as text |
 
 You can also say how many results, reviews, replies or comments you want (on LinkedIn you get what its public
 page shows), a time window for Hacker News ("since 1 November") and the App Store country. Without a country,
@@ -40,14 +43,14 @@ command itself.
 - **No signing in, no private content.** It reads only what anyone can see without an account. Private and
   members-only posts are out of reach.
 - **Read only.** It cannot post, reply, like or send messages anywhere.
-- **No searching X, Reddit or Bluesky.** On X you give it a link to a post or a thread; it cannot search X or
+- **No searching X or Bluesky, and Reddit only with a Monid key.** On X you give it a link to a post or a thread; it cannot search X or
   read all the posts on someone's profile. On Reddit it reads a thread by its link or the latest posts of a
-  subreddit (a Reddit community), but cannot search. On Bluesky it reads a post or an author's latest posts,
+  subreddit (a Reddit community). On Bluesky it reads a post or an author's latest posts,
   but cannot search.
 - **Reddit share links are refused.** Links that look like `reddit.com/r/.../s/...` (what the "Share" button in
   the Reddit app gives you) do not work. Open such a link in a browser and copy the full address with
   `/comments/` in it from the address bar.
-- **Reddit comes from an archive, not from live Reddit.** An archive here is a public service that keeps copies
+- **Without a Monid key Reddit comes from an archive, not from live Reddit.** An archive here is a public service that keeps copies
   of Reddit threads. Its copy can lag behind the real thread: new comments may be missing, scores may be
   older, and removed or deleted comments are marked as such. The answer says how old the copy is. A
   subreddit's list is about a day behind Reddit, and posts the archive marks as removed are left out, so on
@@ -91,7 +94,7 @@ command itself.
   marked as partial and the agent tells you the comments are a sample.
 - **Only part of the comments, sometimes.** LinkedIn's public page shows only some comments. X can stop
   returning replies or a thread early; the agent says when that happened.
-- **YouTube: search and comments, no transcripts.** Search gives a list of videos; for one video the agent
+- **YouTube: search and comments; transcripts only with a Monid key.** Search gives a list of videos; for one video the agent
   reads up to 100 comments in all, replies included, and the start of the video's description. About each
   commenter it gets the @handle YouTube shows, with no channel ID, link or picture. Dates are approximate
   ("3 weeks ago"), likes are rounded by YouTube ("1.2K"), and YouTube does not say how many comments there are in
@@ -100,10 +103,10 @@ command itself.
   program [yt-dlp](https://github.com/yt-dlp/yt-dlp) (2025.11.12 or newer for comments) installed on the machine
   where Hermes runs and on `PATH` (the list of folders where the system looks for programs); everything else works
   without it.
-- **Not supported at all:** LinkedIn profiles, Instagram, TikTok, RedNote (Xiaohongshu), search inside a Telegram group, Habr search. When you ask for one
+- **Not supported at all:** LinkedIn profiles, Instagram, RedNote (Xiaohongshu), search inside a Telegram group, Habr search. When you ask for one
   of these, the agent says plainly that this plugin cannot do it, instead of looking for a workaround.
 - **Very long texts are shortened.** A post or X article longer than 8000 characters (a Habr article longer than
-  60 000, a comment longer than 6000) is cut, with a marker saying so; a very long article is not read whole.
+  60 000, a transcript longer than 100 000, a comment longer than 6000) is cut, with a marker saying so; a very long article is not read whole.
 
 ## Install
 
@@ -124,7 +127,36 @@ https://github.com/itpartypattaya/hermes-social-reader --ref <commit>`. Here `<c
 That is all; there is nothing to set up. To try it, ask your agent: "Find three Hacker News posts about
 community events and give me the links."
 
+## The optional Monid key
+
+[Monid](https://monid.ai) is a third-party service (USA) that reads social sites for programs and has free tools. The plugin
+works without it. With your own free key you get TikTok, Reddit search and transcripts, and `reddit read` and `reddit list`
+go to Monid when the archive fails or has nothing.
+
+1. Make an account at monid.ai. Do not link a card and do not top up: the plugin never needs money.
+2. Create an API key with the single right `runs:create`.
+3. Put it into Hermes' `.env` file (`~/.hermes/.env`, on Windows `%LOCALAPPDATA%\hermes\.env`) as `MONID_API_KEY=...` and
+   restart Hermes. Do not send the key to the agent in a chat.
+
+What to know before you do:
+
+- **With the key set, your Reddit links and names can go to Monid**, along with what you ask of TikTok, Reddit search and
+  transcripts. Monid keeps the requests while your account is open. To stop this, remove the key or set `"monid": false`.
+- **Money.** The plugin asks only ten free tools and puts a price limit of 0 into every request. If a request cost something
+  all the same, the plugin drops it, stops asking Monid and tells you. The surest protection is a balance you never topped up.
+- **The key is visible to commands your agent runs in the terminal.** That is how Hermes gives a key to a skill. A key with one
+  right and an account without money leave little to lose.
+- **Limits are Monid's:** 50 requests an hour and 200 a day on social sites, shared by everything on your account. A Reddit
+  thread takes up to 5 requests, so 10 threads an hour or more. When they are used up, the agent says when to try again.
+- **Reddit through Monid is not quite the original.** A post's text can arrive as a machine translation into English, sometimes
+  cut without a mark; long texts are cut at 1000 characters; often fewer comments come than the thread has. The answer says so.
+- **It may stop.** Monid can change its free tools at any time, and it reads the sites through unofficial routes. Its terms
+  forbid giving your key to others.
+
 ## When something goes wrong
+
+**"This needs the user's own free Monid key".** You asked for something only Monid reads. If the key is already in `.env`,
+restart Hermes and start a new chat. `doctor` (below) shows whether the plugin sees it.
 
 **Check the installation.** Ask your agent to check the social-reader installation, or run this check
 yourself in a terminal (use `python` instead of `python3` if that is what your system calls it). It uses no
@@ -152,12 +184,12 @@ that is not whole. Try again later, or ask for the missing link on its own.
 **Turning a source off, other settings.** Optional. Create `~/.hermes/hermes-social-reader.json` (on Windows
 `%LOCALAPPDATA%\hermes\hermes-social-reader.json`; or `$HERMES_HOME/hermes-social-reader.json`, if Hermes keeps its
 files in another folder). Any field you leave
-out keeps its default, and so does a wrong number (the answer says so). If the file cannot be read, or one of the three
+out keeps its default, and so does a wrong number (the answer says so). If the file cannot be read, or one of the four
 settings that turn a source off has a wrong value, the plugin asks no source and says what to correct:
 
 ```json
 {"pause_hours": 6, "inline_limit_bytes": 20000, "keep_result_days": 7, "timeout_seconds": 150,
- "channels_off": [], "telegram_service": true, "telegram_groups": true}
+ "channels_off": [], "telegram_service": true, "telegram_groups": true, "monid": true}
 ```
 
 - `pause_hours`: how long a source stays paused after it refused. A value above 720 (30 days) is ignored.
@@ -167,11 +199,12 @@ settings that turn a source off has a wrong value, the plugin asks no source and
 - `timeout_seconds`: the time limit for one read, a Reddit retry included. Keep it below the time Hermes gives a terminal
   command (180 seconds by default), or Hermes stops the plugin first and the answer is lost.
 - `channels_off`: sources this installation should not use. Valid names: `"hn"`, `"x"`, `"reddit"`,
-  `"appstore"`, `"linkedin"`, `"youtube"`, `"bluesky"`, `"telegram"`, `"habr"`; for example `["linkedin", "youtube"]`.
+  `"appstore"`, `"linkedin"`, `"youtube"`, `"bluesky"`, `"telegram"`, `"habr"`, `"tiktok"`; for example `["linkedin", "youtube"]`.
 - `telegram_service`: `false` stops asking tg.i-c-a.su for the text of posts Telegram's web preview does not show.
 - `telegram_groups`: `false` stops reading public Telegram groups' latest messages (they are read only through
   tg.i-c-a.su). One message of a group by its link is still read, from its public page on t.me.
-  Both take only `true` or `false`, without quotes: any other value is an error.
+- `monid`: `false` stops asking Monid even when a key is set.
+  These three take only `true` or `false`, without quotes: any other value is an error.
 
 ## Disclosure: what the plugin sends, writes and runs
 
@@ -180,7 +213,9 @@ settings that turn a source off has a wrong value, the plugin asks no source and
   App Store, YouTube and Telegram search), the ID of a YouTube video whose comments you ask for, a Habr article's
   number and language or the alias of a Habr hub, company blog or author and the feed's language, and the options
   of the request, such as the App Store country, a date range or how many posts; to fill in YouTube channel
-  names, also the video links from the search results.
+  names, also the video links from the search results. With a Monid key also your Reddit and TikTok search words, a TikTok
+  account's name or a video's link, the ID and language of a YouTube video whose words you ask for, and the key itself, to
+  Monid only.
   It goes only to these hosts: hn.algolia.com, news.ycombinator.com (poll pages), api.fxtwitter.com,
   cdn.syndication.twimg.com (X's public embed endpoint; fallback when FxTwitter cannot find a post: `x read`,
   `x thread`, `x replies`), api.vxtwitter.com (fallback for single posts: `x read`),
@@ -188,22 +223,23 @@ settings that turn a source off has a wrong value, the plugin asks no source and
   (Telegram channels' public web preview, a post's public page and its comments widget, the public page of a name
   that has no preview, to tell a group from other names), tg.i-c-a.su (TelegramRSS, a third-party service: a
   channel's or group's name and post numbers, only for posts the web preview does not show and for public groups;
-  turned off with `telegram_service` and `telegram_groups`), habr.com (articles' public pages and RSS feeds), itunes.apple.com,
+  turned off with `telegram_service` and `telegram_groups`), habr.com (articles' public pages and RSS feeds), api.monid.ai (only with your key: Reddit, TikTok and transcripts), itunes.apple.com,
   www.linkedin.com and www.youtube.com (search and comments
   through your own `yt-dlp`: for comments it opens the video's page and asks YouTube's own web API on
   www.youtube.com for the video and its comment pages, and skips the video streams; channel names the results page left out are looked up directly at
   www.youtube.com/oembed, with the video links from the results). HN, App Store and YouTube oEmbed requests may follow
   the redirects those services answer with (a redirect is the service saying "ask at this other address
-  instead"); requests to X's hosts, Arctic Shift, Bluesky, Telegram, tg.i-c-a.su and LinkedIn never follow one. Habr requests
+  instead"); requests to X's hosts, Arctic Shift, Bluesky, Telegram, tg.i-c-a.su, Monid and LinkedIn never follow one. Habr requests
   follow only Habr's move of an article to its company blog's address on habr.com, after waiting 10 seconds, as
   habr.com's robots.txt asks between requests.
 - **How the plugin introduces itself.** Every web request carries a User-Agent: a short line that tells the
   site which program is asking. Requests to FxTwitter, X's embed endpoint, vxtwitter, Arctic Shift, Bluesky,
-  Telegram, tg.i-c-a.su, Habr and LinkedIn name this plugin in their User-Agent; HN, App Store and oEmbed requests carry Python's default
+  Telegram, tg.i-c-a.su, Habr, Monid and LinkedIn name this plugin in their User-Agent; HN, App Store and oEmbed requests carry Python's default
   User-Agent, and `yt-dlp` its own.
 - **Proxies.** Proxy environment variables are not passed on; a proxy set in the operating system may still
   apply.
-- **No accounts.** No cookies, logins, API keys or browser. Nothing is paid.
+- **No accounts.** No cookies, logins or browser. The only key is the optional `MONID_API_KEY`, taken from the environment
+  Hermes gives the script; it is not written anywhere or shown. Nothing is paid.
 - **Files.** The plugin writes only under `$HERMES_HOME/cache/hermes-social-reader/`: the pause state and
   read results over 20 KB (the default `inline_limit_bytes`), which can hold the names and words of the people
   whose posts, comments or group messages were read. A saved result is deleted after 7 days (the
@@ -217,7 +253,7 @@ settings that turn a source off has a wrong value, the plugin asks no source and
   folder is the working folder). The maintainer-only scripts in `tools/` (vendor sync from a local clone, the
   CI canary that uses `gh`) are never run by the skill.
 - **Unofficial routes.** FxTwitter, vxtwitter, Arctic Shift, LinkedIn's public post page, Telegram channels'
-  web preview and comments widget, tg.i-c-a.su (a private service run by one person, which may change or close), Habr's article pages (the plugin reads the data the page carries for the browser) and YouTube's
+  web preview and comments widget, tg.i-c-a.su (a private service run by one person, which may change or close), Monid (a company's service that reads Reddit, TikTok and YouTube its own way), Habr's article pages (the plugin reads the data the page carries for the browser) and YouTube's
   pages read by `yt-dlp` (search results, a video's page and comments) are not official APIs of X, Reddit, LinkedIn, Telegram, Habr or YouTube. They can change, slow down or stop at any
   time, and their terms apply to you. The Reddit data is an archive copy and can lag behind the live thread.
 - **Present but unreachable.** The vendored files (copied in from the upstream project, see below) for YouTube
@@ -234,17 +270,18 @@ settings that turn a source off has a wrong value, the plugin asks no source and
 
 The agent never runs the reading code directly. It calls `read.py`, **the gate**:
 
-1. The arguments are checked against the plugin's own table of nineteen actions and their flags. Anything else
+1. The arguments are checked against the plugin's own table of twenty-five actions and their flags. Anything else
    is refused before any request is made. The argument list is rebuilt by the gate, so a search word that
    starts with `-` cannot become a flag.
 2. The reader runs in a separate Python process in isolated mode, from the plugin's own folder, with a short
-   list of environment variables (no proxy variables, no keys or tokens), no standard input and a time limit.
+   list of environment variables (no proxy variables; the Monid key only for the actions that can ask Monid), no standard
+   input and a time limit.
 3. Refusals (rate limit, block, LinkedIn's sign-in wall) pause that source, for six hours by default; other
    sources keep working. A block of `youtube comments` pauses only that action, not YouTube search. `read.py doctor --reset` lifts the pauses; the skill tells the agent to run it only
    when the user asks.
 4. Text from posts is cleaned of invisible, direction-changing and control characters and terminal escapes,
-   and very long fields are cut with a marker (posts at 8000 characters, a Habr article at 60 000, comments at
-   6000).
+   and very long fields are cut with a marker (posts at 8000 characters, a Habr article at 60 000, a transcript at
+   100 000, comments at 6000).
 5. Every answer says which route was tried and how it went (`meta.sources`), and marks data that came with
    failures as `meta.partial`. An answer over the size limit is saved to a file the agent reads; stdout stays
    one small, valid JSON line.
@@ -255,11 +292,12 @@ Not on the diagram: tg.i-c-a.su, the third-party service Telegram reads also use
 
 ### Actions and sources
 
-| Action | Source (no account) |
+| Action | Source (no account, except Monid) |
 |---|---|
 | `hn search`, `hn read` | Hacker News through Algolia |
 | `x read`, `x thread`, `x replies` | FxTwitter; X's embed endpoint as a fallback; for `x read` also vxtwitter |
-| `reddit read` (by link or post ID), `reddit list` (a subreddit's latest posts) | Arctic Shift, a public Reddit archive |
+| `reddit read` (by link or post ID), `reddit list` (a subreddit's latest posts) | Arctic Shift, a public Reddit archive; then Monid, with your key |
+| `reddit search`, `youtube transcript`, `tiktok search`, `tiktok list`, `tiktok read`, `tiktok transcript` | Monid, with your key |
 | `bluesky read`, `bluesky feed` | Bluesky's public API (public.api.bsky.app), without signing in |
 | `telegram read`, `telegram search` | public channels' web preview on t.me; for posts the preview does not show, tg.i-c-a.su, then the post's public page; public groups through tg.i-c-a.su |
 | `telegram comments` | the post's public page and Telegram's discussion widget on t.me |
@@ -290,6 +328,12 @@ read.py appstore read 324715238 --country th --sort helpful --limit 20
 read.py linkedin read https://www.linkedin.com/posts/<post-slug>
 read.py youtube search "local llm" --limit 5
 read.py youtube comments https://www.youtube.com/watch?v=<id> --limit 20 --replies 3 --sort top
+read.py reddit search "visa run" --period month --sort new
+read.py youtube transcript https://www.youtube.com/watch?v=<id> --lang en
+read.py tiktok search "pattaya" --sort likes --limit 10
+read.py tiktok list @<name>
+read.py tiktok read https://www.tiktok.com/@<name>/video/<id> --comments 20
+read.py tiktok transcript https://www.tiktok.com/@<name>/video/<id>
 ```
 
 Every command prints one JSON object with the source URL of every item. `--brief` shortens items;
@@ -305,8 +349,8 @@ itself.
 The reading code is [research-sources](https://github.com/SamuelZ12/research-sources) by Samuel Zhang
 (MIT), **vendored by allow-list**: 14 files byte-for-byte, one file with three exact replacements, two
 small files of our own, all pinned by SHA-256 and checked in CI against the upstream commit. Its account
-code (the X cookie session, Chrome and Ego Lite browser control, the PyPI update check) and the Instagram,
-TikTok and RedNote readers are not in this repository at all. Details: [VENDORED.md](skills/social-reader/vendor/VENDORED.md).
+code (the X cookie session, Chrome and Ego Lite browser control, the PyPI update check) and its Instagram,
+TikTok and RedNote readers are not in this repository at all (TikTok here is our own small client of Monid). Details: [VENDORED.md](skills/social-reader/vendor/VENDORED.md).
 
 ### Development
 

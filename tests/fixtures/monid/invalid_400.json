@@ -1,0 +1,8 @@
+{
+ "code": 400,
+ "message": "Invalid input for /free/reddit/subreddit-posts: body.subreddit: Not a subreddit.",
+ "errorCode": "VALIDATION_FAILED",
+ "hints": {
+  "see the input schema": "curl example"
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "headers": {
+  "ratelimit-limit": "50",
+  "ratelimit-remaining": "0",
+  "ratelimit-reset": "87",
+  "retry-after": "87"
+ },
+ "body": {
+  "code": 429,
+  "message": "Rate limited. Retry after 87s.",
+  "errorCode": "RATE_LIMITED",
+  "hints": {
+   "find paid endpoints": "curl example"
+  }
+ }
+}

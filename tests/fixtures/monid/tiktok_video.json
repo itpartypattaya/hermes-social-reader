@@ -1,0 +1,54 @@
+{
+ "runId": "01EXAMPLERUN0000000000000A",
+ "provider": "sft",
+ "endpoint": "/free/tiktok/video",
+ "tenantId": "main",
+ "status": "COMPLETED",
+ "outcome": "SUCCEEDED",
+ "outputSizeBytes": 725,
+ "providerResponse": {
+  "httpStatus": 200
+ },
+ "price": {
+  "type": "PER_CALL",
+  "amount": {
+   "value": 0,
+   "currency": "USD"
+  }
+ },
+ "cost": {
+  "value": 0,
+  "currency": "USD"
+ },
+ "billing": {
+  "reportedCost": {
+   "currency": "USD",
+   "value": 0,
+   "unit": "MICRO_DOLLAR"
+  }
+ },
+ "resultCount": 1,
+ "billedUnits": 1,
+ "createdAt": "2026-12-31T20:40:57.318Z",
+ "completedAt": "2026-12-31T20:40:59.488Z",
+ "hints": {
+  "retrieve the response later": "curl example"
+ },
+ "output": {
+  "id": "7929255231529093950",
+  "url": "https://www.tiktok.com/@example_109/video/7929255231529093950",
+  "author": {
+   "handle": "example_109",
+   "displayName": "example_110"
+  },
+  "text": "market train book ticket answer evening winter window answer map. book lamm",
+  "likes": 51735,
+  "comments": 1463,
+  "shares": 3553,
+  "views": 305091,
+  "durationSeconds": 25,
+  "postedAt": "2026-12-29T01:24:21.000Z",
+  "thumbnailUrl": "https://p16.example.org/thumb.jpeg",
+  "hashtags": []
+ }
+}

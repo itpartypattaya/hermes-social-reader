@@ -1,0 +1,202 @@
+{
+ "runId": "01EXAMPLERUN0000000000000A",
+ "provider": "sft",
+ "endpoint": "/free/tiktok/comments",
+ "tenantId": "main",
+ "status": "COMPLETED",
+ "outcome": "SUCCEEDED",
+ "outputSizeBytes": 3771,
+ "providerResponse": {
+  "httpStatus": 200
+ },
+ "price": {
+  "type": "PER_CALL",
+  "amount": {
+   "value": 0,
+   "currency": "USD"
+  }
+ },
+ "cost": {
+  "value": 0,
+  "currency": "USD"
+ },
+ "billing": {
+  "reportedCost": {
+   "currency": "USD",
+   "value": 0,
+   "unit": "MICRO_DOLLAR"
+  }
+ },
+ "resultCount": 1,
+ "billedUnits": 1,
+ "createdAt": "2026-12-31T20:41:00.555Z",
+ "completedAt": "2026-12-31T20:41:03.418Z",
+ "hints": {
+  "retrieve the response later": "curl example"
+ },
+ "output": {
+  "videoId": "7929255231529093950",
+  "comments": [
+   {
+    "id": "7810800386907293089",
+    "author": "example_113",
+    "text": "lamp map ticket weathel",
+    "likes": 1769,
+    "replies": 270,
+    "postedAt": "2026-12-29T01:52:40.000Z"
+   },
+   {
+    "id": "7104537964746062857",
+    "author": "example_114",
+    "text": "map book sea answer m",
+    "likes": 10,
+    "replies": 7,
+    "postedAt": "2026-12-30T13:35:45.000Z"
+   },
+   {
+    "id": "7103076117998555035",
+    "author": "example_115",
+    "text": "road. lamp lamp coffee cityr",
+    "likes": 56,
+    "replies": 65,
+    "postedAt": "2026-12-29T02:07:44.000Z"
+   },
+   {
+    "id": "7101368461491965527",
+    "author": "example_116",
+    "text": "market answer sea ticket answer weather train road weather train. ticket winter lamp map train. weather. window m",
+    "likes": 3,
+    "replies": 0,
+    "postedAt": "2026-12-31T15:00:40.000Z"
+   },
+   {
+    "id": "7243514446161795429",
+    "author": "example_117",
+    "text": "weather winter road wiw",
+    "likes": 5,
+    "replies": 0,
+    "postedAt": "2026-12-31T15:43:13.000Z"
+   },
+   {
+    "id": "7673821930754549018",
+    "author": "example_118",
+    "text": "coffee answer coffee weather. winter market sea lamp winter road evening city winter train. book. map window window weather map winter sec",
+    "likes": 1,
+    "replies": 0,
+    "postedAt": "2026-12-31T18:38:01.000Z"
+   },
+   {
+    "id": "7747384355865659975",
+    "author": "example_119",
+    "text": "winter train sea sea. evew",
+    "likes": 1,
+    "replies": 0,
+    "postedAt": "2026-12-31T15:28:36.000Z"
+   },
+   {
+    "id": "7726394308390512124",
+    "author": "example_120",
+    "text": "coffee lamp sea qc",
+    "likes": 3,
+    "replies": 0,
+    "postedAt": "2026-12-30T11:45:58.000Z"
+   },
+   {
+    "id": "7322250509252206697",
+    "author": "example_121",
+    "text": "market morning sea. lamp road market answem",
+    "likes": 1,
+    "replies": 0,
+    "postedAt": "2026-12-31T15:31:55.000Z"
+   },
+   {
+    "id": "7836447881209374369",
+    "author": "example_122",
+    "text": "answer coffee train window book. qa",
+    "likes": 152,
+    "replies": 7,
+    "postedAt": "2026-12-29T01:31:33.000Z"
+   },
+   {
+    "id": "7297783934826020051",
+    "author": "example_123",
+    "text": "кофе. ответ билет ответ утро карта к",
+    "likes": 9,
+    "replies": 1,
+    "postedAt": "2026-12-29T03:15:14.000Z"
+   },
+   {
+    "id": "7714960835107909332",
+    "author": "example_124",
+    "text": "map sea city ticket question wintem",
+    "likes": 18,
+    "replies": 4,
+    "postedAt": "2026-12-30T02:11:11.000Z"
+   },
+   {
+    "id": "7641561974127807681",
+    "author": "example_125",
+    "text": "evening weather evening coffee sea sea. answere",
+    "likes": 12,
+    "replies": 2,
+    "postedAt": "2026-12-29T01:43:13.000Z"
+   },
+   {
+    "id": "7940172439774872565",
+    "author": "example_126",
+    "text": "winter road wiw",
+    "likes": 10,
+    "replies": 0,
+    "postedAt": "2026-12-29T03:57:29.000Z"
+   },
+   {
+    "id": "7103177218636175910",
+    "author": "example_127",
+    "text": "coffee roc",
+    "likes": 5,
+    "replies": 0,
+    "postedAt": "2026-12-29T02:26:50.000Z"
+   },
+   {
+    "id": "7676135660454426587",
+    "author": "example_128",
+    "text": "lamp ticket winter map road train road lamp window city l",
+    "likes": 11,
+    "replies": 0,
+    "postedAt": "2026-12-29T01:29:18.000Z"
+   },
+   {
+    "id": "7542600762188470465",
+    "author": "example_129",
+    "text": "city market morning train morning. sea. lamp lamp morning city question. answer book train road winter lamp city train morning lamp answer sea question answer book. question morning winter train morning road question map coffee market market answer question market weather map city. lamp evening sea map answer sea morning window sea sea road window sea ticket market coffee. answer winter answer. cc",
+    "likes": 6,
+    "replies": 9,
+    "postedAt": "2026-12-29T01:36:42.000Z"
+   },
+   {
+    "id": "7101845663870249205",
+    "author": "example_130",
+    "text": "window sea market marketw",
+    "likes": 6,
+    "replies": 0,
+    "postedAt": "2026-12-29T03:41:56.000Z"
+   },
+   {
+    "id": "7265972854619856591",
+    "author": "example_131",
+    "text": "winter. ticket city book. answer. map coffew",
+    "likes": 5,
+    "replies": 0,
+    "postedAt": "2026-12-29T02:14:02.000Z"
+   },
+   {
+    "id": "7933922145574991868",
+    "author": "example_132",
+    "text": "lamp evening answer morning lamp window lamp bol",
+    "likes": 20,
+    "replies": 0,
+    "postedAt": "2026-12-29T01:41:19.000Z"
+   }
+  ]
+ }
+}

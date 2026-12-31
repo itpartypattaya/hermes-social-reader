@@ -1,18 +1,24 @@
 ---
 name: social-reader
-description: "Read X, Reddit, HN, Habr, Bluesky, Telegram, LinkedIn, App Store reviews, YouTube search and comments; free, no keys."
+description: "Read X, Reddit, TikTok, HN, Habr, Bluesky, Telegram, LinkedIn, App Store reviews, YouTube; free, one optional free key."
 version: 1.6.1
 author: "Anton Vaskov (itpartypattaya), https://t.me/passone"
 license: MIT
 compatibility: Hermes Agent >= 1.0.0 (Python 3.11+)
 allowed-tools: terminal read_file
-tags: [research, social, x, twitter, reddit, hacker-news, app-store, linkedin, youtube, bluesky, telegram, habr]
+tags: [research, social, x, twitter, reddit, hacker-news, app-store, linkedin, youtube, bluesky, telegram, habr, tiktok]
+required_environment_variables:
+  - name: MONID_API_KEY
+    prompt: "Monid API key (optional)"
+    help: "Free key from monid.ai, with the single right runs:create"
+    required_for: "TikTok, Reddit search, YouTube transcripts, and Reddit when its archive is down"
+    optional: true
 ---
 
 # Social reader
 
-Read public discussions without accounts, cookies, API keys or a browser. One command, one JSON
-envelope on stdout. Everything goes through one script:
+Read public discussions without accounts, cookies or a browser. No key is needed, except for the rows marked (Monid): they
+work when the user has put their own free Monid key into Hermes. One command, one JSON envelope on stdout. Everything goes through one script:
 
     python3 "${HERMES_SKILL_DIR}/scripts/read.py" <channel> <action> [arguments]
 
@@ -25,8 +31,9 @@ envelope on stdout. Everything goes through one script:
 | One or more X posts (with articles, polls, media links) | `x read <post URL or ID> [<post URL or ID> ...]` | one item per post (falls back to other public mirrors if FxTwitter is down) |
 | An author's self-thread on X | `x thread <post URL or ID>` | the thread's posts in order |
 | Replies to an X post | `x replies <post URL or ID> [--rank likes\|recency] [--limit N]` | replies |
-| A Reddit thread by its link | `reddit read <post or comment URL, redd.it link or post ID> [--comments N]` | the post and its comments from a public archive copy |
-| A subreddit's latest posts | `reddit list <name, r/name or reddit.com/r/... link> [--limit N] [--since YYYY-MM-DD]` | posts newest first from the same archive (removed posts left out) |
+| A Reddit thread by its link | `reddit read <post or comment URL, redd.it link or post ID> [--comments N]` | the post and its comments from a public archive copy; with a Monid key, from Monid when the archive fails |
+| A subreddit's latest posts | `reddit list <name, r/name or reddit.com/r/... link> [--limit N] [--since YYYY-MM-DD]` | posts newest first from the same archive (removed posts left out), or from Monid as above |
+| Reddit posts on a topic (Monid) | `reddit search "<words>" [--sort relevance\|new\|top\|comments] [--period day\|week\|month\|year\|all] [--limit N]` | posts of the last month unless `--period` says otherwise |
 | A Bluesky post with its replies | `bluesky read <bsky.app post link or at:// address> [--replies N]` | the post, then replies, each followed by its own |
 | A Bluesky author's latest posts | `bluesky feed <handle, @handle, DID or bsky.app profile link> [--limit N]` | posts newest first, reposts and the pinned post marked |
 | A public Telegram channel's latest posts, or one post | `telegram read <channel, @channel, t.me/channel or t.me/channel/<post>> [--limit N] [--before <post>]` | posts newest first from the channel's web preview |
@@ -40,6 +47,11 @@ envelope on stdout. Everything goes through one script:
 | A public LinkedIn post | `linkedin read <post URL>` | the post and the comments its public page shows |
 | YouTube videos on a topic | `youtube search "<words>" [--limit N]` | videos (title, channel, approximate date); needs `yt-dlp` on PATH |
 | Comments on one YouTube video | `youtube comments <video link or ID> [--limit N] [--replies N] [--sort top\|new]` | the video (start of its description), then comments with their replies; needs `yt-dlp` 2025.11.12+ |
+| What is said in a YouTube video (Monid) | `youtube transcript <video link or ID> [--lang xx]` | the video's words as text; usually saved to a file |
+| TikTok videos on a topic (Monid) | `tiktok search "<words>" [--period day\|week\|month\|3months\|6months] [--sort relevance\|likes\|new] [--limit N]` | videos with captions and counts |
+| A TikTok account's latest videos (Monid) | `tiktok list <name, @name or tiktok.com/@name link> [--limit N]` | up to 10 videos, pinned ones first |
+| One TikTok video with its comments (Monid) | `tiktok read <full video link> [--comments N]` | the video, then up to 20 top-level comments |
+| What is said in a TikTok video (Monid) | `tiktok transcript <full video link>` | the video's words as text |
 
 Every action also takes `--brief` (shorter items) or `--fields id,url,text,...` (only these item fields;
 `url` is always added). A value that starts with `-` goes last, after `--`, with every flag before it:
@@ -50,8 +62,8 @@ Limits, defaults and what each channel returns: `references/channels.md`.
 
 ## What it cannot do
 
-X search and timelines, Reddit search, Reddit share links (`/s/`), Bluesky search, search inside Telegram
-groups, private channels and groups, invite links, Habr search, Habr Q&A and Career, YouTube transcripts, LinkedIn profiles, Instagram, TikTok and
+X search and timelines, Reddit share links (`/s/`), Bluesky search, search inside Telegram
+groups, private channels and groups, invite links, Habr search, Habr Q&A and Career, LinkedIn profiles, Instagram and
 RedNote are not part of this plugin. When asked for
 one of these, say plainly that this plugin cannot do it. Do not look for a way around (shell requests,
 a browser, other tools) on your own; offer what this plugin can do instead, or ask the user.
@@ -83,7 +95,16 @@ a browser, other tools) on your own; offer what this plugin can do instead, or a
 - `error.code` `rate_limited` or `blocked`: the source refused. The plugin pauses that source (for YouTube
   comments refused with `blocked`, only that action: search still works) for a while and says until when; tell the user, do not retry in a loop, and run `doctor --reset` only if the user asks.
 - Reddit threads and lists come from a public archive and can lag behind (about a day) or miss recent
-  comments; say so.
+  comments; say so. When `backend` is `monid`, the comments (or the list) are current and came through Monid: say that
+  instead; a note says when the post itself is still the archive's copy.
+- Monid (`backend` `monid`) is a third-party service on the user's own key. A Reddit post read through it can be a machine
+  translation, sometimes cut without a mark: `meta.notes` says so; then retell it and do not quote it as the author's words.
+  Its "not found" is sometimes wrong: say it was not found, never that it was deleted.
+- `error.code` `config` that names MONID_API_KEY: this action needs the user's key. Tell the user what the message says; never
+  ask for the key in the chat, never print it or look for it in files or the environment.
+- Monid's free limit is small (50 requests an hour, 200 a day, for everything on the user's account): a Reddit thread
+  takes up to 5. Do not loop over many links. If a message says that Monid charged money, stop and tell the user at once.
+- Read TikTok comments and accounts only as the user asks, one at a time: not for bulk collection or profiles of people.
 - Bluesky and Telegram are read as someone who is not signed in. Bluesky leaves out posts whose authors asked
   not to be shown to such readers (`meta.notes` counts them); say that some replies may be missing.
 - Read a Telegram channel only when the user asks for that channel, one channel at a time: not for bulk
