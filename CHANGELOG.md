@@ -3,6 +3,20 @@
 All notable changes to hermes-social-reader. Dates are the release day; the version is the one in
 `plugin.json`.
 
+## 1.7.0 — 2027-01-01
+
+- Monid (monid.ai), an optional second source on your own free key, `MONID_API_KEY` in Hermes' `.env`. Without the key
+  everything works as in 1.6.1; `"monid": false` in the settings turns it off. How to get a key and what it means for your
+  privacy: "The optional Monid key" in the README.
+- Reddit reads again with the key: `reddit read` and `reddit list` go on to Monid when the archive fails, is paused or has
+  nothing. **With the key set, Reddit links and names can go to Monid.** What the archive gave is kept.
+- New actions, with the key only: `reddit search`, `youtube transcript`, `tiktok search`, `tiktok list`, `tiktok read` and
+  `tiktok transcript`.
+- No money is spent: only ten free tools are asked, each time with a price limit of 0. If a request cost anything all the
+  same, the answer is an error and Monid stays off until `doctor --reset`.
+- A pause in force is no longer made shorter by a call that ended later.
+- `doctor` says whether the Monid key is set, without showing it.
+
 ## 1.6.1 — 2026-12-30
 
 - Reddit: when the archive the plugin reads (Arctic Shift) is down, the error says so and asks to try again later.
