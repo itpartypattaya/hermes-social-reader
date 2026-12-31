@@ -1,0 +1,52 @@
+{
+ "runId": "01EXAMPLERUN0000000000000A",
+ "provider": "sft",
+ "endpoint": "/free/reddit/post",
+ "tenantId": "main",
+ "status": "COMPLETED",
+ "outcome": "SUCCEEDED",
+ "outputSizeBytes": 1224,
+ "providerResponse": {
+  "httpStatus": 200
+ },
+ "price": {
+  "type": "PER_CALL",
+  "amount": {
+   "value": 0,
+   "currency": "USD"
+  }
+ },
+ "cost": {
+  "value": 0,
+  "currency": "USD"
+ },
+ "billing": {
+  "reportedCost": {
+   "currency": "USD",
+   "value": 0,
+   "unit": "MICRO_DOLLAR"
+  }
+ },
+ "resultCount": 1,
+ "billedUnits": 1,
+ "createdAt": "2026-12-31T20:40:46.306Z",
+ "completedAt": "2026-12-31T20:40:48.911Z",
+ "hints": {
+  "retrieve the response later": "curl example"
+ },
+ "output": {
+  "id": "197jqpy",
+  "url": "https://www.reddit.com/r/ExampleTown/comments/197jqpy/an_example_post/",
+  "author": {
+   "handle": "example_28"
+  },
+  "title": "winter market winter. window lamp ticket. lamp ticket train sea winter weather market window road question winter road weather. morning map window ticket weather book market evening market book morning evening ticket map. evening coffee question city evening map map. road market w",
+  "subreddit": "ExampleTown",
+  "text": "sea market window market window. question morning. lamp ticket winter morning lamp train ticket city sea question city question book map window sea city. morning question book map evening sea window map coffee map evening market answer question morning morning answer answer map window train road market map answer ticket window train window question winter city window. city city lamp window market. city city book book book question lamp question book city city city book winter train morning. train answer city question city map city. weather train morning winter coffee. ans",
+  "likes": 7,
+  "comments": 349,
+  "postedAt": "2026-11-06T07:08:00.914Z",
+  "thumbnailUrl": null,
+  "upvoteRatio": 0.5294117647058824
+ }
+}

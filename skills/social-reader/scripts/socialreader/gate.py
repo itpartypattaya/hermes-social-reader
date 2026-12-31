@@ -4,7 +4,8 @@
    argument list itself: an action or flag outside the table is refused before any reader starts, and
    every positional value goes after `--`, so a value such as `-ai` is never read as a flag.
 2. Starts the reader (entry.py) with the current interpreter in isolated mode (`-I`), a short list of
-   environment variables (no proxy variables, no keys), no standard input and a time limit.
+   environment variables (no proxy variables), no standard input and a time limit. The one key this plugin knows, the
+   user's optional MONID_API_KEY, goes only to the actions that can ask Monid.
 3. Pauses a source after it refuses (rate limit, block, LinkedIn's login wall), per source, for a set time.
 4. Cleans the text of every item (invisible, bidirectional and control characters, terminal escapes) and cuts
    very long fields; says per route what was tried (`meta.sources`) and marks partial answers.
@@ -47,26 +48,41 @@ DEFAULTS = {
     "channels_off": [],          # channels this installation does not use
     "telegram_service": True,    # the text of Telegram posts the web preview does not show, from tg.i-c-a.su
     "telegram_groups": True,     # public Telegram groups, through tg.i-c-a.su
+    "monid": True,               # Monid, asked only when the user has set MONID_API_KEY
 }
 # Settings that keep the plugin from asking a source: one of a wrong type is an error, never the default.
-ACCESS = ("channels_off", "telegram_service", "telegram_groups")
+ACCESS = ("channels_off", "telegram_service", "telegram_groups", "monid")
 REDDIT_RETRY_SECONDS = 20
 RETRY_LEFT = 10  # seconds a retry must still have to be worth starting
 # `x read` and `x replies` go on for as many requests as asked: told how long they have, they stop by themselves and
 # return what they read. The reserve covers one last slow request.
 X_SECONDS, X_RESERVE = "SOCIAL_READER_SECONDS", 25
-CHANNELS = ("hn", "x", "reddit", "appstore", "linkedin", "youtube", "bluesky", "telegram", "habr")
+CHANNELS = ("hn", "x", "reddit", "appstore", "linkedin", "youtube", "bluesky", "telegram", "habr", "tiktok")
 # The route a channel tries first: named in `meta.sources` when the channel is paused.
 ROUTES = {"hn": "algolia", "x": "fxtwitter", "reddit": "arctic-shift", "appstore": "itunes",
           "linkedin": "linkedin-public", "youtube": "yt-dlp", "bluesky": "bluesky-appview",
-          "telegram": "t.me-preview", "habr": "habr-pages"}
+          "telegram": "t.me-preview", "habr": "habr-pages", "tiktok": "monid"}
+# Monid (monid.ai), on the user's own key: the only source of some actions, the second one of others. Paused on its own,
+# for as long as the reader says; a run that cost money stops it until `doctor --reset`.
+MONID, MONID_KEY = "monid", "MONID_API_KEY"
+MONID_ONLY = {("reddit", "search"), ("tiktok", "search"), ("tiktok", "list"), ("tiktok", "read"),
+              ("tiktok", "transcript"), ("youtube", "transcript")}
+MONID_SECOND = {("reddit", "read"), ("reddit", "list")}
+MONID_RESERVE = 10  # seconds of the limit left for the reader to print what it read
+LONGEST_MONID_PAUSE = 25 * 3600
+CHARGED = "charged"  # the code of the stop after a run that cost money
+CHARGE_NEWS = ("a Monid request that should be free cost money. Tell the user at once: Monid is stopped, and does not start "
+               "again by itself; they look at their Monid balance and run `read.py doctor --reset`")
+NO_KEY = ("this needs the user's own free Monid key: they make one at monid.ai with the single right runs:create and put it "
+          f"into Hermes' .env file as {MONID_KEY}=...; if it is there already, restart Hermes and open this skill again")
 # Actions that read one requested thing: an empty answer there is a failure, not "nothing found". `telegram read`
 # reads one thing only when it was given a post link (`input.post`); see `mark`.
 EXPECTS_DATA = {("hn", "read"), ("x", "read"), ("x", "thread"), ("reddit", "read"), ("linkedin", "read"),
-                ("bluesky", "read"), ("youtube", "comments"), ("telegram", "comments"), ("habr", "read")}
+                ("bluesky", "read"), ("youtube", "comments"), ("telegram", "comments"), ("habr", "read"),
+                ("tiktok", "read"), ("tiktok", "transcript"), ("youtube", "transcript")}
 # Where every item after the first is a comment (cut shorter); in `x replies` every item is one.
 COMMENTS_AFTER_FIRST = {("hn", "read"), ("reddit", "read"), ("linkedin", "read"), ("bluesky", "read"),
-                        ("youtube", "comments"), ("telegram", "comments"), ("habr", "read")}
+                        ("youtube", "comments"), ("telegram", "comments"), ("habr", "read"), ("tiktok", "read")}
 # A pause that covers one action, not the whole source: YouTube asking a server's address to sign in stops comments,
 # while search from the same address still works (19.12.2026).
 ACTION_PAUSES = {("youtube", "comments", "blocked")}
@@ -75,8 +91,9 @@ ACTION_PAUSES = {("youtube", "comments", "blocked")}
 SERVICE_ROUTE, SERVICE_PAUSE = "tg.i-c-a.su", "telegram service"
 LONGEST_SERVICE_PAUSE = 30 * 86400 + 25 * 3600
 POST_LIMIT, COMMENT_LIMIT = 8000, 6000
-# The first item's limit where it is a whole article rather than a post.
-FIRST_LIMITS = {("habr", "read"): 60000}
+# The first item's name and limit where it is longer than a post.
+FIRST_LIMITS = {("habr", "read"): ("article", 60000), ("tiktok", "transcript"): ("transcript", 100000),
+                ("youtube", "transcript"): ("transcript", 100000)}
 OK_OUTCOMES = ("ok", "no_results", "truncated")
 LATEST_PAUSE = 4102444800  # 2100-01-01: a pause time past this, or not a finite number, is unreadable
 SEPARATORS = {"\u2028": "\\u2028", "\u2029": "\\u2029", "\u0085": "\\u0085"}
@@ -120,6 +137,12 @@ def _country(value):
 ITEM_KEYS = ("id", "url", "title", "author", "published_at", "text", "source", "engagement", "raw")
 
 
+def _language(value):
+    if len(value) != 2 or not value.isascii() or not value.isalpha():
+        raise argparse.ArgumentTypeError(f"two-letter language code expected, got {value!r}")
+    return value.lower()
+
+
 def _fields(value):
     names = [name.strip() for name in value.split(",") if name.strip()]
     unknown = [name for name in names if name not in ITEM_KEYS]
@@ -140,6 +163,9 @@ ACTIONS = {
                        (("--rank", {"choices": ("likes", "recency")}), ("--limit", {"type": _positive}))),
     ("reddit", "read"): ((("post", None),), (("--comments", {"type": int}),)),
     ("reddit", "list"): ((("subreddit", None),), (("--limit", {"type": int}), ("--since", {"type": _date}))),
+    ("reddit", "search"): ((("query", None),),
+                           (("--sort", {"choices": ("relevance", "new", "top", "comments")}),
+                            ("--period", {"choices": ("day", "week", "month", "year", "all")}), ("--limit", {"type": int}))),
     ("appstore", "search"): ((("query", None),), (("--country", {"type": _country}), ("--limit", {"type": int}))),
     ("appstore", "read"): ((("query", None),),
                            (("--country", {"type": _country}), ("--limit", {"type": int}),
@@ -148,6 +174,7 @@ ACTIONS = {
     ("youtube", "search"): ((("query", None),), (("--limit", {"type": int}),)),
     ("youtube", "comments"): ((("video", None),), (("--limit", {"type": int}), ("--replies", {"type": int}),
                                                     ("--sort", {"choices": ("top", "new")}))),
+    ("youtube", "transcript"): ((("video", None),), (("--lang", {"type": _language}),)),
     ("bluesky", "read"): ((("post", None),), (("--replies", {"type": int}),)),
     ("bluesky", "feed"): ((("author", None),), (("--limit", {"type": int}),)),
     ("telegram", "read"): ((("target", None),), (("--limit", {"type": int}), ("--before", {"type": int}))),
@@ -157,6 +184,12 @@ ACTIONS = {
     ("habr", "read"): ((("target", None),), (("--limit", {"type": int}), ("--replies", {"type": int}),
                                              ("--sort", {"choices": ("top", "new")}))),
     ("habr", "list"): ((("target", None),), (("--limit", {"type": int}), ("--lang", {"choices": ("ru", "en")}))),
+    ("tiktok", "search"): ((("query", None),),
+                           (("--period", {"choices": ("day", "week", "month", "3months", "6months")}),
+                            ("--sort", {"choices": ("relevance", "likes", "new")}), ("--limit", {"type": int}))),
+    ("tiktok", "list"): ((("author", None),), (("--limit", {"type": int}),)),
+    ("tiktok", "read"): ((("video", None),), (("--comments", {"type": int}),)),
+    ("tiktok", "transcript"): ((("video", None),), ()),
 }
 
 
@@ -360,10 +393,15 @@ class Store:
 
     def update(self, channel, stop) -> bool:
         """Set (or, with None, lift) one channel's pause on the state as it is now, not as it was when the call
-        began: a parallel call's pause and a reset made meanwhile survive. An unreadable file stays as it is."""
+        began: a parallel call's pause and a reset made meanwhile survive. A pause in force is never made shorter or
+        lifted here, so a call that ended later cannot undo the stop after a charge; only `doctor --reset` does. An
+        unreadable file stays as it is."""
         state, broken = self.load()
         if broken:
             return False
+        current = state["stops"].get(channel)
+        if current and current["until"] > max(self.clock(), stop["until"] if stop else 0):
+            return True
         if stop is None:
             if channel not in state["stops"]:
                 return True
@@ -484,6 +522,8 @@ def tidy_help(result) -> None:
             if len(words) < 3 or (words[1], words[2]) not in ACTIONS:
                 continue
             hint = "read.py " + hint[len("rsrc "):]
+            if words[1] == "tiktok":  # a video is read by its full link, its number is not enough
+                hint = 'read.py tiktok read "<url>"'
         kept.append(hint)
     result["meta"]["help"] = kept
 
@@ -519,7 +559,7 @@ def clean(value, limit, cut):
 def clean_items(result, channel, action):
     cut, texts_cut = [], []
     items = result.get("items") or []
-    first = FIRST_LIMITS.get((channel, action), POST_LIMIT)
+    name, first = FIRST_LIMITS.get((channel, action), ("posts", POST_LIMIT))
     for n, entry in enumerate(items):
         comment = (channel, action) == ("x", "replies") or ((channel, action) in COMMENTS_AFTER_FIRST and n > 0)
         limit = COMMENT_LIMIT if comment else first if n == 0 else POST_LIMIT
@@ -533,7 +573,7 @@ def clean_items(result, channel, action):
         result["error"] = clean(result["error"], POST_LIMIT, [])
     if cut:
         result["meta"].setdefault("notes", []).append(
-            f"{len(cut)} long field(s) cut ({'the article at ' + str(first) if first != POST_LIMIT else 'posts at ' + str(POST_LIMIT)}, "
+            f"{len(cut)} long field(s) cut ({name if name == 'posts' else 'the ' + name} at {first}, "
             f"comments at {COMMENT_LIMIT} characters)")
     if texts_cut:  # not only a copy in `raw`: the agent does not have the whole text
         meta["truncated"] = meta.get("truncated") or "text_cut"
@@ -546,12 +586,12 @@ def route_status(attempts) -> dict:
         if not isinstance(a, dict) or not isinstance(a.get("backend"), str):
             continue
         entry = sources.setdefault(a["backend"], {"status": "failed", "ms": 0, "error_code": None, "tries": 0})
-        entry["tries"] += 1
+        entry["tries"] += a["backend"] != MONID or a.get("requests") != 0  # no time left for a call: not a try
         if isinstance(a.get("ms"), int):
             entry["ms"] += a["ms"]
         if a.get("outcome") in OK_OUTCOMES:
             entry["status"], entry["error_code"] = "ok", None
-        elif entry["status"] != "ok":
+        elif entry["status"] != "ok" or a["backend"] == MONID:  # several calls of one read: name the late failure too
             entry["error_code"] = a.get("outcome")
     return sources
 
@@ -598,14 +638,29 @@ def run_action(argv, environ, *, reader=run_reader, sleep=time.sleep, clock=time
                      "`read.py doctor --reset`")
         return envelope(channel, action, code="config",
                         message="pause state unknown; ask the user to run `read.py doctor --reset`", notes=notes), 2
-    for key in pause_keys(channel, action):
+    asks_monid = (channel, action) in MONID_ONLY | MONID_SECOND
+    key_value, why_not = _monid(store, environ, state, settings, now, notes) if asks_monid else (None, None)
+    if (channel, action) in MONID_ONLY and why_not:
+        refused = envelope(channel, action, code=why_not["code"], message=why_not["message"], notes=notes)
+        if why_not["until"]:
+            refused["meta"]["sources"] = {MONID: _skipped(why_not["code"])}
+        return refused, 2 if why_not["code"] == "config" else 1
+    archive_stop = None
+    for key in [] if (channel, action) in MONID_ONLY else pause_keys(channel, action):
         stop = state["stops"].get(key)
+        if stop and stop["until"] > now and key_value:  # only `reddit read` and `reddit list` have this second source
+            archive_stop = stop
+            continue
         if stop and stop["until"] > now:
             message = (f"{key} paused until {_iso(stop['until'])} after {stop.get('code')}; tell the user and "
                        "do not retry: the pause ends by itself")
             refused = envelope(channel, action, code=stop.get("code") or "rate_limited", message=message, notes=notes)
-            refused["meta"]["sources"] = {ROUTES[channel]: {"status": "skipped", "ms": None,
-                                                            "error_code": stop.get("code"), "tries": 0}}
+            refused["meta"]["sources"] = {ROUTES[channel]: _skipped(stop.get("code"))}
+            if why_not and why_not["until"]:  # both sources of this action are paused
+                both = "config" if why_not["code"] == "config" else "rate_limited"
+                refused["error"] = {"code": both, "message": f"{message}. {why_not['message']}"}
+                refused["meta"]["sources"][MONID] = _skipped(why_not["code"])
+                return refused, 2 if both == "config" else 1
             return refused, 1
         if stop:
             _save_pause(store, key, None, notes)
@@ -616,8 +671,15 @@ def run_action(argv, environ, *, reader=run_reader, sleep=time.sleep, clock=time
     env, seconds = child_env(environ), settings["timeout_seconds"]
     if channel == "x":
         env[X_SECONDS] = str(max(seconds - X_RESERVE, seconds / 2))
+    if key_value:
+        env[MONID_KEY] = key_value
+        env[X_SECONDS] = str(max(seconds - MONID_RESERVE, seconds / 2))
+    if archive_stop:
+        reader_argv[2:2] = ["--archive-paused", _iso(archive_stop["until"])]
     ends = time.monotonic() + seconds  # one limit for the whole call, the retry included
     code, out = reader(reader_argv, env, seconds)
+    if key_value:  # a key the server put into a text it sent
+        out = out.replace(key_value.encode(), b"[key removed]")
     result, code = read_envelope(code, out, channel, action)
     if reddit_timeout(result) and ends - time.monotonic() < REDDIT_RETRY_SECONDS + RETRY_LEFT:
         notes.append("Arctic Shift timed out; no time was left to retry")
@@ -639,6 +701,12 @@ def run_action(argv, environ, *, reader=run_reader, sleep=time.sleep, clock=time
     if channel == "x" and any(isinstance(a, dict) and a.get("backend") == "fxtwitter" and a.get("outcome") ==
                               "rate_limited" for a in (result.get("meta") or {}).get("attempts") or []):
         stop_code = "rate_limited"  # FxTwitter's limit pauses X even when vxtwitter saved this read
+    if key_value:  # the final error may be Monid's: the archive is paused by what it said itself, and only by that
+        stop_code = next((a.get("outcome") for a in (result.get("meta") or {}).get("attempts") or []
+                          if isinstance(a, dict) and a.get("backend") == ROUTES["reddit"]
+                          and a.get("outcome") in ("rate_limited", "blocked")), None)
+        if _pause_monid(store, result, clock(), notes):  # never a success, whatever else was read
+            result["ok"], result["error"], code = False, {"code": "config", "message": CHARGE_NEWS}, 2
     _pause_service(store, result, clock(), notes)
     if stop_reason(channel, action, stop_code) and result.get("backend") != SERVICE_ROUTE:
         until = clock() + settings["pause_hours"] * 3600
@@ -652,6 +720,11 @@ def run_action(argv, environ, *, reader=run_reader, sleep=time.sleep, clock=time
     clean_items(result, channel, action)
     was_ok = result.get("ok")
     mark(result, channel, action)
+    if archive_stop:
+        meta["sources"] = {ROUTES[channel]: _skipped(archive_stop.get("code")), **meta["sources"]}
+    elif why_not and why_not["until"] and not (result["ok"] and result["items"]):
+        meta["sources"][MONID] = _skipped(why_not["code"])
+        meta["notes"].append(f"The second source was not asked: {why_not['message']}")
     if was_ok and not result["ok"]:
         code = 1
 
@@ -678,6 +751,52 @@ def run_action(argv, environ, *, reader=run_reader, sleep=time.sleep, clock=time
         short["meta"]["attempts_in_file"] = len(short["meta"].get("attempts") or [])
         short["meta"]["attempts"] = []
     return short, code
+
+
+def _skipped(code) -> dict:
+    return {"status": "skipped", "ms": None, "error_code": code, "tries": 0}
+
+
+def monid_key(environ) -> str:
+    return (environ.get(MONID_KEY) or "").strip()
+
+
+def _monid(store, environ, state, settings, now, notes):
+    """(the key, None) when Monid may be asked now, else (None, {code, message, until}); an ended pause is lifted."""
+    def no(code, message, until=None):
+        return None, {"code": code, "message": message, "until": until}
+    if not settings["monid"]:
+        return no("config", f"this is read only through Monid, which is turned off in {store.settings_file.name}")
+    key = monid_key(environ)
+    if not key:
+        return no("config", NO_KEY)
+    if not key.isascii() or not key.isprintable() or " " in key:
+        bad = f"{MONID_KEY} holds characters that no key has: the user copies it into Hermes' .env again"
+        notes.append(f"Monid was not asked: {bad}")
+        return no("config", bad)
+    stop = state["stops"].get(MONID)
+    if stop and stop["until"] > now:
+        if stop.get("code") == CHARGED:
+            return no("config", CHARGE_NEWS, stop["until"])
+        return no(stop.get("code") or "rate_limited", f"monid paused until {_iso(stop['until'])} after {stop.get('code')}; "
+                  "tell the user and do not retry: the pause ends by itself", stop["until"])
+    if stop:
+        _save_pause(store, MONID, None, notes)
+    return key, None
+
+
+def _pause_monid(store, result, now, notes) -> bool:
+    """Pause Monid when one of the reader's calls says so; True after a charge, which stops it until the user's reset."""
+    calls = [a for a in (result.get("meta") or {}).get("attempts") or [] if isinstance(a, dict) and a.get("backend") == MONID]
+    if any(a.get("charged") for a in calls):
+        _save_pause(store, MONID, {"until": LATEST_PAUSE - 1, "code": CHARGED, "since": now}, notes)
+        return True
+    for call in calls:
+        if _number(call.get("pause_seconds")) and call["pause_seconds"] > 0:
+            until = now + min(call["pause_seconds"], LONGEST_MONID_PAUSE)
+            if _save_pause(store, MONID, {"until": until, "code": call.get("outcome"), "since": now}, notes):
+                notes.append(f"monid paused until {_iso(until)} after {call.get('outcome')}")
+    return False
 
 
 def _service_flags(store, state, settings, action, now, notes) -> list:
@@ -762,6 +881,7 @@ def doctor(argv, environ, *, clock=time.time, which=None):
         "ok": not problems and not broken and not not_folder and not linked and isinstance(settings, dict),
         "vendor": "ok" if not problems else problems,
         "yt_dlp": which("yt-dlp", path=environ.get("PATH")) or None,
+        "monid_key": "set" if monid_key(environ) else "not set (optional)",
         "paused": stops,
         "state_file": (f"{store.dir} is a link: put a folder there, nothing is saved through a link" if linked
                        else f"{store.dir} is not a folder: move that file away" if not_folder

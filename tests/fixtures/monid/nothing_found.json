@@ -1,0 +1,43 @@
+{
+ "runId": "01EXAMPLERUN0000000000000A",
+ "provider": "sft",
+ "endpoint": "/free/tiktok/search",
+ "tenantId": "main",
+ "status": "COMPLETED",
+ "outcome": "FAILED",
+ "output": null,
+ "providerResponse": {
+  "httpStatus": 404,
+  "error": {
+   "error": {
+    "code": "not_found",
+    "message": "Nothing was found for this input."
+   }
+  }
+ },
+ "price": {
+  "type": "PER_CALL",
+  "amount": {
+   "value": 0,
+   "currency": "USD"
+  }
+ },
+ "cost": {
+  "value": 0,
+  "currency": "USD"
+ },
+ "billing": {
+  "reportedCost": {
+   "currency": "USD",
+   "value": 0,
+   "unit": "MICRO_DOLLAR"
+  }
+ },
+ "resultCount": 0,
+ "billedUnits": 0,
+ "createdAt": "2026-12-31T20:40:09.933Z",
+ "completedAt": "2026-12-31T20:40:17.399Z",
+ "hints": {
+  "retrieve the response later": "curl example"
+ }
+}

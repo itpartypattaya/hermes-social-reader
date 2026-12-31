@@ -1,0 +1,362 @@
+{
+ "runId": "01EXAMPLERUN0000000000000A",
+ "provider": "sft",
+ "endpoint": "/free/tiktok/search",
+ "tenantId": "main",
+ "status": "COMPLETED",
+ "outcome": "SUCCEEDED",
+ "outputSizeBytes": 15677,
+ "providerResponse": {
+  "httpStatus": 200
+ },
+ "price": {
+  "type": "PER_CALL",
+  "amount": {
+   "value": 0,
+   "currency": "USD"
+  }
+ },
+ "cost": {
+  "value": 0,
+  "currency": "USD"
+ },
+ "billing": {
+  "reportedCost": {
+   "currency": "USD",
+   "value": 0,
+   "unit": "MICRO_DOLLAR"
+  }
+ },
+ "resultCount": 1,
+ "billedUnits": 1,
+ "createdAt": "2026-12-31T20:40:07.532Z",
+ "completedAt": "2026-12-31T20:40:15.697Z",
+ "hints": {
+  "retrieve the response later": "curl example"
+ },
+ "output": {
+  "query": "example words",
+  "videos": [
+   {
+    "id": "7126773094917586360",
+    "url": "https://www.tiktok.com/@example_81/video/7126773094917586360",
+    "author": {
+     "handle": "example_81",
+     "displayName": "example_82"
+    },
+    "text": "city lamp question question weather answer answer market answer ticket market weather. evening morning road. evening. book lamp c",
+    "likes": 71,
+    "comments": 1,
+    "shares": 3,
+    "views": 2024,
+    "durationSeconds": 10,
+    "postedAt": "2026-12-30T17:25:58.000Z",
+    "thumbnailUrl": "https://p16.example.org/thumb.jpeg"
+   },
+   {
+    "id": "7152685050965399054",
+    "url": "https://www.tiktok.com/@example_83/video/7152685050965399054",
+    "author": {
+     "handle": "example_83",
+     "displayName": "example_84"
+    },
+    "text": "city market lamp question city winter sea lamp. city map. city sea windoc",
+    "likes": 5924,
+    "comments": 34,
+    "shares": 319,
+    "views": 127718,
+    "durationSeconds": 12,
+    "postedAt": "2026-12-26T19:16:49.000Z",
+    "thumbnailUrl": "https://p16.example.org/thumb.jpeg"
+   },
+   {
+    "id": "7100476433274111700",
+    "url": "https://www.tiktok.com/@example_85/video/7100476433274111700",
+    "author": {
+     "handle": "example_85",
+     "displayName": "example_86"
+    },
+    "text": "book market window city ticket train train winter sea. winter. coffee map. map coffee window weather question market ticket train. train market answer book train morning sea morning ansb",
+    "likes": 8,
+    "comments": 0,
+    "shares": 1,
+    "views": 220,
+    "durationSeconds": 9,
+    "postedAt": "2026-12-31T18:29:52.000Z",
+    "thumbnailUrl": "https://p16.example.org/thumb.jpeg"
+   },
+   {
+    "id": "7110197737899161647",
+    "url": "https://www.tiktok.com/@example_87/video/7110197737899161647",
+    "author": {
+     "handle": "example_87",
+     "displayName": "example_88"
+    },
+    "text": "road ticket answer evening coffee question trr",
+    "likes": 1634,
+    "comments": 10,
+    "shares": 118,
+    "views": 27068,
+    "durationSeconds": 9,
+    "postedAt": "2026-12-14T09:14:20.000Z",
+    "thumbnailUrl": "https://p16.example.org/thumb.jpeg"
+   },
+   {
+    "id": "7245079463206858458",
+    "url": "https://www.tiktok.com/@example_85/video/7245079463206858458",
+    "author": {
+     "handle": "example_85",
+     "displayName": "example_86"
+    },
+    "text": "question train question map question evening. evening winter market sea coffee weather book. lamp train window question winter answer coffee question city evening book sea answer morning winter book train answer book weather weather book ticket questiq",
+    "likes": 21,
+    "comments": 5,
+    "shares": 1,
+    "views": 870,
+    "durationSeconds": 16,
+    "postedAt": "2026-12-30T11:42:51.000Z",
+    "thumbnailUrl": "https://p16.example.org/thumb.jpeg"
+   },
+   {
+    "id": "7777678642382523640",
+    "url": "https://www.tiktok.com/@example_89/video/7777678642382523640",
+    "author": {
+     "handle": "example_89",
+     "displayName": "example_90"
+    },
+    "text": "window morning book book road. ticket road coffee weather question road weather marketw",
+    "likes": 42,
+    "comments": 1,
+    "shares": 3,
+    "views": 2902,
+    "durationSeconds": 27,
+    "postedAt": "2026-12-29T21:41:25.000Z",
+    "thumbnailUrl": "https://p16.example.org/thumb.jpeg"
+   },
+   {
+    "id": "7101117498471662542",
+    "url": "https://www.tiktok.com/@example_91/video/7101117498471662542",
+    "author": {
+     "handle": "example_91",
+     "displayName": "example_92"
+    },
+    "text": "question. weather book window. morning winter weathq",
+    "likes": 31,
+    "comments": 2,
+    "shares": 8,
+    "views": 7518,
+    "durationSeconds": 52,
+    "postedAt": "2026-12-19T06:35:24.000Z",
+    "thumbnailUrl": "https://p16.example.org/thumb.jpeg"
+   },
+   {
+    "id": "7897782050623191121",
+    "url": "https://www.tiktok.com/@example_93/video/7897782050623191121",
+    "author": {
+     "handle": "example_93",
+     "displayName": "example_93"
+    },
+    "text": "city city market city train question window. ticket winter ticket winter lamp market city train ticket. question train mornic",
+    "likes": 732,
+    "comments": 45,
+    "shares": 86,
+    "views": 63170,
+    "durationSeconds": 62,
+    "postedAt": "2026-12-14T06:29:57.000Z",
+    "thumbnailUrl": "https://p16.example.org/thumb.jpeg"
+   },
+   {
+    "id": "7168714949339389378",
+    "url": "https://www.tiktok.com/@example_94/video/7168714949339389378",
+    "author": {
+     "handle": "example_94",
+     "displayName": "example_95"
+    },
+    "text": "answer market market weathera",
+    "likes": 4,
+    "comments": 0,
+    "shares": 0,
+    "views": 41,
+    "durationSeconds": 27,
+    "postedAt": "2026-12-31T19:31:53.000Z",
+    "thumbnailUrl": "https://p16.example.org/thumb.jpeg"
+   },
+   {
+    "id": "7109233615758143621",
+    "url": "https://www.tiktok.com/@example_96/video/7109233615758143621",
+    "author": {
+     "handle": "example_96",
+     "displayName": "example_97"
+    },
+    "text": "book. city market evening weather city window coffee morning marketb",
+    "likes": 470,
+    "comments": 28,
+    "shares": 5,
+    "views": 4528,
+    "durationSeconds": 10,
+    "postedAt": "2026-12-02T01:50:37.000Z",
+    "thumbnailUrl": "https://p16.example.org/thumb.jpeg"
+   },
+   {
+    "id": "7890000116112394651",
+    "url": "https://www.tiktok.com/@example_85/video/7890000116112394651",
+    "author": {
+     "handle": "example_85",
+     "displayName": "example_86"
+    },
+    "text": "book. book winter coffee market. coffee coffee. coffee market market market winter map. ticket road sea lamp city ticket answer book book window ticket winter book. winter city coffee morning sea sea window question lamp weather. window marketb",
+    "likes": 21,
+    "comments": 1,
+    "shares": 2,
+    "views": 793,
+    "durationSeconds": 13,
+    "postedAt": "2026-12-30T03:44:01.000Z",
+    "thumbnailUrl": "https://p16.example.org/thumb.jpeg"
+   },
+   {
+    "id": "7631669068404541232",
+    "url": "https://www.tiktok.com/@example_98/video/7631669068404541232",
+    "author": {
+     "handle": "example_98",
+     "displayName": "example_99"
+    },
+    "text": "ticket city window map train. weather coffee window morning window. weather weather. question sea train book evening map coffee evening road question morning weather book book coffee market window city answer window book map answer answer city answer question sea road book winter road winter ticket market lamp train winter answer coffee morningt",
+    "likes": 0,
+    "comments": 0,
+    "shares": 0,
+    "views": 146,
+    "durationSeconds": 58,
+    "postedAt": "2026-12-31T14:00:00.000Z",
+    "thumbnailUrl": "https://p16.example.org/thumb.jpeg"
+   },
+   {
+    "id": "7141218892699494787",
+    "url": "https://www.tiktok.com/@example_100/video/7141218892699494787",
+    "author": {
+     "handle": "example_100",
+     "displayName": "example_101"
+    },
+    "text": "morning sea ticket answer book city ticket city answer city road window window answer answer mam",
+    "likes": 9,
+    "comments": 0,
+    "shares": 0,
+    "views": 159,
+    "durationSeconds": 15,
+    "postedAt": "2026-12-29T10:01:26.000Z",
+    "thumbnailUrl": "https://p16.example.org/thumb.jpeg"
+   },
+   {
+    "id": "7690288054806737727",
+    "url": "https://www.tiktok.com/@example_93/video/7690288054806737727",
+    "author": {
+     "handle": "example_93",
+     "displayName": "example_93"
+    },
+    "text": "window answer road map window. winter morning answer window sea. weather weather. sea evening market sea questiow",
+    "likes": 144,
+    "comments": 6,
+    "shares": 4,
+    "views": 8224,
+    "durationSeconds": 79,
+    "postedAt": "2026-12-30T10:02:25.000Z",
+    "thumbnailUrl": "https://p16.example.org/thumb.jpeg"
+   },
+   {
+    "id": "7363699410265155267",
+    "url": "https://www.tiktok.com/@example_100/video/7363699410265155267",
+    "author": {
+     "handle": "example_100",
+     "displayName": "example_101"
+    },
+    "text": "map sea. question book sea evening question answer lamp sea lamp answer train sem",
+    "likes": 8,
+    "comments": 1,
+    "shares": 0,
+    "views": 166,
+    "durationSeconds": 26,
+    "postedAt": "2026-12-26T06:21:54.000Z",
+    "thumbnailUrl": "https://p16.example.org/thumb.jpeg"
+   },
+   {
+    "id": "7109325355235570331",
+    "url": "https://www.tiktok.com/@example_102/video/7109325355235570331",
+    "author": {
+     "handle": "example_102",
+     "displayName": "example_103"
+    },
+    "text": "market book question book book question sea winter morning ticket morning lamp map. train map weather sea wm",
+    "likes": 85,
+    "comments": 23,
+    "shares": 3,
+    "views": 697,
+    "durationSeconds": 23,
+    "postedAt": "2026-12-30T09:35:09.000Z",
+    "thumbnailUrl": "https://p16.example.org/thumb.jpeg"
+   },
+   {
+    "id": "7234119911219882940",
+    "url": "https://www.tiktok.com/@example_104/video/7234119911219882940",
+    "author": {
+     "handle": "example_104",
+     "displayName": "example_104"
+    },
+    "text": "evening lamp sea coffee. weather train window book sea lamp. evening map morning question road weather answer road answer coffee. evening. weather market ticket city question morning. coffee window evening window ticket question window morning road weather sea. window question winter answer city weather. weather window. map sea. answer. sea morning answer. city coffee road. train market ticket ticket city evening coffee book market market map sea answer coffee map sea question weather evenine",
+    "likes": 427,
+    "comments": 85,
+    "shares": 81,
+    "views": 20820,
+    "durationSeconds": 252,
+    "postedAt": "2026-12-17T11:14:20.000Z",
+    "thumbnailUrl": "https://p16.example.org/thumb.jpeg"
+   },
+   {
+    "id": "7898515502549492691",
+    "url": "https://www.tiktok.com/@example_105/video/7898515502549492691",
+    "author": {
+     "handle": "example_105",
+     "displayName": "example_106"
+    },
+    "text": "lamp train coffee window answel",
+    "likes": 179,
+    "comments": 5,
+    "shares": 22,
+    "views": 11987,
+    "durationSeconds": 14,
+    "postedAt": "2026-12-14T18:35:08.000Z",
+    "thumbnailUrl": "https://p16.example.org/thumb.jpeg"
+   },
+   {
+    "id": "7310885459217880667",
+    "url": "https://www.tiktok.com/@example_107/video/7310885459217880667",
+    "author": {
+     "handle": "example_107",
+     "displayName": "example_108"
+    },
+    "text": "sea road morning city evening weather. city morning city coffee question book city answer s",
+    "likes": 50,
+    "comments": 2,
+    "shares": 0,
+    "views": 697,
+    "durationSeconds": 7,
+    "postedAt": "2026-12-23T14:25:17.000Z",
+    "thumbnailUrl": "https://p16.example.org/thumb.jpeg"
+   },
+   {
+    "id": "7742649327188727418",
+    "url": "https://www.tiktok.com/@example_93/video/7742649327188727418",
+    "author": {
+     "handle": "example_93",
+     "displayName": "example_93"
+    },
+    "text": "winter answer book map. evening city answer book road. window market map question lamp city coffee winter ticket w",
+    "likes": 90,
+    "comments": 3,
+    "shares": 0,
+    "views": 8106,
+    "durationSeconds": 46,
+    "postedAt": "2026-12-30T09:50:26.000Z",
+    "thumbnailUrl": "https://p16.example.org/thumb.jpeg"
+   }
+  ]
+ }
+}

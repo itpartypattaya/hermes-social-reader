@@ -79,7 +79,7 @@ def state(home):
 @pytest.mark.parametrize("argv", [
     ["x", "search", "hermes"],                       # not an action of this plugin
     ["x", "timeline", "jack"],
-    ["reddit", "search", "python"],
+    ["reddit", "top", "python"],
     ["youtube", "read", "dQw4w9WgXcQ"],
     ["linkedin", "profile", "https://www.linkedin.com/in/someone"],
     ["instagram", "read", "https://www.instagram.com/p/x/"],

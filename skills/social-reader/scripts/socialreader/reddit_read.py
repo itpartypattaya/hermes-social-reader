@@ -1,11 +1,15 @@
-"""`reddit read`: one thread by its link; `reddit list`: a subreddit's latest posts. Both from the Arctic Shift
-archive: no live Reddit, no browser.
+"""`reddit read`: one thread by its link; `reddit list`: a subreddit's latest posts; `reddit search`: posts by words.
+
+`read` and `list` ask the Arctic Shift archive first, without a key. When it fails or has nothing and the user has a
+Monid key, Monid is asked for what is missing; what the archive did give is kept. `search` is Monid only: the archive
+has no search over all of Reddit. No live Reddit and no browser from here.
 
 The link patterns and `parse_post` are research-sources' (src/rsrc/channels/reddit.py at 9faa9c4,
 Copyright (c) 2026 Samuel Zhang, MIT). A share link (/s/) is refused here without a request: resolving
 it needs live Reddit, which this plugin does not open.
 """
 
+import argparse
 import calendar
 import datetime as dt
 import re
@@ -16,11 +20,16 @@ from rsrc import envelope as env
 from rsrc import http
 from rsrc.channels import reddit_archive
 
+from socialreader import monid, reddit_monid
+
 CHANNEL = "reddit"
 MAX_COMMENTS = 200
 SEARCH_LIMIT = 100  # the archive's largest page for comment search
 LIST_PAGE = 100  # the archive's largest page: most fresh posts in it are removed, so ask for all of it
 MAX_LIST, DEFAULT_LIST = 100, 25
+MAX_QUERY = 300
+# The archive's failures that Monid may make good. Not `usage` and `url_mismatch`: there the link itself is wrong.
+SECOND_SOURCE = ("not_found", "upstream_error", "network_error", "timeout", "rate_limited", "blocked")
 
 _POST_URL = re.compile(r"^(?:https?://)?(?:(?:www|old|new|np|m|sh)\.)?reddit\.com/(?:(?:r|u|user)/[^/]+/)?"
                        r"comments/([a-z0-9]+)(?:/[^/?#]+(?:/([a-z0-9]+))?)?(?:/?\.(?:json|rss))?/?(?:[?#].*)?$",
@@ -38,7 +47,7 @@ SHARE_REFUSAL = ("Reddit share links (/s/...) are not supported: opening one nee
 
 
 def register(subparsers, run=None, list_run=None) -> None:
-    parser = subparsers.add_parser("reddit", help="Reddit threads by link, from the Arctic Shift archive")
+    parser = subparsers.add_parser("reddit", help="Reddit threads and posts, from the Arctic Shift archive or Monid")
     actions = parser.add_subparsers(dest="reddit_action", metavar="ACTION", required=True)
     read = actions.add_parser("read", help="one thread: the post and its top comments")
     read.add_argument("post", help="post or comment URL, redd.it link, t3_ID or ID")
@@ -49,6 +58,15 @@ def register(subparsers, run=None, list_run=None) -> None:
     listing.add_argument("--limit", type=int, default=DEFAULT_LIST, help=f"posts, 1-{MAX_LIST} (default {DEFAULT_LIST})")
     listing.add_argument("--since", help="only posts from this date on (YYYY-MM-DD, UTC)")
     listing.set_defaults(run=list_run or run_list, action="list")
+    for sub in (read, listing):  # from the gate: the archive refused, do not ask it before this time
+        sub.add_argument("--archive-paused", help=argparse.SUPPRESS)
+    search = actions.add_parser("search", help="posts by words, on the user's own Monid key")
+    search.add_argument("query")
+    search.add_argument("--sort", choices=reddit_monid.SORTS, default="relevance")
+    search.add_argument("--period", choices=tuple(reddit_monid.PERIODS), default="month")
+    search.add_argument("--limit", type=int, default=reddit_monid.PAGE,
+                        help=f"posts, 1-{reddit_monid.PAGE} (default {reddit_monid.PAGE})")
+    search.set_defaults(run=run_search, action="search", backend=None)  # `backend`: the vendored hints look at it
 
 
 def parse_subreddit(value: str) -> str | None:
@@ -88,7 +106,47 @@ def name_outages(transport):
     return request
 
 
+def run_search(args, ctx) -> dict:
+    query = args.query.strip()
+    if not 1 <= len(query) <= MAX_QUERY:
+        return env.usage(CHANNEL, "search", f"the search text must have 1-{MAX_QUERY} characters, got {len(query)}")
+    if not 1 <= args.limit <= reddit_monid.PAGE:
+        return env.usage(CHANNEL, "search", f"--limit must be between 1 and {reddit_monid.PAGE}, got {args.limit}")
+    return reddit_monid.search(monid.Session(ctx), query, args.sort, args.period, args.limit)
+
+
+def _paused(action, input_, until):
+    """The archive's part of an answer when the gate says not to ask it."""
+    return env.envelope(CHANNEL, action, input_, reddit_archive.BACKEND,
+                        error=env.error("rate_limited", f"it was not asked: paused until {until} after it refused"))
+
+
+def _second_source(ctx, archive, ask) -> dict:
+    """The archive's answer when it is good or Monid may not be asked; else Monid's, with what the archive gave and why
+    it was not enough. `ask` gets the archive's post when only its comments are missing."""
+    error, items = archive["error"], archive["items"]
+    if not monid.available(ctx) or (error["code"] not in SECOND_SOURCE if error else items):
+        return archive
+    answer = ask(items[0] if items else None)
+    meta, notes = answer["meta"], archive["meta"]["notes"] if items else []
+    meta["attempts"] = [*archive["meta"]["attempts"], *meta["attempts"]]
+    if not error and answer["error"] and answer["error"]["code"] != "config":
+        # The archive's "nothing here" stands: Monid only could not add to it. A bad key or a charge is not hidden so.
+        archive["meta"]["attempts"] = meta["attempts"]
+        archive["meta"]["failed"].append({"input": "monid", **answer["error"]})
+        archive["meta"]["notes"].append(f"Monid, the second source, could not be read: {answer['error']['message']}")
+        return archive
+    why = f"failed: {error['message']}" if error else "has no posts here."
+    meta["notes"] = [*notes, f"The Reddit archive (Arctic Shift), the first source, {why}",
+                     *(["The post is the archive's copy; its comments were asked of Monid."] if items else []), *meta["notes"]]
+    if items and len(answer["items"]) == 1 and meta["failed"] and not answer["error"]:
+        failure = meta["failed"][0]  # both sources failed to give the comments
+        answer["ok"], answer["error"] = False, env.error(failure["code"], f"the comments: {failure['message']}")
+    return answer
+
+
 def run_read(args, ctx) -> dict:
+    session = monid.Session(ctx)  # before the archive: its time counts too
     input_ = {"post": args.post, "sort": "top", "comments": args.comments}
     if not 0 <= args.comments <= MAX_COMMENTS:
         return env.usage(CHANNEL, "read", f"--comments must be between 0 and {MAX_COMMENTS}, got {args.comments}")
@@ -100,10 +158,11 @@ def run_read(args, ctx) -> dict:
     post_id, comment_id = target
     if comment_id:
         input_["comment_id"] = comment_id
-    result = reddit_archive.read(ctx, input_, post_id)
-    if comment_id or not args.comments or not result["items"] or not _tree_timeout(result):
-        return result
-    return _flat_comments(ctx, input_, post_id, result)
+    result = (_paused("read", input_, args.archive_paused) if args.archive_paused
+              else reddit_archive.read(ctx, input_, post_id))
+    if not comment_id and args.comments and result["items"] and _tree_timeout(result):
+        result = _flat_comments(ctx, input_, post_id, result)
+    return _second_source(ctx, result, lambda post: reddit_monid.thread(session, input_, post_id, post))
 
 
 def _tree_timeout(result) -> bool:
@@ -174,6 +233,7 @@ def _flat_comments(ctx, input_, post_id, first):
 
 
 def run_list(args, ctx) -> dict:
+    session = monid.Session(ctx)
     input_ = {"subreddit": args.subreddit, "limit": args.limit, "since": args.since}
     if not 1 <= args.limit <= MAX_LIST:
         return env.usage(CHANNEL, "list", f"--limit must be between 1 and {MAX_LIST}, got {args.limit}")
@@ -188,6 +248,12 @@ def run_list(args, ctx) -> dict:
         return env.usage(CHANNEL, "list", f"not a subreddit: {args.subreddit.strip()!r}; give its name, "
                          "r/<name> or a reddit.com/r/<name> link")
     input_["subreddit"] = name
+    archive = _paused("list", input_, args.archive_paused) if args.archive_paused else _archive_list(ctx, input_, params)
+    return _second_source(ctx, archive, lambda _: reddit_monid.latest(session, input_))
+
+
+def _archive_list(ctx, input_, params) -> dict:
+    name, limit, since = input_["subreddit"], input_["limit"], input_["since"]
     started = time.monotonic()
     client = http.Client(min_interval=0, max_requests=1, transport=ctx.transport, sleep=ctx.sleep)
     notes = ["This is an Arctic Shift archive copy of Reddit."]
@@ -217,7 +283,7 @@ def run_list(args, ctx) -> dict:
             newest = item["published_at"]
         if placeholder:
             removed += 1
-        elif len(items) < args.limit:
+        elif len(items) < limit:
             items.append(item)
     if newest:
         notes.append(f"The newest post the archive has here is from {newest}; the archive can lag Reddit by about a "
@@ -230,20 +296,20 @@ def run_list(args, ctx) -> dict:
     if not rows:
         notes.append("The archive has no posts for this subreddit in this period. The subreddit may be private, may "
                      "not exist, or may not be archived; the archive's answer does not say which.")
-        if args.since is not None:
+        if since is not None:
             notes.append("The archive lags Reddit by about a day, so the newest posts may not be in it yet.")
-    elif len(items) < args.limit and (removed or skipped):
-        notes.append(f"Returned {len(items)} of {args.limit} posts asked for: the rest of the archive's page of "
+    elif len(items) < limit and (removed or skipped):
+        notes.append(f"Returned {len(items)} of {limit} posts asked for: the rest of the archive's page of "
                      f"{len(rows)} was removed or unreadable.")
-    elif len(items) < args.limit:
-        notes.append(f"Returned {len(items)} of {args.limit} posts asked for: the archive has only {len(rows)} posts "
+    elif len(items) < limit:
+        notes.append(f"Returned {len(items)} of {limit} posts asked for: the archive has only {len(rows)} posts "
                      "here for this period.")
     truncated = "entries_unreadable" if skipped else None
-    if len(rows) >= LIST_PAGE and (args.since is not None or len(items) < args.limit):
+    if len(rows) >= LIST_PAGE and (since is not None or len(items) < limit):
         truncated = "archive_page"  # the archive has older posts than the one page read
-    if len(rows) >= LIST_PAGE and args.since is not None:
+    if len(rows) >= LIST_PAGE and since is not None:
         notes.append(f"Only the archive's {LIST_PAGE} newest posts were read: older posts of the period from "
-                     f"--since {args.since} on were not.")
+                     f"--since {since} on were not.")
     return env.envelope(CHANNEL, "list", input_, reddit_archive.BACKEND, items,
                         meta={"attempts": [env.attempt(reddit_archive.BACKEND, "ok", client.requests_made,
                                                        env.elapsed_ms(started))], "notes": notes,

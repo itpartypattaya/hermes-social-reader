@@ -1,0 +1,468 @@
+{
+ "runId": "01EXAMPLERUN0000000000000A",
+ "provider": "sft",
+ "endpoint": "/free/tiktok/transcript",
+ "tenantId": "main",
+ "status": "COMPLETED",
+ "outcome": "SUCCEEDED",
+ "outputSizeBytes": 12249,
+ "providerResponse": {
+  "httpStatus": 200
+ },
+ "price": {
+  "type": "PER_CALL",
+  "amount": {
+   "value": 0,
+   "currency": "USD"
+  }
+ },
+ "cost": {
+  "value": 0,
+  "currency": "USD"
+ },
+ "billing": {
+  "reportedCost": {
+   "currency": "USD",
+   "value": 0,
+   "unit": "MICRO_DOLLAR"
+  }
+ },
+ "resultCount": 1,
+ "billedUnits": 1,
+ "createdAt": "2026-12-31T20:41:05.678Z",
+ "completedAt": "2026-12-31T20:41:08.032Z",
+ "hints": {
+  "retrieve the response later": "curl example"
+ },
+ "output": {
+  "videoId": "7234119911219882940",
+  "text": "weather map market question book. train window evening answer morning market morning ticket evening train book window. market lamp book book window. market question lamp book ticket sea. morning question map market. morning coffee winter morning market book sea road morning lamp city city. road window city weather train morning ticket. map market winter market lamp. weather lamp sea ticket map answer. winter ticket map window sea. sea city road. coffee train question. road winter. answer. evening. ticket winter winter morning evening map. weather map evening train coffee ticket evening. market evening book book train answer winter coffee city book morning coffee road window book city city lamp market map city window ticket window train train road evening sea question question. market road city lamp city coffee lamp window evening window road. book ticket answer ticket city answer window book answer sea lamp map lamp train market sea. map lamp. winter. ticket question lamp evening city coffee question book weather window ticket. market morning answer question evening weather. morning train book map evening ticket ticket question book question window weather. morning. winter weather book city. train window answer answer train evening book ticket sea book weather sea. train train window weather lamp map sea map question winter map question road morning market window. train road road morning weather market ticket answer evening map sea city book. window map question morning. book morning map city road ticket city ticket sea ticket question. question winter evening. question map answer coffee. answer lamp question train evening question. lamp morning lamp evening city book evening answer weather question market train evening road. book road window train window question coffee city winter city city lamp sea city ticket morning market coffee question. market answer window. train coffee road evening book sea sea answer sea morning morning winter map sea lamp ticket evening evening ticket weather answer book coffee. train. train morning coffee. train train city book weather question market weather window weather weather winter coffee road book train city. lamp sea winter map sea. market question lamp question morning question coffee sea ticket morning train book lamp city evening coffee city market market evening sea sea. ticket window market winter. market lamp city road map window sea question ticket answer road winter sea weather map evening question. evening lamp coffee train answer train window city window city coffee city sea. sea window answer map sea train answer lamp book question. book morning map evening market answer lamp lamp sea ticket weather window answer answer ticket road ticket city sea winter window road market market market city winter coffee answer market book road question coffee lamp market window winter winter winter coffee map book market book map question morning city ticket map. map. city sea morning ticket. lamp book map winter question book coffee city book winter winter. market ticket morning winter window book map. weather sea. answer market coffee window evening map road city market evening lamp evening. sea book book weather market winter market road train market. evening winter lamp sea. winter. lamp sea city morning train market market question weather evening map evening ticket ticket road question coffee weather. window coffee book road winter train. morning. question question window coffee train book train ticket road answer morning city map ticket answer road coffee answer market road window window. question. answer market sea evening map weather evening window train answer ticket lamp ticket question weather morning answer city window answer train sea morning ticket window winter book. winter train train winter. ticket. answer map sea morning window morning road question road winter map weather train book sea ticket winter question train evening weather winter lamp window window morning road weather evening morning map train lamp answer. sea. map map window question window. ticket road sea city ticket morning. market winter road book question map ticketw",
+  "segments": [
+   {
+    "startMs": 0,
+    "durationMs": 2980,
+    "text": "winter answer. road city city window lamp answer row"
+   },
+   {
+    "startMs": 3160,
+    "durationMs": 3220,
+    "text": "coffee lamp sea market morning weather winter market city ticc"
+   },
+   {
+    "startMs": 6720,
+    "durationMs": 3340,
+    "text": "coffee weather book train evening road. question coffeec"
+   },
+   {
+    "startMs": 10080,
+    "durationMs": 2700,
+    "text": "map road. city window morning question. map rom"
+   },
+   {
+    "startMs": 13040,
+    "durationMs": 2200,
+    "text": "evening. road sea question city map e"
+   },
+   {
+    "startMs": 15241,
+    "durationMs": 2940,
+    "text": "sea city. winter lamp morning map bs"
+   },
+   {
+    "startMs": 18320,
+    "durationMs": 2740,
+    "text": "lamp evening. question. window winter map train. tl"
+   },
+   {
+    "startMs": 21520,
+    "durationMs": 3420,
+    "text": "train. market book lamp evening roadt"
+   },
+   {
+    "startMs": 24960,
+    "durationMs": 3240,
+    "text": "window book winter sea map book map train window evening cow"
+   },
+   {
+    "startMs": 28201,
+    "durationMs": 3260,
+    "text": "book road map book road ticket lamp winter evening coffeb"
+   },
+   {
+    "startMs": 31760,
+    "durationMs": 2140,
+    "text": "coffee lamp sea weather weather coffee cofc"
+   },
+   {
+    "startMs": 34160,
+    "durationMs": 2180,
+    "text": "weather question ticket questw"
+   },
+   {
+    "startMs": 36360,
+    "durationMs": 2160,
+    "text": "window. answer map. morning. ticket winter window w"
+   },
+   {
+    "startMs": 38521,
+    "durationMs": 2660,
+    "text": "ticket ticket ticket lamp lamp lamp ticket bt"
+   },
+   {
+    "startMs": 41240,
+    "durationMs": 3140,
+    "text": "map lamp weather city question road map sea questionm"
+   },
+   {
+    "startMs": 44400,
+    "durationMs": 2700,
+    "text": "road market evening book ticket answer answer morr"
+   },
+   {
+    "startMs": 47280,
+    "durationMs": 2080,
+    "text": "coffee ticket book coffee lamp trc"
+   },
+   {
+    "startMs": 49361,
+    "durationMs": 2580,
+    "text": "map map morning book. road lamp ticket rom"
+   },
+   {
+    "startMs": 52200,
+    "durationMs": 2480,
+    "text": "evening city book question evening ticket coffee roae"
+   },
+   {
+    "startMs": 54681,
+    "durationMs": 1980,
+    "text": "question road ticket lamp morning moq"
+   },
+   {
+    "startMs": 56920,
+    "durationMs": 3280,
+    "text": "lamp road question market. lamp answer city question l"
+   },
+   {
+    "startMs": 60201,
+    "durationMs": 1740,
+    "text": "window lamp winter winter evenw"
+   },
+   {
+    "startMs": 62240,
+    "durationMs": 3220,
+    "text": "answer window coffee lamp map morning answer winter. traina"
+   },
+   {
+    "startMs": 65760,
+    "durationMs": 1860,
+    "text": "window question winter questionw"
+   },
+   {
+    "startMs": 68080,
+    "durationMs": 2120,
+    "text": "market evening city weather train tram"
+   },
+   {
+    "startMs": 70201,
+    "durationMs": 2860,
+    "text": "road. window answer market question coffee bor"
+   },
+   {
+    "startMs": 73120,
+    "durationMs": 3220,
+    "text": "train ticket evening evening window window train morning event"
+   },
+   {
+    "startMs": 76920,
+    "durationMs": 3320,
+    "text": "question road sea. morning winter winter city questioq"
+   },
+   {
+    "startMs": 80241,
+    "durationMs": 2300,
+    "text": "winter coffee market window winter wiw"
+   },
+   {
+    "startMs": 82600,
+    "durationMs": 2180,
+    "text": "book ticket answer answer market eveninb"
+   },
+   {
+    "startMs": 85280,
+    "durationMs": 2540,
+    "text": "map question window coffee sea evening windm"
+   },
+   {
+    "startMs": 88120,
+    "durationMs": 1360,
+    "text": "train window sea tickett"
+   },
+   {
+    "startMs": 89481,
+    "durationMs": 3700,
+    "text": "lamp weather coffee coffee road city coffee ticket map city l"
+   },
+   {
+    "startMs": 93480,
+    "durationMs": 3060,
+    "text": "evening question evening window weather weae"
+   },
+   {
+    "startMs": 96680,
+    "durationMs": 2900,
+    "text": "train market road question. weather map coffee evening cityt"
+   },
+   {
+    "startMs": 99720,
+    "durationMs": 3500,
+    "text": "sea road lamp. coffee window train weather market. road evening ans"
+   },
+   {
+    "startMs": 104000,
+    "durationMs": 2100,
+    "text": "winter market. coffee question weatherw"
+   },
+   {
+    "startMs": 106200,
+    "durationMs": 3800,
+    "text": "morning ticket evening road evening question. ticket answer eveninm"
+   },
+   {
+    "startMs": 110001,
+    "durationMs": 2300,
+    "text": "question city lamp. road window evening mq"
+   },
+   {
+    "startMs": 112600,
+    "durationMs": 3100,
+    "text": "question. book road sea map. question morningq"
+   },
+   {
+    "startMs": 116040,
+    "durationMs": 3780,
+    "text": "coffee. map market map question. road answer coffee market city roac"
+   },
+   {
+    "startMs": 120080,
+    "durationMs": 3380,
+    "text": "ticket book road answer ticket city market question map coffee set"
+   },
+   {
+    "startMs": 123640,
+    "durationMs": 1720,
+    "text": "coffee. answer evening. map wc"
+   },
+   {
+    "startMs": 125361,
+    "durationMs": 3300,
+    "text": "evening book city. coffee market sea. market city train mornie"
+   },
+   {
+    "startMs": 128840,
+    "durationMs": 4680,
+    "text": "question map winter weather. window coffee train. answer book q"
+   },
+   {
+    "startMs": 133521,
+    "durationMs": 1820,
+    "text": "window market coffee lamp questw"
+   },
+   {
+    "startMs": 135560,
+    "durationMs": 2380,
+    "text": "book weather trab"
+   },
+   {
+    "startMs": 138080,
+    "durationMs": 3420,
+    "text": "map lamp city morning morning sea. morning. road road map. winm"
+   },
+   {
+    "startMs": 141600,
+    "durationMs": 3780,
+    "text": "road answer sea weather ticket sea. weather. sea winter winr"
+   },
+   {
+    "startMs": 145680,
+    "durationMs": 4140,
+    "text": "winter weather winter window road winter. window evening map city ticw"
+   },
+   {
+    "startMs": 150280,
+    "durationMs": 1480,
+    "text": "weather market city lamp evw"
+   },
+   {
+    "startMs": 151761,
+    "durationMs": 2120,
+    "text": "train. weather weather map answer sea evenint"
+   },
+   {
+    "startMs": 153882,
+    "durationMs": 1899,
+    "text": "lamp city sea city coffee coffee ansl"
+   },
+   {
+    "startMs": 156000,
+    "durationMs": 2880,
+    "text": "answer lamp. answer lamp lamp lamp road answer road a"
+   },
+   {
+    "startMs": 158881,
+    "durationMs": 2200,
+    "text": "weather evening book market map lamp coffee winw"
+   },
+   {
+    "startMs": 161082,
+    "durationMs": 2059,
+    "text": "coffee morning. morning coc"
+   },
+   {
+    "startMs": 163160,
+    "durationMs": 2680,
+    "text": "weather market answer coffee train road question w"
+   },
+   {
+    "startMs": 165841,
+    "durationMs": 3380,
+    "text": "market ticket coffee. market map train map. book winter. city weathem"
+   },
+   {
+    "startMs": 169680,
+    "durationMs": 2820,
+    "text": "answer book ticket market answer city morning sea a"
+   },
+   {
+    "startMs": 173040,
+    "durationMs": 2040,
+    "text": "evening road morning. book. e"
+   },
+   {
+    "startMs": 175081,
+    "durationMs": 3360,
+    "text": "road book road train train quesr"
+   },
+   {
+    "startMs": 178442,
+    "durationMs": 1939,
+    "text": "winter lamp book. map map. ticket w"
+   },
+   {
+    "startMs": 180640,
+    "durationMs": 1620,
+    "text": "weather book weather weathw"
+   },
+   {
+    "startMs": 182400,
+    "durationMs": 2580,
+    "text": "weather evening morning evening lamp morning ew"
+   },
+   {
+    "startMs": 185360,
+    "durationMs": 3980,
+    "text": "market weather map train train lamp road market winter map questim"
+   },
+   {
+    "startMs": 189360,
+    "durationMs": 4180,
+    "text": "answer window road window morning city road city map coffee boa"
+   },
+   {
+    "startMs": 193760,
+    "durationMs": 2580,
+    "text": "window morning map sea lamp city morning. tickw"
+   },
+   {
+    "startMs": 196520,
+    "durationMs": 3020,
+    "text": "winter winter evening weather evening lamp coffee sea sea tiw"
+   },
+   {
+    "startMs": 199920,
+    "durationMs": 1000,
+    "text": "weather anw"
+   },
+   {
+    "startMs": 200921,
+    "durationMs": 3900,
+    "text": "coffee. road. sea. winter winter train. question. window. questic"
+   },
+   {
+    "startMs": 205200,
+    "durationMs": 2640,
+    "text": "map evening winter evening ticket morninm"
+   },
+   {
+    "startMs": 207841,
+    "durationMs": 3460,
+    "text": "book window question weather book lamp book. winter book. market quesb"
+   },
+   {
+    "startMs": 211720,
+    "durationMs": 2040,
+    "text": "answer. book book coffee sea. lamp answera"
+   },
+   {
+    "startMs": 213761,
+    "durationMs": 1640,
+    "text": "map market market road. ansm"
+   },
+   {
+    "startMs": 215402,
+    "durationMs": 3139,
+    "text": "coffee city weather answer coffee sea sea lamp road coffee mapc"
+   },
+   {
+    "startMs": 218800,
+    "durationMs": 3140,
+    "text": "morning coffee morning evening map. road book evem"
+   },
+   {
+    "startMs": 222040,
+    "durationMs": 2860,
+    "text": "morning evening sea answer evening sea marketm"
+   },
+   {
+    "startMs": 225120,
+    "durationMs": 3620,
+    "text": "lamp winter question map book. city window winter window. lamp sel"
+   },
+   {
+    "startMs": 228920,
+    "durationMs": 2060,
+    "text": "lamp lamp sea book ticket. lamp weathl"
+   },
+   {
+    "startMs": 231160,
+    "durationMs": 2780,
+    "text": "road answer winter morning road market. window train windor"
+   },
+   {
+    "startMs": 233960,
+    "durationMs": 2740,
+    "text": "book lamp market morning city window weatherb"
+   },
+   {
+    "startMs": 236960,
+    "durationMs": 3840,
+    "text": "ticket coffee sea ticket market city. coffee. coffee. map quest"
+   },
+   {
+    "startMs": 240801,
+    "durationMs": 4500,
+    "text": "lamp lamp lamp question answer ticket weather map. weathl"
+   },
+   {
+    "startMs": 245600,
+    "durationMs": 3240,
+    "text": "winter weather lamp winter winter morning road lamp ticw"
+   },
+   {
+    "startMs": 248841,
+    "durationMs": 2638,
+    "text": "map market answer morning. market weather. book cim"
+   }
+  ]
+ }
+}
